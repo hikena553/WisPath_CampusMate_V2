@@ -12,7 +12,7 @@ from app.models.growth import GrowthRecord
 from app.models.service import ServiceTicket
 from app.models.knowledge import KnowledgeItem
 from app.models.leave import LeaveRequest
-from app.models.crisis import AIDialogSummary
+from app.models.crisis import AIDialogSummary, CrisisIntervention
 from app.models.certificate import Certificate
 from app.models.conversation import Conversation, ConversationMessage
 from app.models.message import Message
@@ -34,6 +34,7 @@ from app.models.sms import SmsLog
 from app.models.feed import FeedSource, ExternalFeedItem
 from app.models.media import MediaAccount, MediaPost, MediaSourceLink, MediaStationConfig
 from app.models.teacher_task import TeacherTask, TaskSourceType, TaskStatus
+from app.models.proactive import ProactiveAction, ProactiveActionStatus
 from app.models.care_record import CareRecord, CareRecordType
 from app.models.teacher_portfolio import (
     PortfolioItemType,

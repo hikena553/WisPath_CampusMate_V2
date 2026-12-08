@@ -6,6 +6,7 @@ from collections import Counter
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
+from sqlalchemy import or_
 from sqlalchemy.orm import Session
 
 try:
@@ -547,32 +548,115 @@ def _write_ledger_record(db: Session, student_id: int, note: str, keywords: list
     ))
 
 
-def _notify_crisis_alert(db: Session, student_id: int, level: str, summary: str) -> None:
-    """分级实时推送：moderate/severe 落库后推送给辅导员（SSE 域事件 + 站内通知）。
+def _notify_enabled(db: Session) -> bool:
+    """读取 auto_notify_counselor 开关；未配置时默认开启，保持既有行为。"""
+    try:
+        from app.models.setting import SystemSetting
 
-    SSE 通知教师端即时刷新；站内 Notification 保证离线补偿；失败不阻塞预警主流程。
-    """
+        row = db.query(SystemSetting).filter(SystemSetting.key == SETTING_NOTIFY_COUNSELOR).first()
+        if row is None or row.value is None:
+            return True
+        return str(row.value).strip().lower() not in {"0", "false", "off", "no"}
+    except Exception:
+        return True
+
+
+def _recent_notification_exists(db: Session, user_id: int, title: str, hours: int = 24) -> bool:
+    """同一用户 + 同一标题的小时级去重，避免轻度信号反复刷屏。"""
+    from app.models.notification import Notification
+
+    since = datetime.now(timezone.utc) - timedelta(hours=hours)
+    return (
+        db.query(Notification.id)
+        .filter(
+            Notification.user_id == user_id,
+            Notification.title == title,
+            Notification.created_at >= since,
+        )
+        .first()
+        is not None
+    )
+
+
+def _create_crisis_task(db: Session, alert_id: int | None, student: User | None, level: str, summary: str) -> None:
+    """中/重度预警自动生成教师待办；失败不阻断预警主流程。"""
+    if not alert_id or student is None or not student.tutor_id:
+        return
     if level not in ("moderate", "severe"):
         return
     try:
+        from app.models.teacher_task import TaskPriority, TaskSourceType
+        from app.services import teacher_task_service
+
+        due = date.today() + timedelta(days=1)
+        teacher_task_service.create_task(
+            db,
+            teacher_id=student.tutor_id,
+            title=f"心理预警跟进：{student.name or '该学生'}",
+            detail=(summary or "存在未闭环的心理预警，请及时跟进并记录处置")[:200],
+            student_id=student.id,
+            due_at=due,
+            remind_at=due,
+            source_type=TaskSourceType.ALERT,
+            source_id=alert_id,
+            rule_code="crisis_open",
+            priority=TaskPriority.HIGH if level == "severe" else TaskPriority.MID,
+            # 每次新预警都应有独立待办（source_id 级去重），不能被上一条已办结任务吞掉
+            force_new=True,
+        )
+    except Exception:
+        logger.warning("危机教师任务生成失败 alert=%s", alert_id, exc_info=True)
+
+
+def _notify_crisis_alert(
+    db: Session,
+    student_id: int,
+    level: str,
+    summary: str,
+    alert_id: int | None = None,
+) -> None:
+    """分级实时推送：轻度只提醒导师，中/重度通知导师+管理员，并生成教师待办。
+
+    SSE 通知教师端即时刷新；站内 Notification 保证离线补偿；失败不阻塞预警主流程。
+    """
+    if level not in ("mild", "moderate", "severe"):
+        return
+    if not _notify_enabled(db):
+        # 关闭的是“通知辅导员”的推送，不是危机任务本身：中/重度仍要进教师待办
+        try:
+            from app.models.user import User
+
+            student = db.query(User).filter(User.id == student_id).first()
+            _create_crisis_task(db, alert_id, student, level, summary)
+        except Exception:
+            logger.warning("危机任务生成失败 student=%s", student_id, exc_info=True)
+        return
+    try:
+        from app.models.notification import NotificationType, UrgencyLevel
+        from app.models.user import User, UserRole
         from app.services.realtime import hub as realtime_hub
         from app.services import notification_service
-        from app.models.user import User, UserRole
-        from app.models.notification import NotificationType, UrgencyLevel
 
         student = db.query(User).filter(User.id == student_id).first()
         receiver_ids: set[int] = set()
         if student is not None and student.tutor_id:
             receiver_ids.add(student.tutor_id)
-        receiver_ids.update(
-            uid for (uid,) in db.query(User.id).filter(User.role == UserRole.ADMIN).all()
-        )
-        level_name = {"moderate": "中度", "severe": "高危"}.get(level, level)
+        if level in ("moderate", "severe"):
+            receiver_ids.update(
+                uid for (uid,) in db.query(User.id).filter(User.role == UserRole.ADMIN).all()
+            )
+        if not receiver_ids:
+            return
+
+        level_name = {"mild": "轻度", "moderate": "中度", "severe": "高危"}.get(level, level)
         title = f"心理预警（{level_name}）"
         content = (summary or "学生出现心理风险信号")[:120]
-        link = "/teacher/crisis"
+        link = f"/teacher/crisis?student_id={student_id}"
         urgency = UrgencyLevel.URGENT if level == "severe" else UrgencyLevel.IMPORTANT
         for uid in receiver_ids:
+            # 轻度信号可能连续出现：同标题 24h 内只留一条，避免教师端被刷屏
+            if level == "mild" and _recent_notification_exists(db, uid, title):
+                continue
             try:
                 notification_service.send_notification(
                     db,
@@ -589,8 +673,64 @@ def _notify_crisis_alert(db: Session, student_id: int, level: str, summary: str)
                 realtime_hub.publish(uid, ["teacher-crisis", "teacher-dashboard"])
             except Exception:
                 logger.warning("危机 SSE 推送失败 receiver=%s", uid, exc_info=True)
+
+        # 危机→教师任务：中/重度预警落库即建待办，闭环时由 API/工具统一办结
+        _create_crisis_task(db, alert_id, student, level, summary)
     except Exception:
         logger.warning("危机实时推送流程异常 student=%s", student_id, exc_info=True)
+
+
+def broadcast_crisis_change(db: Session, alert: AIDialogSummary) -> None:
+    """危机处置/闭环后推 teacher-crisis，工作台其他标签页无需刷新即可同步。"""
+    try:
+        from app.models.user import User, UserRole
+        from app.services.realtime import hub as realtime_hub
+
+        student = db.query(User).filter(User.id == alert.student_id).first()
+        receiver_ids: set[int] = set()
+        if student is not None and student.tutor_id:
+            receiver_ids.add(student.tutor_id)
+        receiver_ids.update(
+            uid for (uid,) in db.query(User.id).filter(User.role == UserRole.ADMIN).all()
+        )
+        for uid in receiver_ids:
+            realtime_hub.publish(uid, ["teacher-crisis", "teacher-dashboard"])
+    except Exception:
+        logger.warning("危机变更推送失败 alert=%s", alert.id, exc_info=True)
+
+
+def sync_crisis_task(db: Session, alert: AIDialogSummary) -> None:
+    """把危机状态同步到对应教师任务：闭环办结，重开恢复 pending。
+
+    任务完成不反向关闭危机——危机是否闭环必须由教师在预警工作台确认。
+    """
+    try:
+        from app.models.teacher_task import TaskStatus, TeacherTask, TaskSourceType
+
+        tasks = (
+            db.query(TeacherTask)
+            .filter(
+                TeacherTask.source_type == TaskSourceType.ALERT,
+                TeacherTask.student_id == alert.student_id,
+                or_(
+                    TeacherTask.source_id == alert.id,
+                    TeacherTask.rule_code == "crisis_open",
+                ),
+            )
+            .all()
+        )
+        now = datetime.now(timezone.utc)
+        for task in tasks:
+            if alert.resolved:
+                task.status = TaskStatus.DONE
+                task.done_at = now
+            elif task.status == TaskStatus.DONE:
+                task.status = TaskStatus.PENDING
+                task.done_at = None
+        db.commit()
+    except Exception:
+        db.rollback()
+        logger.warning("危机任务状态同步失败 alert=%s", alert.id, exc_info=True)
 
 
 def _frequency_escalation(db: Session, student_id: int, keywords: list[str]) -> bool:
@@ -682,7 +822,7 @@ async def triage_crisis_signal(
         )
         db.add(record)
         db.commit()
-        _notify_crisis_alert(db, student_id, level, record.summary)
+        _notify_crisis_alert(db, student_id, level, record.summary, record.id)
         return {"outcome": "alert", "level": level, "reason": "硬词直通"}
 
     # 2. 同词 2h 去重
@@ -729,5 +869,5 @@ async def triage_crisis_signal(
     )
     db.add(record)
     db.commit()
-    _notify_crisis_alert(db, student_id, level, record.summary)
+    _notify_crisis_alert(db, student_id, level, record.summary, record.id)
     return {"outcome": "alert", "level": level, "reason": reason}

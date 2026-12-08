@@ -626,6 +626,14 @@
           <el-switch v-model="form.resolved" active-text="已闭环" inactive-text="持续跟进" />
         </el-form-item>
       </el-form>
+      <div v-if="interventionHistory.length" class="wb-history">
+        <b>历史干预</b>
+        <div v-for="h in interventionHistory" :key="h.id" class="wb-history-row">
+          <span>{{ h.created_at.slice(5, 16).replace('T', ' ') }}</span>
+          <span class="wb-history-type">{{ h.intervention_type }}</span>
+          <span class="wb-history-note">{{ h.note || '未填写备注' }}</span>
+        </div>
+      </div>
       <template #footer>
         <el-button @click="dialogVisible = false">取消</el-button>
         <el-button type="primary" :loading="submitting" @click="submitIntervene">保存处置</el-button>
@@ -658,7 +666,7 @@ import {
 } from '@element-plus/icons-vue'
 import { ElMessage } from 'element-plus'
 import { useResponsive } from '@/composables/useResponsive'
-import { getAlerts, resolveAlert, interveneAlert, getCrisisAnalytics, getCrisisInsight, getAlertAdvice, exportStudentCrisisArchive, type CrisisAdvice } from '@/api/crisis'
+import { getAlerts, resolveAlert, interveneAlert, getCrisisAnalytics, getCrisisInsight, getAlertAdvice, exportStudentCrisisArchive, getInterventions, type CrisisAdvice, type CrisisIntervention } from '@/api/crisis'
 import type { CrisisAlert } from '@/types'
 import type { CrisisAnalytics as CrisisAnalyticsData, CrisisInsight } from '@/api/crisis'
 
@@ -824,6 +832,8 @@ const form = ref({
 })
 
 /** 干预方式下拉选项（值与提交保持一致） */
+const interventionHistory = ref<CrisisIntervention[]>([])
+
 const interventionOptions = [
   { value: '谈话', label: '谈话疏导' },
   { value: '约谈家长', label: '约谈家长' },
@@ -1091,6 +1101,8 @@ function openIntervene(row: CrisisAlert) {
   }
   dialogVisible.value = true
   loadAdvice(false)
+  interventionHistory.value = []
+  void getInterventions(row.id).then((rows) => { interventionHistory.value = rows }).catch(() => {})
 }
 
 /** AI 处置建议：同一条预警只请求一次，可手动强制重新生成 */
@@ -1159,6 +1171,12 @@ async function submitIntervene() {
 }
 
 async function handleResolve(row: CrisisAlert) {
+  // 后端要求闭环前至少有一条干预记录；没有登记过就直接打开登记框，避免点了没反应
+  if (!row.intervention_type) {
+    openIntervene(row)
+    ElMessage.info('请先登记干预记录，再标记闭环')
+    return
+  }
   try {
     if (!(await actionConfirm(`确认将「${row.student_name}」的预警标记为已闭环？`, '闭环确认', { confirmButtonText: '确认闭环' }))) return
   } catch {
@@ -2371,4 +2389,9 @@ onMounted(loadAlerts)
 .wb-advice-taboo { font-size: 11.5px; color: #A32D2D; margin: 4px 0; }
 .wb-advice-apply { border: none; border-radius: 6px; background: var(--tui-brand, #185FA5); color: #fff; font-size: 12px; padding: 5px 10px; cursor: pointer; margin-right: 8px; }
 .wb-advice-src { font-size: 11px; color: var(--tui-text-quiet); }
+.wb-history { margin-top: 10px; padding-top: 10px; border-top: 1px dashed var(--tui-border, #e5e7eb); }
+.wb-history > b { display: block; font-size: 12.5px; margin-bottom: 6px; }
+.wb-history-row { display: flex; gap: 8px; align-items: baseline; font-size: 11.5px; color: var(--tui-text-quiet, #6b7280); padding: 3px 0; }
+.wb-history-type { flex: 0 0 auto; color: var(--tui-brand, #185FA5); font-weight: 600; }
+.wb-history-note { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 </style>

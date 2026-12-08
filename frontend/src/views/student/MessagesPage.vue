@@ -719,10 +719,13 @@ import SystemNoticeCard from '@/components/chat/SystemNoticeCard.vue'
 import {
   SYSTEM_NOTICE,
   formatNoticeTime,
-  minutesAgo,
-  systemNoticeCards,
   type SystemNoticeCard as NoticeCard,
 } from '@/utils/systemNotice'
+import {
+  getNotificationCount,
+  getNotifications,
+  markAllNotificationsRead,
+} from '@/api/notification'
 import {
   getConversations,
   getMessages,
@@ -929,13 +932,56 @@ const noticeSession = reactive<SessionItem>({
   rawId: 0,
   name: SYSTEM_NOTICE.name,
   avatar: null,
-  lastMessage: SYSTEM_NOTICE.summary,
-  time: minutesAgo(26),
-  unread: SYSTEM_NOTICE.unread,
+  lastMessage: '暂无新通知',
+  time: null,
+  unread: 0,
 })
 
-/** 打开「消息通知」后展示的三条系统通知（卡片式，只读） */
+/** 打开「消息通知」后展示的后端真实通知（卡片式） */
 const noticeCards = ref<NoticeCard[]>([])
+
+function noticeApp(type: string): NoticeCard['app'] {
+  if (type === 'crisis') return { name: '心理关怀', glyph: '心', color: '#d92d20' }
+  if (type === 'leave' || type === 'approval') return { name: '审批中心', glyph: '审', color: '#b54708' }
+  if (type === 'announcement') return { name: '校园公告', glyph: '公', color: '#2563eb' }
+  if (type === 'message') return { name: '师生消息', glyph: '信', color: '#0891b2' }
+  return { name: '系统通知', glyph: '通', color: '#2f6fed' }
+}
+
+/** 未打开会话前只刷新摘要与未读数，避免为了红点拉 50 条正文 */
+async function refreshNoticeSession() {
+  try {
+    const [count, latest] = await Promise.all([
+      getNotificationCount(),
+      getNotifications({ page_size: 1 }),
+    ])
+    noticeSession.unread = count.unread || 0
+    noticeSession.lastMessage = latest[0]?.title || '暂无新通知'
+    noticeSession.time = latest[0]?.created_at || null
+  } catch {
+    /* 通知摘要失败不影响聊天主流程 */
+  }
+}
+
+/** 打开通知会话：拉真实通知、映射成卡片，并把未读清掉 */
+async function loadNoticeData() {
+  try {
+    const list = await getNotifications({ page_size: 50 })
+    noticeCards.value = list.map((n) => ({
+      id: n.id,
+      app: noticeApp(n.type),
+      title: n.title,
+      fields: [{ label: '内容', value: n.content }],
+      created_at: n.created_at,
+    }))
+    noticeSession.lastMessage = list[0]?.title || '暂无新通知'
+    noticeSession.time = list[0]?.created_at || null
+    noticeSession.unread = 0
+    await markAllNotificationsRead()
+  } catch {
+    noticeCards.value = []
+  }
+}
 
 // ---------- 会话合并 ----------
 const sessions = computed<SessionItem[]>(() => {
@@ -1303,12 +1349,10 @@ function privateSession(user: { id: number; name: string; avatar: string | null 
 async function loadChat(scrollToBottom: boolean, silent = false) {
   const session = activeSession.value
   if (!session) return
-  // 系统通知：内容在本地（utils/systemNotice.ts），不发请求、也不走已读上报；
-  // 打开即视为读过，把列表上那枚红点清掉
+  // 系统通知：走真实 /api/notifications；打开即视为读过并清红点
   if (session.type === 'notice') {
-    noticeCards.value = systemNoticeCards()
+    await loadNoticeData()
     messages.value = []
-    noticeSession.unread = 0
     chatLoading.value = false
     if (scrollToBottom) await scrollBottom()
     return
@@ -2112,7 +2156,7 @@ async function markAllReadFromMenu() {
   plusOpen.value = false
   if (!hasAnyUnread.value) return
   try {
-    const jobs: Array<Promise<unknown>> = [clearAllUnread()]
+    const jobs: Array<Promise<unknown>> = [clearAllUnread(), markAllNotificationsRead()]
     if (forumUnread.value) jobs.push(markForumRead())
     await Promise.all(jobs)
     noticeSession.unread = 0
@@ -2314,6 +2358,7 @@ onMounted(async () => {
   void nextTick(measureAppbar)
   window.addEventListener('resize', measureAppbar)
   await loadSessions()
+  void refreshNoticeSession()
   // 好友列表按需预载，这里改成 await 是为了下面 openChatFromQuery 的兜底能查到人：
   // ① 直接落到 /student/messages/friends 时 activeTab 的 watch 首帧不跑，需要补一次；
   // ② 移动端「好友」是轨道的邻居页，手指一拖就要立刻上屏，等到切过去再拉会闪一张空态；

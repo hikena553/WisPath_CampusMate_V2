@@ -20,6 +20,16 @@
         </el-radio-group>
       </el-form-item>
 
+      <el-form-item v-if="isEdit" label="任务状态">
+        <el-select v-model="form.status" style="width: 100%">
+          <el-option label="待处理" value="pending" />
+          <el-option label="已联系" value="contacted" />
+          <el-option label="已关怀" value="cared" />
+          <el-option label="已办结" value="done" />
+          <el-option label="已过期" value="expired" />
+        </el-select>
+      </el-form-item>
+
       <el-form-item label="关联学生">
         <el-select
           v-model="form.student_id"
@@ -78,7 +88,7 @@ import { computed, reactive, ref, watch } from 'vue'
 // v6.1 弹窗减负：移动端弹窗改用全屏子页承接（桌面端仍为 el-dialog）
 import ResponsivePopup from '@/components/common/ResponsivePopup.vue'
 import { ElMessage } from 'element-plus'
-import { createTeacherTask, updateTeacherTask, type TaskPriority, type TeacherTask } from '@/api/teacherTask'
+import { createTeacherTask, updateTeacherTask, type TaskPriority, type TaskStatus, type TeacherTask } from '@/api/teacherTask'
 import { getStudents, type StudentSummary } from '@/api/teacher'
 
 const props = defineProps<{
@@ -110,6 +120,7 @@ const form = reactive<{
   detail: string
   student_id: number | null
   priority: TaskPriority
+  status: TaskStatus
   remind_at: string | null
   due_at: string | null
 }>({
@@ -117,6 +128,7 @@ const form = reactive<{
   detail: '',
   student_id: null,
   priority: 'mid',
+  status: 'pending',
   remind_at: null,
   due_at: null,
 })
@@ -133,6 +145,7 @@ watch(
       form.detail = t.detail || ''
       form.student_id = t.student_id ?? null
       form.priority = (t.priority as TaskPriority) || 'mid'
+      form.status = t.status
       form.remind_at = t.remind_at || null
       form.due_at = t.due_at || null
       if (t.student_id && t.student_name) {
@@ -146,6 +159,7 @@ watch(
     form.detail = ''
     form.student_id = props.presetStudentId ?? null
     form.priority = 'mid'
+    form.status = 'pending'
     form.remind_at = props.presetDueAt || null
     form.due_at = props.presetDueAt || null
     if (props.presetStudentId) {
@@ -206,6 +220,7 @@ async function submit() {
         detail: form.detail || null,
         student_id: form.student_id ?? null,
         priority: form.priority,
+        status: form.status,
         remind_at: form.remind_at || null,
         due_at: form.due_at || null,
       })

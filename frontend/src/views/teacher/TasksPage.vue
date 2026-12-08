@@ -208,6 +208,9 @@
             <span class="tr-sec-no">{{ num(listNo) }}</span>
             <h2 class="tr-sec-title">今天的任务</h2>
             <span class="td-head-right">
+              <button type="button" class="td-add" :disabled="generating" @click="generateSmart">
+                <el-icon :size="12"><Plus /></el-icon>{{ generating ? '生成中…' : '智能生成' }}
+              </button>
               <button type="button" class="td-add" @click="openCreate()">
                 <el-icon :size="12"><Plus /></el-icon>新增
               </button>
@@ -510,6 +513,7 @@ import TeacherTaskDialog from '@/components/teacher/task/TeacherTaskDialog.vue'
 import { useResponsive } from '@/composables/useResponsive'
 import { useSiteConfig } from '@/composables/useSiteConfig'
 import {
+  autoGenerateTeacherTasks,
   createTeacherTask,
   getTeacherTasks,
   TASK_SOURCE_LABEL,
@@ -1026,6 +1030,28 @@ async function loadTasks() {
 }
 
 /** 行内直接勾掉：先本地置位给即时反馈，再用服务端结果校准 */
+const generating = ref(false)
+
+/** 智能生成：学情规则 + 未闭环心理预警 → 今日/明日待办 */
+async function generateSmart() {
+  if (generating.value) return
+  generating.value = true
+  try {
+    const result = await autoGenerateTeacherTasks()
+    const parts = Object.entries(result.breakdown || {}).filter(([, v]) => Number(v) > 0)
+    ElMessage.success(
+      result.created
+        ? `已生成 ${result.created} 条任务${parts.length ? `（${parts.map(([k, v]) => `${k} ${v}`).join(' / ')}）` : ''}`
+        : '当前没有需要生成的待办',
+    )
+    await refreshAll()
+  } catch {
+    ElMessage.error('智能生成失败，请稍后重试')
+  } finally {
+    generating.value = false
+  }
+}
+
 async function finishTask(t: TeacherTask) {
   if (busyRowId.value) return
   busyRowId.value = t.id

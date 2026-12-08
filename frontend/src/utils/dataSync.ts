@@ -19,6 +19,7 @@ export type DataDomain =
   | 'teacher-care'
   | 'teacher-approval'
   | 'teacher-crisis'
+  | 'student-notification'
 
 export const ALL_DOMAINS: DataDomain[] = [
   'teacher-tasks',
@@ -27,6 +28,7 @@ export const ALL_DOMAINS: DataDomain[] = [
   'teacher-care',
   'teacher-approval',
   'teacher-crisis',
+  'student-notification',
 ]
 
 type Listener = (domains: ReadonlySet<DataDomain>) => void

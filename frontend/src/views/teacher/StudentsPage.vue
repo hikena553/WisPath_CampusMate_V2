@@ -763,7 +763,7 @@
             <header class="qhome-bar">
               <button type="button" class="qhome-bar-btn" @click="homeVisible = false"><el-icon :size="20"><ArrowLeft /></el-icon></button>
               <span class="qhome-bar-title">个人主页</span>
-              <button type="button" class="qhome-bar-btn" @click="ElMessage({ message: '更多操作（演示）', type: 'info' })"><el-icon :size="18"><MoreFilled /></el-icon></button>
+              <span class="qhome-bar-btn" aria-hidden="true"></span>
             </header>
           </div>
 
@@ -831,18 +831,7 @@
                   <el-icon :size="15"><Picture /></el-icon>成长瞬间
                 </div>
               </div>
-              <div class="qhome-post-ops">
-                <button type="button" class="qhome-op" :class="{ liked: likedPosts[po.id] }" @click="toggleLike(po)">
-                  <svg class="qhome-like" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 10v12"/><path d="M15 5.88 14 10h5.83a2 2 0 0 1 1.92 2.56l-2.33 8A2 2 0 0 1 17.5 22H4a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2h2.76a2 2 0 0 0 1.79-1.11L12 2a3.13 3.13 0 0 1 3 3.88Z"/></svg>{{ likedPosts[po.id] ? '已赞' : '点赞' }} {{ po.likeN + (likedPosts[po.id] ? 1 : 0) }}
-                </button>
-                <button type="button" class="qhome-op" @click="ElMessage({ message: '评论（演示）', type: 'info' })">
-                  <el-icon :size="15"><ChatLineRound /></el-icon>评论 {{ po.cmtN }}
-                </button>
-                <button type="button" class="qhome-op" @click="ElMessage({ message: '已收藏该动态（演示）', type: 'success' })">
-                  <el-icon :size="15"><Star /></el-icon>收藏
-                </button>
-              </div>
-            </article>
+                          </article>
           </template>
           <el-empty v-else description="TA 还没有发布动态" :image-size="56" />
         </div>
@@ -906,7 +895,7 @@ import { useRoute, useRouter } from 'vue-router'
 import {
   Search, View, ChatDotRound, ArrowLeft, ArrowRight,
   Download, Upload, DataAnalysis, MoreFilled,
-  MagicStick, WarningFilled, ChatLineRound, Star, Picture,
+  MagicStick, WarningFilled, Picture,
   UserFilled,
 } from '@element-plus/icons-vue'
 import {
@@ -1549,7 +1538,6 @@ function slaPct(iso: string): number {
 
 /* ================= QQ 风格学生主页 ================= */
 const homeVisible = ref(false)
-const likedPosts = ref<Record<number, boolean>>({})
 const PHOTO_TONES = ['#85b7eb', '#5dcaa5', '#a78bfa', '#f0997b', '#ed93b1']
 
 function openStudentHome() {
@@ -1578,14 +1566,8 @@ const homeBadges = computed(() => {
   }))
 })
 
-/** 动态流：成长记录转动态，点赞数为演示用确定性假数据 */
-const homePosts = computed(() =>
-  (detail.value?.growth_records || []).map((r: any, i: number) => ({
-    ...r,
-    likeN: (r.id * 7 + i * 3) % 18,
-    cmtN: (r.id + i) % 5,
-  }))
-)
+/** 动态流：成长记录转只读动态；点赞/评论/收藏走学生端真实社区，不在教师档案页伪造 */
+const homePosts = computed(() => detail.value?.growth_records || [])
 
 /** 成长值：按成长成果 / 项目折算的确定性展示值 */
 const homeGrowth = computed(() => {
@@ -1617,9 +1599,6 @@ const homeHighlights = computed(() => {
   return [...growth, ...projects].slice(0, 4)
 })
 
-function toggleLike(post: { id: number }) {  likedPosts.value[post.id] = !likedPosts.value[post.id]
-  ElMessage({ message: likedPosts.value[post.id] ? '已点赞，学生端会收到提醒' : '已取消点赞', type: 'success' })
-}
 
 function openContact(s: StudentSummary) {
   router.push({ path: '/teacher/messages', query: { studentId: String(s.id), studentName: s.name } })

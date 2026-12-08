@@ -8,7 +8,12 @@ from sqlalchemy.orm import Session
 from app.core.database import get_db
 from app.core.deps import get_current_user, require_role
 from app.models.user import User, UserRole
-from app.models.crisis import AIDialogSummary, CrisisLevel, InterventionType
+from app.models.crisis import (
+    AIDialogSummary,
+    CrisisIntervention,
+    CrisisLevel,
+    InterventionType,
+)
 from app.schemas.crisis import (
     AIDialogSummaryOut,
     CrisisAnalyticsOut,
@@ -16,7 +21,7 @@ from app.schemas.crisis import (
     CrisisResolve,
     CrisisInterveneIn,
 )
-from app.services import guardian_service
+from app.services import crisis_service, guardian_service
 from app.utils.enum_helpers import safe_enum_val
 
 logger = logging.getLogger(__name__)
@@ -407,10 +412,8 @@ def export_student_crisis_archive(
     )
 
 
-@router.post("/{alert_id}/resolve")
-def resolve_alert(alert_id: int, req: CrisisResolve, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
-    if user.role != UserRole.TEACHER and user.role != UserRole.ADMIN:
-        raise HTTPException(status_code=403, detail="仅教师可操作")
+def _get_operable_alert(alert_id: int, user: User, db: Session) -> AIDialogSummary:
+    """读取预警并校验操作权限（教师只能操作名下学生，管理员不限）。"""
     alert = db.query(AIDialogSummary).filter(AIDialogSummary.id == alert_id).first()
     if not alert:
         raise HTTPException(status_code=404, detail="预警记录不存在")
@@ -418,14 +421,60 @@ def resolve_alert(alert_id: int, req: CrisisResolve, user: User = Depends(get_cu
         s = db.query(User).filter(User.id == alert.student_id).first()
         if not s or s.tutor_id != user.id:
             raise HTTPException(status_code=403, detail="无权操作该预警")
-    alert.resolved = req.resolved
+    return alert
+
+
+@router.get("/{alert_id}/interventions")
+def list_interventions(alert_id: int, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    """危机干预历史：按时间倒序返回，供工作台回看。"""
+    if user.role not in (UserRole.TEACHER, UserRole.ADMIN):
+        raise HTTPException(status_code=403, detail="仅教师可查看")
+    _get_operable_alert(alert_id, user, db)
+    rows = (
+        db.query(CrisisIntervention)
+        .filter(CrisisIntervention.alert_id == alert_id)
+        .order_by(CrisisIntervention.created_at.desc())
+        .all()
+    )
+    return [
+        {
+            "id": r.id,
+            "alert_id": r.alert_id,
+            "teacher_id": r.teacher_id,
+            "intervention_type": r.intervention_type.value if r.intervention_type else "",
+            "note": r.note or "",
+            "follow_up_date": r.follow_up_date.isoformat() if r.follow_up_date else None,
+            "created_at": r.created_at.isoformat() if r.created_at else "",
+        }
+        for r in rows
+    ]
+
+
+@router.post("/{alert_id}/resolve")
+def resolve_alert(alert_id: int, req: CrisisResolve, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    if user.role != UserRole.TEACHER and user.role != UserRole.ADMIN:
+        raise HTTPException(status_code=403, detail="仅教师可操作")
+    alert = _get_operable_alert(alert_id, user, db)
     if req.resolved:
+        has_intervention = (
+            db.query(CrisisIntervention.id)
+            .filter(CrisisIntervention.alert_id == alert_id)
+            .first()
+            is not None
+        )
+        # 兼容存量：旧流程只写了 intervention_type 的记录也视为已登记
+        if not has_intervention and alert.intervention_type is None:
+            raise HTTPException(status_code=400, detail="请先登记干预记录再闭环")
+        alert.resolved = True
         alert.resolved_by = user.id
         alert.resolved_at = datetime.now(timezone.utc)
     else:
+        alert.resolved = False
         alert.resolved_by = None
         alert.resolved_at = None
     db.commit()
+    crisis_service.sync_crisis_task(db, alert)
+    crisis_service.broadcast_crisis_change(db, alert)
     return {"message": "已更新"}
 
 
@@ -433,23 +482,38 @@ def resolve_alert(alert_id: int, req: CrisisResolve, user: User = Depends(get_cu
 def intervene_alert(alert_id: int, req: CrisisInterveneIn, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     if user.role != UserRole.TEACHER and user.role != UserRole.ADMIN:
         raise HTTPException(status_code=403, detail="仅教师可操作")
-    alert = db.query(AIDialogSummary).filter(AIDialogSummary.id == alert_id).first()
-    if not alert:
-        raise HTTPException(status_code=404, detail="预警记录不存在")
-    if user.role != UserRole.ADMIN:
-        s = db.query(User).filter(User.id == alert.student_id).first()
-        if not s or s.tutor_id != user.id:
-            raise HTTPException(status_code=403, detail="无权操作该预警")
+    alert = _get_operable_alert(alert_id, user, db)
     try:
-        alert.intervention_type = InterventionType(req.intervention_type)
+        intervention_type = InterventionType(req.intervention_type)
     except ValueError:
         raise HTTPException(status_code=400, detail=f"无效干预类型: {req.intervention_type}")
+    follow_up_date = (
+        datetime.strptime(req.follow_up_date, "%Y-%m-%d").date()
+        if req.follow_up_date
+        else None
+    )
+    # 每次处置都留一条历史，旧字段只保留最近一次以兼容旧前端/导出
+    db.add(CrisisIntervention(
+        alert_id=alert.id,
+        teacher_id=user.id,
+        intervention_type=intervention_type,
+        note=req.intervention_note,
+        follow_up_date=follow_up_date,
+    ))
+    alert.intervention_type = intervention_type
     alert.intervention_note = req.intervention_note
-    alert.follow_up_date = datetime.strptime(req.follow_up_date, "%Y-%m-%d").date() if req.follow_up_date else None
+    alert.follow_up_date = follow_up_date
     alert.resolved = req.resolved
-    alert.resolved_by = user.id
-    alert.resolved_at = datetime.now(timezone.utc)
+    # 只有真正闭环才写闭环人/时间；持续跟进（resolved=false）不能留下闭环时间
+    if req.resolved:
+        alert.resolved_by = user.id
+        alert.resolved_at = datetime.now(timezone.utc)
+    else:
+        alert.resolved_by = None
+        alert.resolved_at = None
     db.commit()
+    crisis_service.sync_crisis_task(db, alert)
+    crisis_service.broadcast_crisis_change(db, alert)
     # 家校沟通挂接点（A9）：干预类型为「约谈家长」时同步生成沟通台账
     if req.intervention_type == InterventionType.PARENT_MEETING.value:
         try:

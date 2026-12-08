@@ -38,6 +38,17 @@
         <button v-if="auth.guest" type="button" class="guest-login-btn" @click="goLogin">
           登录<span v-if="!isMobile"> / 解锁全部功能</span>
         </button>
+        <button
+          v-else
+          type="button"
+          class="notice-btn"
+          :class="{ 'has-urgent': urgentUnread > 0 }"
+          title="通知中心"
+          @click="goTo('/student/notifications')"
+        >
+          <el-icon :size="18"><Bell /></el-icon>
+          <span v-if="noticeUnread" class="notice-badge">{{ noticeUnread > 99 ? '99+' : noticeUnread }}</span>
+        </button>
         <template v-if="!isMobile">
           <el-dropdown v-if="!auth.guest" trigger="click">
             <span class="user-btn">
@@ -58,6 +69,18 @@
     </header>
     <!-- 系统公告：与教师端同一份管理端配置，管理员发布后各端同步展示 -->
     <SiteAnnouncementBar />
+    <!-- 移动端没有顶部栏：用固定铃铛承接通知中心入口；滚动内容不会遮挡 -->
+    <button
+      v-if="isMobile && !auth.guest"
+      type="button"
+      class="mobile-notice-btn"
+      :class="{ 'has-urgent': urgentUnread > 0 }"
+      title="通知中心"
+      @click="goTo('/student/notifications')"
+    >
+      <el-icon :size="18"><Bell /></el-icon>
+      <span v-if="noticeUnread" class="notice-badge">{{ noticeUnread > 99 ? '99+' : noticeUnread }}</span>
+    </button>
     <main class="main-area" :class="{ 'has-bottom-bar': isMobile }">
       <router-view v-slot="{ Component }">
         <!-- 两种过渡都用默认的「同时」模式（新旧同时在场），因此两者都必须让离场页脱流，
@@ -106,7 +129,7 @@ import { studentDataCache } from '@/utils/studentDataCache'
 import type { Course } from '@/types'
 // 校园资讯 Tab 图标用 Memo（册页/刊物）而不是 PictureFilled（相册）：
 // 这页现在是「资讯流 + 分类 + 互动」，图片图标会把人引到「校园图库」的错误预期。
-import { ChatDotRound, Memo, Message, User, SwitchButton, Odometer } from '@element-plus/icons-vue'
+import { Bell, ChatDotRound, Memo, Message, User, SwitchButton, Odometer } from '@element-plus/icons-vue'
 import { useResponsive } from '@/composables/useResponsive'
 import { useDockInset } from '@/composables/useDockInset'
 import { hasOpenSubPage, isSubpagePushed } from '@/composables/useMobileSubPage'
@@ -118,6 +141,7 @@ import BadgeAwardOverlay from '@/components/profile/BadgeAwardOverlay.vue'
 import { useBadgeAward } from '@/composables/useBadgeAward'
 import { promptLogin } from '@/utils/loginGate'
 import { confirmLogout } from '@/utils/logout'
+import { onRealtimeData, startRealtime, stopRealtime } from '@/utils/realtime'
 
 const router = useRouter()
 const route = useRoute()
@@ -258,10 +282,16 @@ function goLogin() {
  */
 const {
   msgTotal: unreadCount,
+  notification: noticeUnread,
+  urgentUnread,
+  refresh: refreshUnread,
   start: startUnreadWatch,
   stop: stopUnreadWatch,
   clearAll: clearUnread,
 } = useUnreadSummary()
+
+/** 站内通知 SSE 订阅：通知落库后立即刷新铃铛，不依赖 5 秒轮询 */
+let stopNoticeRealtime: (() => void) | null = null
 
 /**
  * 勋章结算与奖励动画：布局层只负责「进应用时结算一次」，
@@ -285,6 +315,8 @@ onMounted(() => {
   // 游客只浏览公开内容，跳过所有需要登录态的请求（未读/勋章/数据预热）
   if (auth.guest) return
   startUnreadWatch()
+  startRealtime()
+  stopNoticeRealtime = onRealtimeData(['student-notification'], () => { void refreshUnread() })
   // 勋章结算放在首屏请求之后，避免与页面自身的数据请求抢占带宽
   window.setTimeout(() => { void syncBadgeAwards() }, 900)
   // 延迟 1.2s 让当前页首屏请求先走，再后台预热
@@ -293,6 +325,9 @@ onMounted(() => {
 
 onUnmounted(() => {
   stopUnreadWatch()
+  stopNoticeRealtime?.()
+  stopNoticeRealtime = null
+  stopRealtime()
   if (warmTimer) window.clearTimeout(warmTimer)
 })
 
@@ -389,6 +424,50 @@ function logout() {
 }
 .nav-active .el-icon { color: #1e40af; }
 .topbar-right { display: flex; align-items: center; gap: 4px; }
+.notice-btn,
+.mobile-notice-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: rgba(255,255,255,0.92);
+  cursor: pointer;
+  transition: background .2s ease, color .2s ease;
+}
+.notice-btn:hover { background: rgba(255,255,255,0.18); color: #fff; }
+.notice-btn.has-urgent { color: #fde68a; }
+.notice-badge {
+  position: absolute;
+  top: 1px;
+  right: 0;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 4px;
+  border-radius: 999px;
+  background: #ef4444;
+  color: #fff;
+  font-size: 10px;
+  line-height: 16px;
+  text-align: center;
+  font-weight: 700;
+}
+.mobile-notice-btn {
+  position: fixed;
+  top: calc(env(safe-area-inset-top, 0px) + 10px);
+  right: 12px;
+  z-index: 80;
+  color: #14171a;
+  background: rgba(255,255,255,0.94);
+  border: 1px solid rgba(20,23,26,0.08);
+  box-shadow: 0 4px 14px rgba(20,23,26,0.12);
+  backdrop-filter: blur(8px);
+}
+.mobile-notice-btn.has-urgent { color: #b91c1c; border-color: rgba(185,28,28,0.22); }
 .user-btn { display: flex; align-items: center; gap: 8px; cursor: pointer; padding: 4px 8px; border-radius: 8px; color: #ffffff; }
 .user-btn:hover { background: rgba(255,255,255,0.2); }
 .user-name { font-size: 14px; color: #ffffff; }

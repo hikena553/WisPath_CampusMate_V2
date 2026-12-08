@@ -94,6 +94,8 @@ const router = createRouter({
         { path: 'lost-found', name: 'student-lost-found', redirect: { path: '/student/campus', query: { tab: 'community', chip: 'lost' } } },
         // 消息：原「工作台」页签位，统筹会话（私聊 / 群聊）、通讯录（关注·粉丝·互关好友）与论坛互动消息
         { path: 'messages', name: 'student-messages', component: () => import('@/views/student/MessagesPage.vue'), meta: { keepAlive: false } },
+        // 站内通知独立页：审批结果、主动触达、求助回复、问卷开放等统一入口
+        { path: 'notifications', name: 'student-notifications', component: () => import('@/views/student/NotificationsPage.vue'), meta: { keepAlive: false } },
         // 消息页的两个主视图各有地址：/student/messages = 会话，/student/messages/friends = 好友。
         // 两条路由指向同一个组件（动态 import 同一个模块，组件身份不变，切视图不会重建页面），
         // 只是进入时按路由落位到对应视图 —— 刷新 / 分享 / 浏览器前进后退都能停在同一个视图上。
@@ -182,6 +184,7 @@ const router = createRouter({
         { path: 'password-requests', redirect: '/admin/students' },
         { path: 'organizations', meta: { title: '院系班级' }, component: () => import('@/views/admin/OrganizationsPage.vue') },
         { path: 'courses', meta: { title: '课程表管理' }, component: () => import('@/views/admin/CourseSchedulePage.vue') },
+        { path: 'grades', meta: { title: '成绩与考试' }, component: () => import('@/views/admin/GradesPage.vue') },
         { path: 'schedule-approval', meta: { title: '调课增课审批' }, component: () => import('@/views/admin/ScheduleApprovalPage.vue') },
         { path: 'crisis', name: 'admin-crisis', meta: { title: '危机预警' }, component: () => import('@/views/admin/CrisisMonitorPage.vue') },
         { path: 'feedbacks', meta: { title: '反馈管理' }, component: () => import('@/views/admin/FeedbackPage.vue') },

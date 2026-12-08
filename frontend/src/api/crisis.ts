@@ -37,6 +37,21 @@ export function interveneAlert(id: number, data: {
   return request.post(`/crisis/${id}/intervene`, data)
 }
 
+export interface CrisisIntervention {
+  id: number
+  alert_id: number
+  teacher_id: number
+  intervention_type: string
+  note: string
+  follow_up_date: string | null
+  created_at: string
+}
+
+/** 干预历史：每次登记一条，旧字段只保留最近一次 */
+export function getInterventions(id: number) {
+  return request.get<CrisisIntervention[]>(`/crisis/${id}/interventions`)
+}
+
 /** 待随访列表：随访日期已到期且未闭环的预警 */
 export function getFollowUpDue() {
   return request.get<CrisisAlert[]>('/crisis/follow-up-due')

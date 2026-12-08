@@ -1,5 +1,5 @@
 from datetime import datetime, date, timezone
-from sqlalchemy import String, Text, Boolean, DateTime, Date, Enum as SAEnum
+from sqlalchemy import String, Text, Boolean, DateTime, Date, Enum as SAEnum, ForeignKey
 from sqlalchemy.orm import Mapped, mapped_column
 import enum
 
@@ -44,3 +44,24 @@ class AIDialogSummary(Base):
     triage_status: Mapped[str] = mapped_column(String(20), default=TRIAGE_ALERT, server_default="alert")
     triage_source: Mapped[str | None] = mapped_column(String(20), nullable=True)  # hard_gate / llm / frequency / voice
     judge_reason: Mapped[str | None] = mapped_column(Text, nullable=True)
+
+
+class CrisisIntervention(Base):
+    """危机干预历史：每次登记一条，不再覆盖 ai_dialog_summaries 的单值字段。
+
+    保留旧字段是为了兼容存量数据；新流程以本表为审计与回看来源。
+    """
+
+    __tablename__ = "crisis_interventions"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    alert_id: Mapped[int] = mapped_column(
+        ForeignKey("ai_dialog_summaries.id"), index=True
+    )
+    teacher_id: Mapped[int] = mapped_column(index=True)
+    intervention_type: Mapped[InterventionType] = mapped_column(SAEnum(InterventionType))
+    note: Mapped[str | None] = mapped_column(Text, nullable=True)
+    follow_up_date: Mapped[date | None] = mapped_column(Date, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime, default=lambda: datetime.now(timezone.utc)
+    )

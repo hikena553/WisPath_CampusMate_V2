@@ -12,6 +12,7 @@
 import logging
 from datetime import date, timedelta
 
+from sqlalchemy import and_, or_
 from sqlalchemy.orm import Session
 
 from app.models.crisis import AIDialogSummary, CrisisLevel
@@ -65,7 +66,13 @@ def _crisis_tasks(db: Session, teacher_id: int, day: date) -> tuple[int, list[di
             .filter(
                 TeacherTask.teacher_id == teacher_id,
                 TeacherTask.source_type == TaskSourceType.ALERT,
-                TeacherTask.source_id == alert.id,
+                or_(
+                    TeacherTask.source_id == alert.id,
+                    and_(
+                        TeacherTask.rule_code == "crisis_open",
+                        TeacherTask.student_id == alert.student_id,
+                    ),
+                ),
             )
             .first()
         )

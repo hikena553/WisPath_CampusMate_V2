@@ -7,7 +7,7 @@ from fastapi import HTTPException
 from sqlalchemy import func, or_
 from sqlalchemy.orm import Session
 
-from app.models.crisis import AIDialogSummary
+from app.models.crisis import AIDialogSummary, CrisisIntervention, InterventionType
 from app.models.growth import GrowthRecord
 from app.models.leave import LeaveRequest, LeaveStatus
 from app.models.teacher_task import TaskSourceType
@@ -132,6 +132,21 @@ def _resolve_crisis_alert(db: Session, args: dict, user: User) -> dict:
         return {"success": False, "message": "无权操作该预警（该学生不在你名下）"}
 
     resolved = bool(args.get("resolved", True))
+    note = (args.get("note") or "").strip()
+    has_intervention = (
+        db.query(CrisisIntervention.id).filter(CrisisIntervention.alert_id == alert.id).first()
+        is not None
+    )
+    if resolved and not note and not has_intervention and alert.intervention_type is None:
+        return {"success": False, "message": "请先登记干预记录（note）再闭环"}
+    if note:
+        db.add(CrisisIntervention(
+            alert_id=alert.id,
+            teacher_id=user.id,
+            intervention_type=InterventionType.OTHER,
+            note=note,
+        ))
+        alert.intervention_note = note
     alert.resolved = resolved
     if resolved:
         alert.resolved_by = user.id
@@ -139,10 +154,10 @@ def _resolve_crisis_alert(db: Session, args: dict, user: User) -> dict:
     else:
         alert.resolved_by = None
         alert.resolved_at = None
-    note = (args.get("note") or "").strip()
-    if note:
-        alert.intervention_note = note
     db.commit()
+    from app.services import crisis_service
+    crisis_service.sync_crisis_task(db, alert)
+    crisis_service.broadcast_crisis_change(db, alert)
     return {
         "success": True,
         "alert_id": alert.id,

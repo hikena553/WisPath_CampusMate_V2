@@ -12,8 +12,12 @@ from app.models.announcement import UrgencyLevel
 from app.models.sms import SmsLog
 from app.models.setting import SystemSetting
 from app.models.user import User
+from app.services.realtime import hub
 
 logger = logging.getLogger(__name__)
+
+# 学生端通知实时域：前端收到后刷新通知列表与未读角标
+STUDENT_NOTIFICATION_DOMAIN = "student-notification"
 
 # 短信接入配置键（SystemSetting）
 SMS_ENABLED_KEY = "sms.enabled"
@@ -39,37 +43,20 @@ def send_sms(
     if not receiver_phone and user_id:
         receiver_phone = db.query(User).filter(User.id == user_id).first().phone if db.query(User).filter(User.id == user_id).first() else None
 
-    enabled = (_get_setting(db, SMS_ENABLED_KEY) or "0").strip().lower() in {"1", "true", "yes", "on"}
-    if not enabled:
-        log = SmsLog(
-            user_id=user_id,
-            receiver_phone=receiver_phone,
-            template=template,
-            content=content,
-            status="not_configured",
-            error="短信通道未接入服务商（预留）",
-        )
-        db.add(log)
-        db.commit()
-        return log
-
-    # —— 真实服务商接入点（收到凭据后在此实现）——
-    try:
-        log = SmsLog(
-            user_id=user_id,
-            receiver_phone=receiver_phone,
-            template=template,
-            content=content,
-            status="sent",
-        )
-        db.add(log)
-        db.commit()
-        logger.info("[SMS] 已发送 %s -> %s (%s)", template, receiver_phone, user_id)
-        return log
-    except Exception as e:  # pragma: no cover
-        db.rollback()
-        logger.warning("[SMS] 短信发送失败: %s", e)
-        return None
+    # 短信通道保持「预留桩」：不调用任何服务商，也绝不伪造 sent。
+    # 接入真实服务商时在这里替换实现；调用方（guardian_service 等）会根据
+    # SmsLog.status 自动降级为 pending，不会把未发送显示成已发送。
+    log = SmsLog(
+        user_id=user_id,
+        receiver_phone=receiver_phone,
+        template=template,
+        content=content,
+        status="not_configured",
+        error="短信通道为预留桩，尚未接入服务商",
+    )
+    db.add(log)
+    db.commit()
+    return log
 
 
 def send_notification(
@@ -112,6 +99,9 @@ def send_notification(
         content=sms_content or content,
     )
     db.commit()
+    # 通知落库后推一次域事件：学生端/教师端据此刷新未读与列表。
+    # 推送失败不影响业务写入（hub.publish 内部已吞掉异常）。
+    hub.publish(user_id, [STUDENT_NOTIFICATION_DOMAIN])
     return notification
 
 
@@ -141,3 +131,4 @@ def send_batch_notifications(
             sender_id=sender_id,
         ))
     db.commit()
+    hub.publish_many(now_ids, [STUDENT_NOTIFICATION_DOMAIN])

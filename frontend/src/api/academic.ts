@@ -97,3 +97,69 @@ export function adminSyncXique(data?: { root_url?: string; username?: string; pa
     total: number; created: number; updated: number; skipped: number
   }>('/admin/courses/sync/xique', data || {})
 }
+
+// ─── 管理员成绩 / 考试 ─────────────────────────────────
+export interface AdminGrade {
+  id: number
+  student_id: number
+  student_name: string
+  student_no: string
+  course_name: string
+  score: number
+  credit: number
+  gpa: number
+  semester: string
+}
+export interface AdminExam {
+  id: number
+  student_id: number
+  student_name: string
+  student_no: string
+  course_name: string
+  exam_date: string
+  start_time: string
+  end_time: string
+  location: string
+}
+export interface ImportResult {
+  total: number
+  created: number
+  updated: number
+  skipped: number
+  errors: { row: number; msg: string }[]
+  unmatched_students: string[]
+}
+
+export function adminGetGrades(params?: { student_id?: number; semester?: string; keyword?: string; limit?: number }) {
+  return request.get<AdminGrade[]>('/admin/grades', { params })
+}
+export function adminImportGrades(formData: FormData, semester?: string) {
+  return request.post<ImportResult>('/admin/grades/import', formData, {
+    params: semester ? { semester } : undefined,
+  })
+}
+export function adminDeleteGrade(id: number) {
+  return request.delete(`/admin/grades/${id}`)
+}
+export function adminGetExams(params?: { student_id?: number; limit?: number }) {
+  return request.get<AdminExam[]>('/admin/exams', { params })
+}
+export function adminCreateExam(data: {
+  student_id: number
+  course_name: string
+  exam_date: string
+  start_time: string
+  end_time: string
+  location: string
+}) {
+  return request.post('/admin/exams', data)
+}
+export function adminUpdateExam(id: number, data: Parameters<typeof adminCreateExam>[0]) {
+  return request.put(`/admin/exams/${id}`, data)
+}
+export function adminDeleteExam(id: number) {
+  return request.delete(`/admin/exams/${id}`)
+}
+export function adminImportExams(formData: FormData) {
+  return request.post<ImportResult>('/admin/exams/import', formData)
+}

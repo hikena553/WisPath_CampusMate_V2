@@ -73,6 +73,8 @@ from app.models.guardian import (  # noqa: E402
 )
 from app.models.learning_event import LearningEvent  # noqa: E402
 from app.models.help_request import HelpRequest  # noqa: E402
+from app.models.proactive import ProactiveAction  # noqa: E402
+from app.models.academic import Grade, Exam  # noqa: E402
 from app.models.user import User, UserRole  # noqa: E402
 from app.utils.rate_limiter import reset_rate_limiter  # noqa: E402
 
@@ -187,6 +189,9 @@ def make_user(db):
             db.query(HelpRequest).filter(HelpRequest.student_id == u.id).delete()
             db.query(HelpRequest).filter(HelpRequest.teacher_id == u.id).delete()
             db.query(LeaveRequest).filter(LeaveRequest.student_id == u.id).delete()
+            db.query(ProactiveAction).filter(ProactiveAction.student_id == u.id).delete()
+            db.query(Grade).filter(Grade.student_id == u.id).delete()
+            db.query(Exam).filter(Exam.student_id == u.id).delete()
             db.delete(u)
     db.commit()
 

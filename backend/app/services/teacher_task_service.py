@@ -102,6 +102,7 @@ def create_task(
     rule_code: str | None = None,
     priority: str | TaskPriority = TaskPriority.MID,
     remind_at: date | None = None,
+    force_new: bool = False,
 ) -> TeacherTask:
     """建任务（幂等）：同一 (source_type, source_id, teacher_id) 已存在时直接返回旧任务。
 
@@ -127,7 +128,7 @@ def create_task(
             )
             .first()
         )
-    if existing is None and rule_code is not None:
+    if existing is None and rule_code is not None and not force_new:
         # 业务级去重：用于 source_id 为空、但需要按"规则 + 学生"细粒度防重复的场景。
         # 必须带上 student_id 一起匹配 —— rule_code 的粒度并不统一
         # （成绩预警 ``grade_low_{course}_s{student}`` 自带学生维度，而预警 pipeline 只有

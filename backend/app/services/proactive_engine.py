@@ -446,10 +446,21 @@ def execute_action(db: Session, action: ProactiveAction) -> bool:
             title=action.title,
             content=action.content,
             type=NotificationType.SYSTEM,
-            # 主动触达是「提醒你回站内看看」：落到学生首页（旧工作台已下线）
-            link="/student",
+            # 主动触达是「提醒你回站内看看」：落到学生通知中心
+            link="/student/notifications",
         )
         db.add(notif)
+        db.flush()
+        # 学生侧动作状态：通知只代表“已触达”，ignore/acted 由学生端接口回写
+        from app.models.proactive import ProactiveAction
+
+        db.add(ProactiveAction(
+            student_id=action.student_id,
+            rule_code=action.trigger,
+            title=action.title,
+            content=action.content,
+            notification_id=notif.id,
+        ))
         return True
     return False
 
@@ -480,6 +491,8 @@ def evaluate_all():
                         logger.info("[主动触达] %s -> %s(%s): %s", action.trigger, student.name, student.username, action.title)
                 if created_any:
                     db.commit()
+                    from app.services.realtime import hub as realtime_hub
+                    realtime_hub.publish(student.id, ["student-notification"])
                     written_students += 1
             except Exception:
                 db.rollback()

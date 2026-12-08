@@ -28,6 +28,8 @@ VALID_DOMAINS = {
     "teacher-care",
     "teacher-approval",
     "teacher-crisis",
+    # 学生端站内通知：审批结果、主动触达、求助回复、问卷开放等共用此域
+    "student-notification",
 }
 
 # 单个教师的待推送队列上限：前端长时间卡死或网络中断时，避免无界堆积占内存。

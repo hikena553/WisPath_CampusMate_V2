@@ -15,7 +15,11 @@ from app.models.conversation import Conversation, ConversationMessage
 from app.services.llm_service import build_system_prompt, build_answer_mode_note
 from app.services.prompts import build_skill_extraction_prompt
 from app.services.tools import TOOL_DEFINITIONS, TEACHER_TOOL_DEFINITIONS, execute_tool
-from app.services.crisis_service import detect_crisis_keywords, triage_crisis_signal
+from app.services.crisis_service import (
+    detect_crisis_keywords,
+    detect_extreme_keywords,
+    triage_crisis_signal,
+)
 from app.services.llm_service import _get_client, _get_llm_config
 from app.utils.llm_guard import SafetyTagFilter, strip_control_tags
 
@@ -398,6 +402,11 @@ async def chat(message: str, history: list[dict], user: User, conv_id: int | Non
         crisis_db = SessionLocal()
         try:
             keywords = detect_crisis_keywords(message, crisis_db)
+            # 极端行为词（割腕/跳楼/遗书等）不在普通词库里，必须单独检测并并入，
+            # 否则“只有硬词、没有普通敏感词”的消息会绕过 triage。
+            extreme = detect_extreme_keywords(message, crisis_db)
+            if extreme:
+                keywords = list(dict.fromkeys([*keywords, *extreme]))
             if keywords:
                 # 双轨降噪：硬词直通 / 短时情绪研判分流（预警工作台或情绪台账）
                 await triage_crisis_signal(crisis_db, user.id, message, full_reply, keywords)

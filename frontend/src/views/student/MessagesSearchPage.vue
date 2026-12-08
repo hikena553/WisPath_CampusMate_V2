@@ -167,7 +167,8 @@ import {
 } from '@/api/social'
 import { openUserHomepage } from '@/composables/useUserHomepage'
 import { highlightMatches } from '@/utils/textHighlight'
-import { SYSTEM_NOTICE, minutesAgo } from '@/utils/systemNotice'
+import { SYSTEM_NOTICE } from '@/utils/systemNotice'
+import { getNotifications, type Notification } from '@/api/notification'
 
 const router = useRouter()
 
@@ -181,11 +182,12 @@ const conversations = ref<ConversationOut[]>([])
 const groups = ref<GroupOut[]>([])
 const contacts = ref<ContactUser[]>([])
 const forum = ref<ForumMessageOut[]>([])
+const notices = ref<Notification[]>([])
 
 async function loadAll() {
   loading.value = true
   try {
-    const [conv, grp, following, forumList] = await Promise.all([
+    const [conv, grp, following, forumList, noticeList] = await Promise.all([
       getConversations().catch(() => [] as ConversationOut[]),
       getGroups().catch(() => [] as GroupOut[]),
       // 「好友」就是「我关注的」，与好友页同一口径：只拉这一档，不再并入「关注我的」。
@@ -193,11 +195,13 @@ async function loadAll() {
       // 而按规则没关注就不能发消息，两处口径就打架了。
       getContacts({ tab: 'following' }).catch(() => [] as ContactUser[]),
       getForumMessages({ limit: 50 }).catch(() => [] as ForumMessageOut[]),
+      getNotifications({ page_size: 50 }).catch(() => [] as Notification[]),
     ])
     conversations.value = conv
     groups.value = grp.filter((g) => !g.is_dismissed)
     forum.value = forumList
     contacts.value = following
+    notices.value = noticeList
   } finally {
     loading.value = false
   }
@@ -231,15 +235,17 @@ const sessionHits = computed<SessionHit[]>(() => {
   if (!kw.value) return []
   const list: SessionHit[] = []
   // 「消息通知」也算会话列表里的一条，搜索口径要和消息页对齐：
-  // 搜「通知」「教务」都能把它捞出来
-  if (hit(SYSTEM_NOTICE.name) || hit(SYSTEM_NOTICE.summary)) {
+  // 只搜真实通知标题/正文，不再使用前端写死的示例文案
+  const noticeText = notices.value.map((n) => `${n.title} ${n.content}`).join(' ')
+  if (hit(SYSTEM_NOTICE.name) || hit(noticeText)) {
+    const latest = notices.value[0]
     list.push({
       key: SYSTEM_NOTICE.key,
       type: 'notice',
       name: SYSTEM_NOTICE.name,
       avatar: null,
-      lastMessage: SYSTEM_NOTICE.summary,
-      time: minutesAgo(26),
+      lastMessage: latest?.title || '暂无新通知',
+      time: latest?.created_at || null,
     })
   }
   for (const c of conversations.value) {
