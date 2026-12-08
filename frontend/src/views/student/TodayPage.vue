@@ -11,6 +11,7 @@
           <el-icon :size="18"><Bell /></el-icon>
           <span v-if="noticeUnread" class="today-dot">{{ noticeUnread > 99 ? '99+' : noticeUnread }}</span>
         </button>
+        <StuButton variant="ghost" @click="shareToday">分享今日</StuButton>
         <StuButton variant="primary" @click="go('/student/ai')">问 AI 导师</StuButton>
       </div>
     </header>
@@ -152,7 +153,7 @@
 import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { Bell, Select } from '@element-plus/icons-vue'
-import { ElMessage } from 'element-plus'
+import { ElMessage, ElMessageBox } from 'element-plus'
 import StuCard from '@/components/student/ui/StuCard.vue'
 import StuSectionHeader from '@/components/student/ui/StuSectionHeader.vue'
 import StuButton from '@/components/student/ui/StuButton.vue'
@@ -167,6 +168,7 @@ import { getGrowthProfile, type GrowthProfile } from '@/api/growth'
 import { fetchProactiveActions, type ProactiveAction } from '@/api/agent'
 import { getNotificationCount } from '@/api/notification'
 import { getStudentAnnouncements, type AnnouncementItem } from '@/api/announcement'
+import { createPost } from '@/api/community'
 import type { Course } from '@/types'
 
 const router = useRouter()
@@ -233,6 +235,28 @@ function rowKey(t: TodayTask) {
 }
 function go(path: string) {
   void router.push(path)
+}
+
+async function shareToday() {
+  const finished = todayDone.value
+  const total = todayTasks.value.length
+  const draft = finished
+    ? `今天完成了 ${finished}/${total} 项学习任务，继续保持节奏。`
+    : `今天安排了 ${total} 项学习任务，准备开始。`
+  try {
+    const { value } = await ElMessageBox.prompt('写一句今天的收获或计划，分享到学习社区：', '分享今日打卡', {
+      inputValue: draft,
+      inputType: 'textarea',
+      confirmButtonText: '分享',
+      cancelButtonText: '取消',
+      inputValidator: (v) => (v && v.trim() ? true : '写一点内容再分享吧'),
+    })
+    if (!value?.trim()) return
+    await createPost({ category: '分享', title: '今日学习打卡', content: value.trim() })
+    ElMessage.success('已分享到社区')
+  } catch {
+    /* 用户取消 */
+  }
 }
 
 async function toggleTask(t: TodayTask) {

@@ -4,6 +4,7 @@
       <template #actions>
         <StuButton variant="ghost" size="sm" @click="go('/student/portfolio')">作品集</StuButton>
         <StuButton variant="ghost" size="sm" @click="go('/student/materials')">材料档案</StuButton>
+        <StuButton variant="ghost" size="sm" @click="shareGrowth">分享成长</StuButton>
         <StuButton variant="primary" size="sm" @click="go('/student/schedule?tab=growth')">编辑档案</StuButton>
       </template>
     </StuPageHeader>
@@ -103,6 +104,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
+import { ElMessage, ElMessageBox } from 'element-plus'
 import StuPageHeader from '@/components/student/ui/StuPageHeader.vue'
 import StuCard from '@/components/student/ui/StuCard.vue'
 import StuSectionHeader from '@/components/student/ui/StuSectionHeader.vue'
@@ -112,6 +114,7 @@ import StuChip from '@/components/student/ui/StuChip.vue'
 import StuEmpty from '@/components/student/ui/StuEmpty.vue'
 import { getGrowthProfile, getGrowthRecords, getProjects, type GrowthProfile, type StudentProject } from '@/api/growth'
 import { getGoals, type GrowthGoal } from '@/api/plan'
+import { createPost } from '@/api/community'
 import type { GrowthRecord } from '@/types'
 import { useResponsive } from '@/composables/useResponsive'
 
@@ -139,6 +142,27 @@ function recordTone(t: string): 'primary' | 'success' | 'warning' | 'danger' | '
   return 'neutral'
 }
 function go(path: string) { void router.push(path) }
+
+async function shareGrowth() {
+  const latest = records.value[0]
+  const draft = latest
+    ? `最近记录了「${latest.title}」，目前成长值 ${profile.value?.total_score ?? 0}，继续积累。`
+    : `我的成长档案已经记录了 ${profile.value?.total_records ?? 0} 条内容，成长值 ${profile.value?.total_score ?? 0}。`
+  try {
+    const { value } = await ElMessageBox.prompt('写一句成长感悟，分享到学习社区：', '分享成长', {
+      inputValue: draft,
+      inputType: 'textarea',
+      confirmButtonText: '分享',
+      cancelButtonText: '取消',
+      inputValidator: (v) => (v && v.trim() ? true : '写一点内容再分享吧'),
+    })
+    if (!value?.trim()) return
+    await createPost({ category: '分享', title: '我的成长记录', content: value.trim() })
+    ElMessage.success('已分享到社区')
+  } catch {
+    /* 用户取消 */
+  }
+}
 
 async function load() {
   if (isMobile.value) {
