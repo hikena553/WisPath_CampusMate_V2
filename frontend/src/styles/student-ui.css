@@ -4,6 +4,8 @@
  * 视觉方向：DeepSeek 式极简壳 + 豆包式柔和卡片 + 番茄钟式数据卡。
  * 所有新页面只使用 --stu-* 令牌；旧页面可逐步替换，避免一次性重写。
  */
+/* 新令牌只在网页端生效：移动端继续使用原有主题，避免被桌面换肤波及 */
+@media (min-width: 768px) {
 .stu-app {
   --stu-bg: #f7f8fa;
   --stu-surface: #ffffff;
@@ -54,6 +56,7 @@
   font-family: var(--stu-font);
   color: var(--stu-ink);
   background: var(--stu-bg);
+}
 }
 
 .stu-app .stu-card {

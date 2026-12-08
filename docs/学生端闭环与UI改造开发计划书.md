@@ -231,8 +231,8 @@
 - 新增学生端设计令牌 `frontend/src/styles/student-ui.css`（颜色/字阶/圆角/阴影/EP 主题映射）。
 - 新增基础组件：`StuCard/StuPageHeader/StuSectionHeader/StuButton/StuStat/StuChip/StuEmpty/StuSkeleton`。
 - 学生端壳层换肤：白底顶栏、黑色胶囊选中态、桌面导航改为今天/学业/成长/社区/AI 导师/消息；移动底部 5 项 + 消息/通知固定入口。
-- 新增新“今天”首页 `/student`：课程、待办任务勾选、AI 提醒、成长速览、快捷入口、校园公告。
-- AI 导师迁至 `/student/ai`，`/student/agent` 保留 redirect；旧路由全部保留。
+- 新增新“今天”首页 `/student/today`（仅网页端入口）：课程、待办任务勾选、AI 提醒、成长速览、快捷入口、校园公告。
+- `/student` 恢复为原 AI 首页，移动端保持原 5 个底部导航；AI 导师别名 `/student/ai`，`/student/agent` 保留 redirect。
 - 新增设计规范与核心六页线框文档：`docs/学生端UI设计规范与核心页线框.md`。
 
 ### P2 尚待完成

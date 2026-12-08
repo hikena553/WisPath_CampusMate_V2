@@ -53,7 +53,7 @@ Element Plus 在学生端内映射：`--el-color-primary`、`--el-border-radius-
 
 ## 4. 六个核心页线框
 
-### 4.1 今天（已实现 `/student`）
+### 4.1 今天（已实现 `/student/today`，仅网页端入口）
 
 ```
 ┌ 今天 · 12月9日 周三 ───────────────────────────────┐

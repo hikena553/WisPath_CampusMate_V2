@@ -258,12 +258,13 @@ async function toggleTask(t: TodayTask) {
 
 async function load() {
   loading.value = true
-  const [c, t, g, a, n, ann, s] = await Promise.allSettled([
+  // 通知计数单独异步：它可能比首屏数据慢，不能拖住课程/任务/成长整页渲染
+  void getNotificationCount().then((n) => { noticeUnread.value = n.unread || 0 }).catch(() => {})
+  const [c, t, g, a, ann, s] = await Promise.allSettled([
     getCourses(),
     getToday(),
     getGrowthProfile(),
     fetchProactiveActions(),
-    getNotificationCount(),
     getStudentAnnouncements(),
     getStreak(),
   ])
@@ -271,7 +272,6 @@ async function load() {
   if (t.status === 'fulfilled') todayTasks.value = t.value
   if (g.status === 'fulfilled') growth.value = g.value
   if (a.status === 'fulfilled') actions.value = a.value.filter((x) => x.target_role === 'student')
-  if (n.status === 'fulfilled') noticeUnread.value = n.value.unread || 0
   if (ann.status === 'fulfilled') announcements.value = ann.value
   if (s.status === 'fulfilled') streak.value = { current: s.value.current || 0, longest: s.value.longest || 0 }
   loading.value = false

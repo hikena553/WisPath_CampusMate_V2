@@ -11,7 +11,7 @@
       </div>
       <div class="topbar-nav">
         <template v-if="!isMobile">
-          <div class="nav-item" :class="{ 'nav-active': route.path === '/student' || route.path === '/student/today' }" @click="navTo('/student', '查看今天')">
+          <div class="nav-item" :class="{ 'nav-active': route.path === '/student/today' }" @click="navTo('/student/today', '查看今天')">
             <el-icon :size="16"><House /></el-icon>
             <span>今天</span>
           </div>
@@ -27,7 +27,7 @@
             <el-icon :size="16"><Memo /></el-icon>
             <span>社区</span>
           </div>
-          <div class="nav-item" :class="{ 'nav-active': route.path.startsWith('/student/ai') || route.path.startsWith('/student/agent') }" @click="navTo('/student/ai', '和 AI 成长导师对话')">
+          <div class="nav-item" :class="{ 'nav-active': route.path === '/student' || route.path.startsWith('/student/ai') || route.path.startsWith('/student/agent') }" @click="navTo('/student/ai', '和 AI 成长导师对话')">
             <el-icon :size="16"><ChatDotRound /></el-icon>
             <span>AI 导师</span>
           </div>
@@ -73,28 +73,6 @@
     </header>
     <!-- 系统公告：与教师端同一份管理端配置，管理员发布后各端同步展示 -->
     <SiteAnnouncementBar />
-    <!-- 移动端没有顶部栏：用固定铃铛承接通知中心入口；滚动内容不会遮挡 -->
-    <button
-      v-if="isMobile && !auth.guest"
-      type="button"
-      class="mobile-notice-btn"
-      :class="{ 'has-urgent': urgentUnread > 0 }"
-      title="通知中心"
-      @click="goTo('/student/notifications')"
-    >
-      <el-icon :size="18"><Bell /></el-icon>
-      <span v-if="noticeUnread" class="notice-badge">{{ noticeUnread > 99 ? '99+' : noticeUnread }}</span>
-    </button>
-    <button
-      v-if="isMobile && !auth.guest"
-      type="button"
-      class="mobile-msg-btn"
-      title="消息"
-      @click="goTo('/student/messages')"
-    >
-      <el-icon :size="18"><Message /></el-icon>
-      <span v-if="unreadCount" class="notice-badge">{{ unreadCount > 99 ? '99+' : unreadCount }}</span>
-    </button>
     <main class="main-area" :class="{ 'has-bottom-bar': isMobile }">
       <router-view v-slot="{ Component }">
         <!-- 两种过渡都用默认的「同时」模式（新旧同时在场），因此两者都必须让离场页脱流，
@@ -208,24 +186,21 @@ const transitionDuration = computed(() => {
 // 办事入口（请假 / 证明 / 项目）已并入学业中心 · 请假服务子页，旧工作台整页下线，
 // /student/workbench 只保留重定向，不再渲染任何页面。
 const mobileNavItems = [
-  { key: 'today', label: '今天', icon: House, route: '/student' },
-  { key: 'schedule', label: '学业', icon: Odometer, route: '/student/schedule' },
-  { key: 'agent', label: 'AI 导师', iconImg: '/images/校徽_圆形.png', center: true, route: '/student/ai' },
-  { key: 'growth', label: '成长', icon: TrendCharts, route: '/student/schedule?tab=growth' },
-  { key: 'profile', label: '我的', icon: User, route: '/student/profile' },
+  { key: 'campus', label: '校园资讯', icon: Memo, route: '/student/campus' },
+  { key: 'schedule', label: '学业中心', icon: Odometer, route: '/student/schedule' },
+  { key: 'agent', label: '绵小城', iconImg: '/images/校徽_圆形.png', center: true, route: '/student' },
+  { key: 'messages', label: '消息', icon: Message, route: '/student/messages', badge: true },
+  { key: 'profile', label: '个人中心', icon: User, route: '/student/profile' },
 ]
 
 const activeNavKey = computed(() => {
   const path = route.path
-  if (path === '/student' || path === '/student/today') return 'today'
-  if (path.startsWith('/student/ai') || path.startsWith('/student/agent')) return 'agent'
+  if (path === '/student' || path.startsWith('/student/agent') || path.startsWith('/student/ai')) return 'agent'
   if (path.startsWith('/student/campus')) return 'campus'
-  if (path.startsWith('/student/schedule') && route.query.tab === 'growth') return 'growth'
-  if (path.startsWith('/student/growth')) return 'growth'
-  if (path.startsWith('/student/schedule') || path.startsWith('/student/grade') || path.startsWith('/student/plan') || path.startsWith('/student/portfolio')) return 'schedule'
+  if (path.startsWith('/student/schedule') || path.startsWith('/student/growth') || path.startsWith('/student/grade') || path.startsWith('/student/plan') || path.startsWith('/student/portfolio')) return 'schedule'
   if (path.startsWith('/student/profile')) return 'profile'
   if (path.startsWith('/student/messages')) return 'messages'
-  return 'today'
+  return 'agent'
 })
 
 /**
@@ -238,8 +213,6 @@ const activeNavKey = computed(() => {
  */
 const TAB_BAR_ROUTES = new Set([
   '/student',
-  '/student/today',
-  '/student/ai',
   '/student/agent',
   '/student/campus',
   '/student/schedule',
@@ -285,7 +258,12 @@ async function navTo(path: string, feature: string) {
 }
 
 function goHome() {
-  router.push(auth.guest ? '/student/campus' : '/student')
+  if (auth.guest) {
+    router.push('/student/campus')
+    return
+  }
+  // 网页端首页 = 新「今天」；移动端保持原来的 AI 首页
+  router.push(isMobile.value ? '/student' : '/student/today')
 }
 
 function goLogin() {
@@ -362,7 +340,7 @@ function logout() {
   display: flex;
   flex-direction: column;
   height: 100vh;
-  background: var(--stu-bg, #f7f8fa);
+  background: #f5f6f7;
 
   /* 底部导航选中态变量：MobileTabBar 是学生/教师共用组件，
      这里只覆盖学生端，其它端仍是品牌蓝 */
@@ -375,6 +353,9 @@ function logout() {
   --tab-center-glow-strong: rgba(20, 23, 26, 0.10);
 
   overflow: hidden;
+}
+@media (min-width: 768px) {
+  .app-shell { background: var(--stu-bg, #f7f8fa); }
 }
 
 /* 移动(App)模式：宽屏下模拟手机容器，居中限宽。
