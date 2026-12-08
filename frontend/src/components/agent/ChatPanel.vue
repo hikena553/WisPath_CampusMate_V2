@@ -133,6 +133,18 @@
             <h1>你好，我是<span class="gradient-text">{{ agentName }}</span></h1>
             <p>你的校园智能管家，所有事情直接跟我聊，一站式办结</p>
           </div>
+          <div v-if="!isMobile && role === 'student'" class="mentor-scenes">
+            <button
+              v-for="s in mentorScenes"
+              :key="s.key"
+              type="button"
+              class="mentor-scene"
+              @click="startScene(s.prompt)"
+            >
+              <span class="mentor-scene-glyph" :style="{ color: s.color, background: s.tint }">{{ s.glyph }}</span>
+              <span class="mentor-scene-copy"><b>{{ s.title }}</b><em>{{ s.desc }}</em></span>
+            </button>
+          </div>
 
           </div>
       </div>
@@ -489,6 +501,17 @@ async function handleVoiceClose() {
   )
   convStore.setActive(cid)
   convStore.fetchList()
+}
+
+const mentorScenes = [
+  { key: 'plan', glyph: '规', title: '学习规划', desc: '结合画像制定阶段计划', color: '#4d6bfe', tint: '#eef2ff', prompt: '结合我的成长画像、课程和学习情况，帮我制定一份可执行的学习规划，并拆成阶段任务。' },
+  { key: 'major', glyph: '专', title: '专业学习', desc: '课程重点与学习路径', color: '#16a34a', tint: '#ecfdf3', prompt: '结合我的专业和本学期课程，帮我梳理专业学习重点、推荐学习资源，并给出每周安排。' },
+  { key: 'career', glyph: '职', title: '就业升学', desc: '就业/考研方向与准备', color: '#d97706', tint: '#fffaeb', prompt: '结合我的成长档案和成绩，帮我分析适合的就业或考研方向，并给出从现在开始的准备路线。' },
+  { key: 'competition', glyph: '赛', title: '竞赛论文', desc: '机会筛选与准备步骤', color: '#7c5cff', tint: '#f3efff', prompt: '根据我的技能和项目经历，帮我筛选适合的竞赛或论文机会，并给出准备步骤。' },
+]
+
+async function startScene(prompt: string) {
+  await sendText(prompt)
 }
 
 const store = props.role === 'teacher' ? useTeacherAgentStore() : useAgentStore()
@@ -1830,6 +1853,13 @@ defineExpose({ sendText })
 }
 
 /* 建议标签 */
+.mentor-scenes { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; width: min(760px, 100%); margin-top: 20px; }
+.mentor-scene { display: flex; align-items: center; gap: 10px; padding: 12px; border: 1px solid var(--stu-border, #e9ebee); border-radius: 14px; background: #fff; cursor: pointer; text-align: left; transition: box-shadow .2s, transform .2s; }
+.mentor-scene:hover { box-shadow: 0 8px 24px rgba(17,19,24,.06); transform: translateY(-1px); }
+.mentor-scene-glyph { flex: 0 0 30px; width: 30px; height: 30px; display: inline-flex; align-items: center; justify-content: center; border-radius: 9px; font-size: 12px; font-weight: 700; }
+.mentor-scene-copy { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.mentor-scene-copy b { font-size: 12.5px; color: #14171a; }
+.mentor-scene-copy em { font-style: normal; font-size: 10.5px; color: #9aa0a6; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .citations { margin-top: 8px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .citations-label { font-size: 11px; color: #9aa0a6; }
 .citation-chip {

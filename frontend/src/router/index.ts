@@ -73,7 +73,7 @@ const router = createRouter({
         { path: 'campus', component: () => import('@/views/student/CampusPage.vue') },
         // v4：成长档案并入学业中心「成长轨迹」子页（数据同源），旧路由重定向
         { path: 'growth', name: 'student-growth', component: () => import('@/views/student/GrowthOverviewPage.vue'), meta: { keepAlive: false } },
-      { path: 'resources', name: 'student-resources', component: () => import('@/views/student/ResourcesPage.vue'), meta: { keepAlive: false } },
+      { path: 'resources', name: 'student-resources', component: () => import('@/views/student/ResourcesEntryPage.vue'), meta: { keepAlive: false } },
         { path: 'schedule', component: () => import('@/views/student/SchedulePage.vue') },
         // v5：成绩分析并入学业中心「成绩分析」子页，旧路由重定向
         { path: 'grade', name: 'student-grade', redirect: { path: '/student/schedule', query: { tab: 'grades' } } },
