@@ -64,8 +64,11 @@ const router = createRouter({
       component: () => import('@/components/layout/StudentLayout.vue'),
       meta: { role: 'student' },
       children: [
-        { path: '', component: () => import('@/views/student/HomePage.vue') },
-        { path: 'agent', component: () => import('@/views/student/AgentPage.vue') },
+        { path: '', component: () => import('@/views/student/TodayPage.vue') },
+        { path: 'today', redirect: '/student' },
+        // AI 成长导师：独立入口，保留原 ChatShell 会话侧栏
+        { path: 'ai', component: () => import('@/views/student/HomePage.vue') },
+        { path: 'agent', redirect: '/student/ai' },
         { path: 'campus', component: () => import('@/views/student/CampusPage.vue') },
         // v4：成长档案并入学业中心「成长轨迹」子页（数据同源），旧路由重定向
         { path: 'growth', name: 'student-growth', redirect: { path: '/student/schedule', query: { tab: 'growth' } } },

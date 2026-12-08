@@ -1,0 +1,112 @@
+/**
+ * 学生端设计令牌（P2 新 UI 基线）
+ *
+ * 视觉方向：DeepSeek 式极简壳 + 豆包式柔和卡片 + 番茄钟式数据卡。
+ * 所有新页面只使用 --stu-* 令牌；旧页面可逐步替换，避免一次性重写。
+ */
+.stu-app {
+  --stu-bg: #f7f8fa;
+  --stu-surface: #ffffff;
+  --stu-surface-soft: #fbfcfe;
+  --stu-ink: #111318;
+  --stu-ink-2: #374151;
+  --stu-muted: #6b7280;
+  --stu-subtle: #9aa0a6;
+  --stu-border: #e9ebee;
+  --stu-border-strong: #dfe3e8;
+  --stu-primary: #4d6bfe;
+  --stu-primary-weak: #eef2ff;
+  --stu-accent: #7c5cff;
+  --stu-success: #16a34a;
+  --stu-success-weak: #ecfdf3;
+  --stu-warning: #d97706;
+  --stu-warning-weak: #fffaeb;
+  --stu-danger: #dc2626;
+  --stu-danger-weak: #fef3f2;
+  --stu-radius-sm: 10px;
+  --stu-radius-md: 14px;
+  --stu-radius-lg: 20px;
+  --stu-radius-pill: 999px;
+  --stu-shadow-sm: 0 1px 2px rgba(17, 19, 24, 0.04);
+  --stu-shadow-md: 0 8px 24px rgba(17, 19, 24, 0.06);
+  --stu-shadow-lg: 0 20px 48px rgba(17, 19, 24, 0.08);
+  --stu-font: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", "Segoe UI", sans-serif;
+  --stu-ease: cubic-bezier(.2, .8, .2, 1);
+
+  /* Element Plus 在学生端内的主题映射 */
+  --el-color-primary: #4d6bfe;
+  --el-color-primary-light-3: #7f95ff;
+  --el-color-primary-light-5: #a5b5ff;
+  --el-color-primary-light-7: #c9d3ff;
+  --el-color-primary-light-8: #dde4ff;
+  --el-color-primary-light-9: #eef2ff;
+  --el-color-primary-dark-2: #3d56d6;
+  --el-border-radius-base: 10px;
+  --el-border-radius-small: 8px;
+  --el-border-radius-round: 999px;
+  --el-font-family: var(--stu-font);
+  --el-text-color-primary: #111318;
+  --el-text-color-regular: #374151;
+  --el-text-color-secondary: #6b7280;
+  --el-border-color: #e9ebee;
+  --el-fill-color-blank: #ffffff;
+
+  font-family: var(--stu-font);
+  color: var(--stu-ink);
+  background: var(--stu-bg);
+}
+
+.stu-app .stu-card {
+  background: var(--stu-surface);
+  border: 1px solid var(--stu-border);
+  border-radius: var(--stu-radius-lg);
+  box-shadow: var(--stu-shadow-sm);
+}
+.stu-app .stu-page {
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 28px 28px 64px;
+}
+.stu-app .stu-grid {
+  display: grid;
+  gap: 16px;
+}
+.stu-app .stu-title {
+  margin: 0;
+  font-size: 26px;
+  line-height: 1.25;
+  font-weight: 720;
+  letter-spacing: -0.02em;
+  color: var(--stu-ink);
+}
+.stu-app .stu-subtitle {
+  margin: 6px 0 0;
+  font-size: 13.5px;
+  line-height: 1.6;
+  color: var(--stu-muted);
+}
+.stu-app .stu-muted { color: var(--stu-muted); }
+.stu-app .stu-subtle { color: var(--stu-subtle); }
+.stu-app .stu-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  border-radius: var(--stu-radius-pill);
+  padding: 3px 9px;
+  font-size: 11.5px;
+  line-height: 18px;
+  font-weight: 600;
+  background: var(--stu-primary-weak);
+  color: var(--stu-primary);
+}
+.stu-app .stu-chip.is-success { background: var(--stu-success-weak); color: var(--stu-success); }
+.stu-app .stu-chip.is-warning { background: var(--stu-warning-weak); color: var(--stu-warning); }
+.stu-app .stu-chip.is-danger { background: var(--stu-danger-weak); color: var(--stu-danger); }
+.stu-app .stu-chip.is-neutral { background: #f2f3f5; color: var(--stu-muted); }
+
+@media (max-width: 767px) {
+  .stu-app .stu-page {
+    padding: 18px 14px 96px;
+  }
+  .stu-app .stu-title { font-size: 21px; }
+}

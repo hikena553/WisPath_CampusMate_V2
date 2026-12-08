@@ -1,5 +1,5 @@
 <template>
-  <div class="app-shell" :class="{ 'app-mobile': isMobile }">
+  <div class="app-shell stu-app" :class="{ 'app-mobile': isMobile }">
     <header class="topbar" :class="{ 'topbar-mobile': isMobile }">
       <div class="topbar-left" style="cursor:pointer" @click="goHome">
         <img src="/images/校徽_圆形.png" class="topbar-badge" />
@@ -11,26 +11,30 @@
       </div>
       <div class="topbar-nav">
         <template v-if="!isMobile">
-          <div class="nav-item" :class="{ 'nav-active': route.path === '/student' }" @click="navTo('/student', '和绵小城对话')">
-            <el-icon :size="16"><ChatDotRound /></el-icon>
-            <span>绵小城</span>
+          <div class="nav-item" :class="{ 'nav-active': route.path === '/student' || route.path === '/student/today' }" @click="navTo('/student', '查看今天')">
+            <el-icon :size="16"><House /></el-icon>
+            <span>今天</span>
           </div>
-          <div class="nav-item" :class="{ 'nav-active': route.path.startsWith('/student/campus') }" @click="navTo('/student/campus', '浏览校园资讯')">
-            <el-icon :size="16"><Memo /></el-icon>
-            <span>校园资讯</span>
-          </div>
-          <div class="nav-item" :class="{ 'nav-active': route.path.startsWith('/student/schedule') || route.path.startsWith('/student/growth') || route.path.startsWith('/student/grade') || route.path.startsWith('/student/plan') || route.path.startsWith('/student/portfolio') }" @click="navTo('/student/schedule', '进入学业中心')">
+          <div class="nav-item" :class="{ 'nav-active': route.path.startsWith('/student/schedule') || route.path.startsWith('/student/grade') }" @click="navTo('/student/schedule', '进入学业中心')">
             <el-icon :size="16"><Odometer /></el-icon>
-            <span>学业中心</span>
+            <span>学业</span>
+          </div>
+          <div class="nav-item" :class="{ 'nav-active': route.path.startsWith('/student/growth') || route.query.tab === 'growth' }" @click="navTo('/student/schedule?tab=growth', '查看成长档案')">
+            <el-icon :size="16"><TrendCharts /></el-icon>
+            <span>成长</span>
+          </div>
+          <div class="nav-item" :class="{ 'nav-active': route.path.startsWith('/student/campus') }" @click="navTo('/student/campus', '浏览校园社区')">
+            <el-icon :size="16"><Memo /></el-icon>
+            <span>社区</span>
+          </div>
+          <div class="nav-item" :class="{ 'nav-active': route.path.startsWith('/student/ai') || route.path.startsWith('/student/agent') }" @click="navTo('/student/ai', '和 AI 成长导师对话')">
+            <el-icon :size="16"><ChatDotRound /></el-icon>
+            <span>AI 导师</span>
           </div>
           <div class="nav-item" :class="{ 'nav-active': route.path.startsWith('/student/messages') }" @click="navTo('/student/messages', '查看消息')" style="position:relative">
             <el-icon :size="16"><Message /></el-icon>
             <span>消息</span>
             <el-badge v-if="unreadCount" :value="unreadCount > 99 ? '99+' : unreadCount" class="contact-badge" title="点击清除未读提示" @click.stop="clearUnread" />
-          </div>
-          <div class="nav-item" :class="{ 'nav-active': route.path.startsWith('/student/profile') }" @click="navTo('/student/profile', '进入个人中心')">
-            <el-icon :size="16"><User /></el-icon>
-            <span>个人中心</span>
           </div>
         </template>
       </div>
@@ -81,6 +85,16 @@
       <el-icon :size="18"><Bell /></el-icon>
       <span v-if="noticeUnread" class="notice-badge">{{ noticeUnread > 99 ? '99+' : noticeUnread }}</span>
     </button>
+    <button
+      v-if="isMobile && !auth.guest"
+      type="button"
+      class="mobile-msg-btn"
+      title="消息"
+      @click="goTo('/student/messages')"
+    >
+      <el-icon :size="18"><Message /></el-icon>
+      <span v-if="unreadCount" class="notice-badge">{{ unreadCount > 99 ? '99+' : unreadCount }}</span>
+    </button>
     <main class="main-area" :class="{ 'has-bottom-bar': isMobile }">
       <router-view v-slot="{ Component }">
         <!-- 两种过渡都用默认的「同时」模式（新旧同时在场），因此两者都必须让离场页脱流，
@@ -129,7 +143,7 @@ import { studentDataCache } from '@/utils/studentDataCache'
 import type { Course } from '@/types'
 // 校园资讯 Tab 图标用 Memo（册页/刊物）而不是 PictureFilled（相册）：
 // 这页现在是「资讯流 + 分类 + 互动」，图片图标会把人引到「校园图库」的错误预期。
-import { Bell, ChatDotRound, Memo, Message, User, SwitchButton, Odometer } from '@element-plus/icons-vue'
+import { Bell, ChatDotRound, House, Memo, Message, TrendCharts, User, SwitchButton, Odometer } from '@element-plus/icons-vue'
 import { useResponsive } from '@/composables/useResponsive'
 import { useDockInset } from '@/composables/useDockInset'
 import { hasOpenSubPage, isSubpagePushed } from '@/composables/useMobileSubPage'
@@ -194,21 +208,24 @@ const transitionDuration = computed(() => {
 // 办事入口（请假 / 证明 / 项目）已并入学业中心 · 请假服务子页，旧工作台整页下线，
 // /student/workbench 只保留重定向，不再渲染任何页面。
 const mobileNavItems = [
-  { key: 'campus', label: '校园资讯', icon: Memo, route: '/student/campus' },
-  { key: 'schedule', label: '学业中心', icon: Odometer, route: '/student/schedule' },
-  { key: 'agent', label: '绵小城', iconImg: '/images/校徽_圆形.png', center: true, route: '/student' },
-  { key: 'messages', label: '消息', icon: Message, route: '/student/messages', badge: true },
-  { key: 'profile', label: '个人中心', icon: User, route: '/student/profile' },
+  { key: 'today', label: '今天', icon: House, route: '/student' },
+  { key: 'schedule', label: '学业', icon: Odometer, route: '/student/schedule' },
+  { key: 'agent', label: 'AI 导师', iconImg: '/images/校徽_圆形.png', center: true, route: '/student/ai' },
+  { key: 'growth', label: '成长', icon: TrendCharts, route: '/student/schedule?tab=growth' },
+  { key: 'profile', label: '我的', icon: User, route: '/student/profile' },
 ]
 
 const activeNavKey = computed(() => {
   const path = route.path
-  if (path === '/student' || path.startsWith('/student/agent')) return 'agent'
+  if (path === '/student' || path === '/student/today') return 'today'
+  if (path.startsWith('/student/ai') || path.startsWith('/student/agent')) return 'agent'
   if (path.startsWith('/student/campus')) return 'campus'
-  if (path.startsWith('/student/schedule') || path.startsWith('/student/growth') || path.startsWith('/student/grade') || path.startsWith('/student/plan') || path.startsWith('/student/portfolio')) return 'schedule'
+  if (path.startsWith('/student/schedule') && route.query.tab === 'growth') return 'growth'
+  if (path.startsWith('/student/growth')) return 'growth'
+  if (path.startsWith('/student/schedule') || path.startsWith('/student/grade') || path.startsWith('/student/plan') || path.startsWith('/student/portfolio')) return 'schedule'
   if (path.startsWith('/student/profile')) return 'profile'
   if (path.startsWith('/student/messages')) return 'messages'
-  return 'agent'
+  return 'today'
 })
 
 /**
@@ -221,6 +238,8 @@ const activeNavKey = computed(() => {
  */
 const TAB_BAR_ROUTES = new Set([
   '/student',
+  '/student/today',
+  '/student/ai',
   '/student/agent',
   '/student/campus',
   '/student/schedule',
@@ -343,9 +362,7 @@ function logout() {
   display: flex;
   flex-direction: column;
   height: 100vh;
-  /* 中性灰底。原来是 3 段淡蓝渐变（#f5faff → #f0f8ff → #f8fbff）——
-     它铺满整屏，是「大面积蓝」最主要的来源，比任何卡片配色都更显眼 */
-  background: #f5f6f7;
+  background: var(--stu-bg, #f7f8fa);
 
   /* 底部导航选中态变量：MobileTabBar 是学生/教师共用组件，
      这里只覆盖学生端，其它端仍是品牌蓝 */
@@ -388,9 +405,11 @@ function logout() {
 .topbar {
   display: flex; align-items: center; justify-content: space-between;
   padding: 0 24px; height: 56px;
-  background: linear-gradient(135deg, #1d4ed8, #2563eb, #3b82f6);
+  background: rgba(255,255,255,.94);
+  border-bottom: 1px solid var(--stu-border, #e9ebee);
+  backdrop-filter: blur(12px);
   flex-shrink: 0; z-index: 100;
-  box-shadow: 0 2px 12px rgba(29,78,216,0.35);
+  box-shadow: none;
 }
 /* 移动(App)模式隐藏顶部抬头 */
 .topbar-mobile { display: none !important; }
@@ -399,30 +418,30 @@ function logout() {
 }
 .topbar-left { display: flex; align-items: center; gap: 8px; cursor: pointer; position: relative; z-index: 101; }
 .topbar-badge { height: 36px; width: 36px; border-radius: 50%; object-fit: cover; filter: brightness(0.85) saturate(1.3); }
-.logo { font-size: 20px; font-weight: 700; color: #ffffff; letter-spacing: 1px; }
-.logo-divider { width: 1px; height: 20px; background: rgba(255,255,255,0.3); margin: 0 6px; }
+.logo { font-size: 18px; font-weight: 720; color: var(--stu-ink, #111318); letter-spacing: .5px; }
+.logo-divider { width: 1px; height: 18px; background: var(--stu-border-strong, #dfe3e8); margin: 0 6px; }
 .motto {
-  font-size: 14px; font-weight: 600;
-  color: rgba(255,255,255,0.85);
-  letter-spacing: 4px;
+  font-size: 12px; font-weight: 500;
+  color: var(--stu-muted, #6b7280);
+  letter-spacing: 2px;
 }
 .topbar-nav {
   display: flex; align-items: center; gap: 4px;
   margin-left: auto;
 }
 .nav-item {
-  display: flex; align-items: center; gap: 3px;
-  padding: 4px 6px; border-radius: 6px;
-  color: rgba(255,255,255,0.85); font-size: 12px; font-weight: 500;
-  cursor: pointer; transition: all 0.25s ease; white-space: nowrap;
+  display: flex; align-items: center; gap: 4px;
+  padding: 5px 9px; border-radius: 8px;
+  color: var(--stu-muted, #6b7280); font-size: 12.5px; font-weight: 550;
+  cursor: pointer; transition: all 0.2s ease; white-space: nowrap;
 }
 .nav-item:hover {
-  background: rgba(255,255,255,0.15); color: #ffffff;
+  background: #f3f4f6; color: var(--stu-ink, #111318);
 }
 .nav-active {
-  background: rgba(255,255,255,0.95) !important; color: #1e40af !important;
+  background: var(--stu-ink, #111318) !important; color: #fff !important;
 }
-.nav-active .el-icon { color: #1e40af; }
+.nav-active .el-icon { color: #fff; }
 .topbar-right { display: flex; align-items: center; gap: 4px; }
 .notice-btn,
 .mobile-notice-btn {
@@ -435,12 +454,12 @@ function logout() {
   border: 0;
   border-radius: 50%;
   background: transparent;
-  color: rgba(255,255,255,0.92);
+  color: var(--stu-ink-2, #374151);
   cursor: pointer;
   transition: background .2s ease, color .2s ease;
 }
-.notice-btn:hover { background: rgba(255,255,255,0.18); color: #fff; }
-.notice-btn.has-urgent { color: #fde68a; }
+.notice-btn:hover { background: #f3f4f6; color: var(--stu-ink, #111318); }
+.notice-btn.has-urgent { color: #b91c1c; }
 .notice-badge {
   position: absolute;
   top: 1px;
@@ -456,10 +475,10 @@ function logout() {
   text-align: center;
   font-weight: 700;
 }
-.mobile-notice-btn {
+.mobile-notice-btn,
+.mobile-msg-btn {
   position: fixed;
   top: calc(env(safe-area-inset-top, 0px) + 10px);
-  right: 12px;
   z-index: 80;
   color: #14171a;
   background: rgba(255,255,255,0.94);
@@ -467,10 +486,12 @@ function logout() {
   box-shadow: 0 4px 14px rgba(20,23,26,0.12);
   backdrop-filter: blur(8px);
 }
+.mobile-notice-btn { right: 12px; }
+.mobile-msg-btn { right: 56px; }
 .mobile-notice-btn.has-urgent { color: #b91c1c; border-color: rgba(185,28,28,0.22); }
-.user-btn { display: flex; align-items: center; gap: 8px; cursor: pointer; padding: 4px 8px; border-radius: 8px; color: #ffffff; }
-.user-btn:hover { background: rgba(255,255,255,0.2); }
-.user-name { font-size: 14px; color: #ffffff; }
+.user-btn { display: flex; align-items: center; gap: 8px; cursor: pointer; padding: 4px 8px; border-radius: 8px; color: var(--stu-ink, #111318); }
+.user-btn:hover { background: #f3f4f6; }
+.user-name { font-size: 13px; font-weight: 600; color: var(--stu-ink, #111318); }
 .main-area { flex: 1; overflow: hidden; display: flex; flex-direction: column; position: relative; -ms-overflow-style: none; scrollbar-width: none; }
 .main-area::-webkit-scrollbar { display: none; }
 /* 底部让位不再由 .main-area 承担：外层内边距会把滚动区整体切短，
