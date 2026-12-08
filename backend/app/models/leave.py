@@ -31,9 +31,8 @@ class LeaveRequest(Base):
     status: Mapped[LeaveStatus] = mapped_column(SAEnum(LeaveStatus), default=LeaveStatus.PENDING)
     tutor_id: Mapped[int | None] = mapped_column(default=None)
     reject_reason: Mapped[str | None] = mapped_column(Text, default=None)
-    # 历史遗留列：销假链路已下线（审批通过即流程结束）。
-    # 保留列定义只为兼容既有表结构（含 NOT NULL 的 return_confirmed），
-    # 业务代码不再读写这两个字段；后续可随一次正式迁移一并删除。
+    # 销假：审批通过后学生可确认返校，形成“申请 → 审批 → 销假”闭环。
+    # return_confirmed / return_confirmed_at 为销假状态与时间。
     return_confirmed: Mapped[bool] = mapped_column(Boolean, default=False)
     return_confirmed_at: Mapped[datetime | None] = mapped_column(DateTime, default=None)
     created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.now)

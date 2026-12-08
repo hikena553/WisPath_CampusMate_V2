@@ -40,12 +40,22 @@ export interface LoginResponse {
   quick_channels?: string[]
 }
 
+export interface MessageCitation {
+  id?: number
+  source_type: 'qa' | 'document' | string
+  source_id?: number | null
+  title: string
+  score?: number | null
+  url?: string | null
+}
+
 export interface ChatMessage {
   id: string
   role: 'user' | 'assistant'
   content: string
   thinking?: string
   suggestions?: Suggestion[]
+  citations?: MessageCitation[]
   leaveData?: LeaveRequestOut
   timestamp: string
 }

@@ -124,6 +124,8 @@ def _serialize_event(event: CareEvent, student_name: str = "") -> dict:
         "title": event.title,
         "note": event.note,
         "auto_generated": bool(event.auto_generated),
+        "status": event.status.value if event.status else "pending",
+        "done_at": event.done_at.isoformat() if event.done_at else None,
         "created_at": event.created_at.isoformat() if event.created_at else "",
     }
 
@@ -166,6 +168,26 @@ def list_events(db: Session, teacher_id: int, month: str | None = None, student_
     events = query.order_by(CareEvent.event_date.asc(), CareEvent.id.asc()).all()
     names = _student_names(db, {e.student_id for e in events})
     return [_serialize_event(e, names.get(e.student_id or -1, "")) for e in events]
+
+
+def update_event_status(db: Session, teacher_id: int, event_id: int, status: str) -> CareEvent | None:
+    """完成/恢复关怀事项：done 写完成时间，pending 清空。"""
+    event = (
+        db.query(CareEvent)
+        .filter(CareEvent.id == event_id, CareEvent.teacher_id == teacher_id)
+        .first()
+    )
+    if not event:
+        return None
+    try:
+        target = FollowUpStatus(status)
+    except ValueError:
+        target = FollowUpStatus.DONE
+    event.status = target
+    event.done_at = datetime.now() if target == FollowUpStatus.DONE else None
+    db.commit()
+    db.refresh(event)
+    return event
 
 
 def delete_event(db: Session, teacher_id: int, event_id: int) -> bool:
@@ -401,12 +423,22 @@ def update_visit(
         record.follow_up = payload["follow_up"]
 
     status = _follow_up_status(payload.get("follow_up_status"))
+    changed_to_done = False
     if status is not None:
+        changed_to_done = status == FollowUpStatus.DONE and record.follow_up_status != FollowUpStatus.DONE
         record.follow_up_status = status
         record.follow_up_done_at = datetime.now() if status == FollowUpStatus.DONE else None
 
     db.commit()
     db.refresh(record)
+    if changed_to_done:
+        _notify_student(
+            db,
+            record.student_id,
+            "老师的回访已完成",
+            "老师已完成本次家访回访，后续安排可在关怀中心查看。",
+            record.id,
+        )
     return record
 
 
@@ -600,6 +632,25 @@ def overview(db: Session, teacher_id: int, month: str | None = None) -> dict:
     }
 
 
+def acknowledge_praise(db: Session, student_id: int, praise_id: int) -> bool:
+    """学生确认收到激励：只允许确认自己的记录，重复确认幂等。"""
+    row = (
+        db.query(PraiseRecord)
+        .filter(
+            PraiseRecord.id == praise_id,
+            PraiseRecord.student_id == student_id,
+            PraiseRecord.is_deleted.is_(False),
+        )
+        .first()
+    )
+    if not row:
+        return False
+    if row.acknowledged_at is None:
+        row.acknowledged_at = datetime.now()
+        db.commit()
+    return True
+
+
 def list_student_care(db: Session, student_id: int) -> dict:
     """学生端「我的关怀」只读数据：激励 + 非私密关怀记录 + 家访 + 汇总计数。"""
     praise_rows = (
@@ -635,6 +686,7 @@ def list_student_care(db: Session, student_id: int) -> dict:
             "badge_name": r.badge_name,
             "reason": r.reason,
             "occurred_on": r.occurred_on,
+            "acknowledged_at": r.acknowledged_at.isoformat() if r.acknowledged_at else None,
             "teacher_name": names.get(r.teacher_id, ""),
         }
         for r in praise_rows

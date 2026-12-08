@@ -34,6 +34,18 @@ def my_praises(user: User = Depends(_student_only), db: Session = Depends(get_db
     return care_center_service.list_student_care(db, user.id)["praises"]
 
 
+@router.post("/praises/{praise_id}/ack")
+def acknowledge_praise(
+    praise_id: int,
+    user: User = Depends(_student_only),
+    db: Session = Depends(get_db),
+):
+    if not care_center_service.acknowledge_praise(db, user.id, praise_id):
+        from fastapi import HTTPException
+        raise HTTPException(status_code=404, detail="激励记录不存在")
+    return {"message": "已确认"}
+
+
 @router.get("/records", response_model=list[StudentCareRecordOut])
 def my_records(user: User = Depends(_student_only), db: Session = Depends(get_db)):
     return care_center_service.list_student_care(db, user.id)["records"]

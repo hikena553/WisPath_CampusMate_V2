@@ -433,6 +433,7 @@
                         <span class="tui-tag" :class="tagClass(e.event_type)">{{ CARE_EVENT_LABEL[e.event_type] }}</span>
                         <span class="cc-item-name cc-item-name--flex">{{ e.title }}</span>
                         <span v-if="e.auto_generated" class="tui-tag">自动</span>
+                        <span v-if="e.status === 'done'" class="tui-tag">已完成</span>
                         <span class="cc-item-date">{{ e.event_date }}</span>
                       </div>
                       <div class="cc-item-meta">
@@ -440,6 +441,9 @@
                           <button class="cc-link" type="button" @click="openStudentFocus(e.student_id, e.student_name)">{{ e.student_name }}</button>
                         </template>
                         <span v-else class="cc-text-quiet">未关联学生</span>
+                        <button class="cc-link cc-item-action" type="button" @click="toggleEvent(e)">
+                          {{ e.status === 'done' ? '恢复' : '完成' }}
+                        </button>
                         <button class="cc-link cc-link-danger cc-item-action" type="button" @click="removeEvent(e)">删除</button>
                       </div>
                     </div>
@@ -952,7 +956,7 @@ import PullRefreshIndicator from '@/components/common/PullRefreshIndicator.vue'
 import { usePullRefresh } from '@/composables/usePullRefresh'
 import TuiSegmented from '@/components/teacher/ui/TuiSegmented.vue'
 import {
-  deleteCareEvent, deleteHomeVisit, deletePraise, generateCareEvents, getCareEvents,
+  deleteCareEvent, deleteHomeVisit, deletePraise, generateCareEvents, getCareEvents, updateCareEvent,
   getCareOverview, getHomeVisits, getPraises, updateHomeVisit,
   CARE_EVENT_LABEL, FOLLOW_UP_STATUS_LABEL, PRAISE_TYPE_LABEL, VISIT_METHOD_LABEL,
   type CareCenterOverview, type CareEvent, type CareEventType, type FollowUpStatus,
@@ -1584,6 +1588,16 @@ async function handleGenerate() {
 }
 
 /* ================= 台账增删 / 回访闭环 ================= */
+async function toggleEvent(e: CareEvent) {
+  const next = e.status === 'done' ? 'pending' : 'done'
+  try {
+    const updated = await updateCareEvent(e.id, next)
+    Object.assign(e, updated)
+  } catch {
+    ElMessage.error('操作失败，请稍后重试')
+  }
+}
+
 async function removeEvent(e: CareEvent) {
   try {
     if (!(await actionConfirm(`确定删除「${e.title}」？`, '删除确认', { danger: true, confirmButtonText: '删除' }))) return

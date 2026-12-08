@@ -6,6 +6,8 @@ export interface ChatMeta {
   title: string | null
   /** 服务端是否已把本轮回复落库；false/缺失时前端可兜底写入 */
   saved: boolean
+  /** RAG 引用来源（问答/知识库文档），后端落库后随 meta 回传 */
+  citations?: { source_type: string; source_id?: number | null; title: string; score?: number | null; url?: string | null }[]
 }
 
 export async function sendChatMessage(

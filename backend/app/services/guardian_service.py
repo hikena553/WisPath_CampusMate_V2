@@ -585,9 +585,28 @@ def resolve_shared_log(db: Session, token: str) -> tuple[dict | None, str]:
     if not log:
         return None, "not_found"
 
+    first_view = link.view_count == 0
     link.view_count += 1
     link.last_viewed_at = datetime.now()
     db.commit()
+
+    # 家长首次查看 → 通知教师，形成“发送 → 查看 → 知晓”闭环
+    if first_view:
+        try:
+            from app.models.notification import NotificationType
+            from app.services.notification_service import send_notification
+
+            send_notification(
+                db,
+                user_id=log.teacher_id,
+                title="家长已查看沟通记录",
+                content=(log.content_summary or "")[:100],
+                notification_type=NotificationType.SYSTEM,
+                link="/teacher/care-center?tab=guardian",
+                related_id=log.id,
+            )
+        except Exception:
+            logger.warning("家长查看通知失败 log=%s", log.id, exc_info=True)
 
     teacher = db.query(User).filter(User.id == log.teacher_id).first()
     return (

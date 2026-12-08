@@ -74,6 +74,8 @@ def _to_out(r: LeaveRequest, student_name: str = "") -> LeaveRequestOut:
         leave_type=safe_enum_val(r.leave_type),
         status=safe_enum_val(r.status),
         reject_reason=r.reject_reason,
+        return_confirmed=bool(r.return_confirmed),
+        return_confirmed_at=r.return_confirmed_at.isoformat() if r.return_confirmed_at else None,
         created_at=r.created_at.isoformat() if r.created_at else "",
         updated_at=r.updated_at.isoformat() if r.updated_at else "",
     )
@@ -172,15 +174,34 @@ def review_leave(leave_id: int, req: LeaveApprove, user: User = Depends(require_
         student = db.query(User).filter(User.id == leave.student_id).first()
         if not student or student.tutor_id != user.id:
             raise HTTPException(status_code=403, detail="无权审批该请假")
-    if req.action == "approve":
-        leave.status = LeaveStatus.APPROVED
-        leave.tutor_id = user.id
-    elif req.action == "reject":
-        leave.status = LeaveStatus.REJECTED
-        leave.tutor_id = user.id
-        leave.reject_reason = req.reject_reason or ""
-    else:
+    if req.action not in ("approve", "reject"):
         raise HTTPException(status_code=400, detail="无效操作")
+    # 统一审批引擎：默认单级（导师），多级流程配置后会自动往下一级流转
+    from app.services import approval_engine
+
+    try:
+        result = approval_engine.act(
+            db,
+            business_type="leave",
+            business_id=leave.id,
+            applicant_id=leave.student_id,
+            user=user,
+            action=req.action,
+            comment=req.reject_reason or "",
+        )
+    except PermissionError as exc:
+        raise HTTPException(status_code=403, detail=str(exc))
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+    if not result["final"]:
+        realtime_hub.publish(user.id, ["teacher-approval", "teacher-dashboard"])
+        return {"message": result["message"]}
+    leave.tutor_id = user.id
+    if result["status"] == "approved":
+        leave.status = LeaveStatus.APPROVED
+    else:
+        leave.status = LeaveStatus.REJECTED
+        leave.reject_reason = req.reject_reason or ""
     student = db.query(User).filter(User.id == leave.student_id).first()
     if student:
         from app.models.notification import NotificationType
@@ -205,9 +226,60 @@ def review_leave(leave_id: int, req: LeaveApprove, user: User = Depends(require_
     # 闭环（模块 5）：同生频繁请假 → 生成 alert 跟进任务
     if student and leave.status == LeaveStatus.APPROVED:
         _maybe_alert_frequent_leave(db, student.tutor_id or user.id, student, leave)
+    # 家长共享：审批结果自动写入家校沟通台账（短信仍保持预留桩，只记 note）
+    if student:
+        try:
+            from app.services import guardian_service
+
+            guardian_service.create_log(
+                db,
+                teacher_id=user.id,
+                student_id=student.id,
+                content_summary=(
+                    f"请假审批（{safe_enum_val(leave.leave_type)}，{leave.start_date}~{leave.end_date}）："
+                    f"{'通过' if leave.status == LeaveStatus.APPROVED else '未通过'}"
+                    + (f"，原因：{leave.reject_reason}" if leave.status == LeaveStatus.REJECTED and leave.reject_reason else "")
+                ),
+                scene="leave",
+                channel="note",
+            )
+        except Exception:
+            logger.warning("请假家长台账生成失败 leave=%s", leave.id, exc_info=True)
     # 审批结果影响工作台「待请假」计数（待处理假条减少）与统计报表
     realtime_hub.publish(user.id, ["teacher-approval", "teacher-dashboard"])
     return {"message": f"已{req.action}"}
+
+
+@router.post("/{leave_id}/return")
+def confirm_return(leave_id: int, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    """学生销假：仅本人已通过的请假可确认返校，幂等。"""
+    leave = db.query(LeaveRequest).filter(
+        LeaveRequest.id == leave_id,
+        LeaveRequest.student_id == user.id,
+    ).first()
+    if not leave:
+        raise HTTPException(status_code=404, detail="请假申请不存在")
+    if leave.status != LeaveStatus.APPROVED:
+        raise HTTPException(status_code=400, detail="仅审批通过的请假可以销假")
+    if not leave.return_confirmed:
+        leave.return_confirmed = True
+        leave.return_confirmed_at = datetime.now()
+        db.commit()
+        if leave.tutor_id:
+            from app.models.notification import NotificationType
+            from app.services.notification_service import send_notification
+
+            send_notification(
+                db,
+                user_id=leave.tutor_id,
+                title="学生已销假",
+                content=f"{user.name} 已确认返校（{leave.start_date}~{leave.end_date}）。",
+                notification_type=NotificationType.LEAVE,
+                link="/teacher/approval",
+                related_id=leave.id,
+                sender_id=user.id,
+            )
+    return {"message": "已销假", "return_confirmed": True}
 
 
 @router.get("/all", response_model=list[LeaveRequestOut])

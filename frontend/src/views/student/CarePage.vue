@@ -56,6 +56,8 @@
             <span>{{ p.teacher_name || '老师' }}</span>
             <span>{{ fmt(p.occurred_on) }}</span>
           </div>
+          <button v-if="!p.acknowledged_at" type="button" class="badge-ack" @click="ackPraise(p)">确认收到</button>
+          <span v-else class="badge-acked">已确认</span>
         </div>
       </div>
       <el-empty v-else description="还没有收到激励，继续加油" />
@@ -114,7 +116,7 @@
 import { onMounted, ref } from 'vue'
 import SubPageHeader from '@/components/common/SubPageHeader.vue'
 import {
-  getMyCarePraises, getMyCareRecords, getMyCareSummary, getMyCareVisits,
+  ackMyCarePraise, getMyCarePraises, getMyCareRecords, getMyCareSummary, getMyCareVisits,
   type MyCarePraise, type MyCareRecord, type MyCareSummary, type MyCareVisit,
 } from '@/api/careStudent'
 import { FOLLOW_UP_STATUS_LABEL, VISIT_METHOD_LABEL } from '@/api/careCenter'
@@ -126,6 +128,15 @@ const RECORD_TYPE_LABEL: Record<MyCareRecord['record_type'], string> = {
   care: '关怀记录',
   talk: '谈心谈话',
   comment: '评语',
+}
+
+async function ackPraise(p: MyCarePraise) {
+  try {
+    await ackMyCarePraise(p.id)
+    p.acknowledged_at = new Date().toISOString()
+  } catch {
+    /* 确认失败保留未确认状态，下次可重试 */
+  }
 }
 
 const summary = ref<MyCareSummary>({ praises: 0, visits: 0, records: 0 })
@@ -222,6 +233,8 @@ const pull = usePullRefresh(refreshAll, { enabled: () => isMobile.value })
 .badge-name { font-size: 13px; font-weight: 700; color: var(--text-primary); margin-top: 6px; }
 .badge-reason { font-size: 12px; color: var(--text-secondary); line-height: 1.5; margin-top: 4px; word-break: break-word; }
 .badge-meta { display: flex; align-items: center; justify-content: space-between; margin-top: 8px; font-size: 11px; color: var(--text-muted); }
+.badge-ack { margin-top: 8px; border: 1px solid #dbe1ff; background: #eef2ff; color: #4d6bfe; border-radius: 999px; padding: 3px 10px; font-size: 11px; cursor: pointer; }
+.badge-acked { display: inline-block; margin-top: 8px; color: #16a34a; font-size: 11px; }
 
 /* 时间轴 */
 .tl { position: relative; padding-left: 18px; }

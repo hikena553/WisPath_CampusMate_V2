@@ -16,11 +16,21 @@ export interface Conversation {
   updated_at: string
 }
 
+export interface MessageCitation {
+  id?: number
+  source_type: string
+  source_id?: number | null
+  title: string
+  score?: number | null
+  url?: string | null
+}
+
 export interface ConversationMessage {
   id: number
   role: 'user' | 'assistant'
   content: string
   timestamp: string
+  citations?: MessageCitation[]
 }
 
 export interface ConversationListResponse {

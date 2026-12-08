@@ -131,6 +131,18 @@
                   <span class="pf-quick-icon"><el-icon :size="25"><Medal /></el-icon></span>
                   <span class="pf-quick-label">勋章墙</span>
                 </button>
+                <button type="button" class="pf-quick-item" @click="router.push('/student/care')">
+                  <span class="pf-quick-icon"><el-icon :size="25"><Bell /></el-icon></span>
+                  <span class="pf-quick-label">我的关怀</span>
+                </button>
+                <button type="button" class="pf-quick-item" @click="router.push('/student/surveys')">
+                  <span class="pf-quick-icon"><el-icon :size="25"><Tickets /></el-icon></span>
+                  <span class="pf-quick-label">问卷评价</span>
+                </button>
+                <button type="button" class="pf-quick-item" @click="router.push('/student/emotion')">
+                  <span class="pf-quick-icon"><el-icon :size="25"><ChatDotRound /></el-icon></span>
+                  <span class="pf-quick-label">学生求助</span>
+                </button>
                 <button type="button" class="pf-quick-item" @click="openPage('feedback')">
                   <span class="pf-quick-icon"><el-icon :size="25"><ChatLineSquare /></el-icon></span>
                   <span class="pf-quick-label">意见反馈</span>
@@ -864,7 +876,8 @@ import QuickLoginBind from '@/components/profile/QuickLoginBind.vue'
 import {
   ArrowRight, ArrowLeft,
   ChatLineSquare, Camera, Check, Plus, Setting, Document,
-  User, TrendCharts, Calendar, FolderOpened, Medal, Star, Folder
+  User, TrendCharts, Calendar, FolderOpened, Medal, Star, Folder,
+  Bell, Tickets, ChatDotRound
 } from '@element-plus/icons-vue'
 import { getResumes, createResume, setCurrentResume, deleteResume, type Resume } from '@/api/portfolio'
 import ResumeExportWizard from '@/components/resume/ResumeExportWizard.vue'

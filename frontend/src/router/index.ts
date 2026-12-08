@@ -122,7 +122,9 @@ const router = createRouter({
           }),
         },
         // v4：情绪树洞淡出，心情卡在学业中心主页承接（打点 + 台账 + AI 提醒），旧路由重定向
-        { path: 'emotion', name: 'student-emotion', redirect: { path: '/student/schedule', query: { tab: 'home' } } },
+        { path: 'emotion', name: 'student-emotion', component: () => import('@/views/student/EmotionTrashPage.vue'), meta: { keepAlive: false } },
+        // 学生评辅导员 / 同伴互评：只展示 open 的学生问卷
+        { path: 'surveys', name: 'student-surveys', component: () => import('@/views/student/SurveyPage.vue'), meta: { keepAlive: false } },
         // 我的关怀：教师端「人文关怀」的学生侧闭环（激励 / 关怀记录 / 家访记录）
         { path: 'care', name: 'student-care', component: () => import('@/views/student/CarePage.vue'), meta: { keepAlive: false } },
         // v5：「我的申请」并入请假服务子页的申请记录，旧路由重定向

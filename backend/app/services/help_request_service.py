@@ -7,7 +7,10 @@ from sqlalchemy import desc
 from sqlalchemy.orm import Session
 
 from app.models.help_request import HelpRequest, HelpRequestStatus
+from app.models.announcement import UrgencyLevel
+from app.models.notification import NotificationType
 from app.models.user import User, UserRole
+from app.services.notification_service import send_notification
 
 _DT_FMT = "%Y-%m-%d %H:%M:%S"
 
@@ -83,6 +86,24 @@ def create_request(
     db.add(record)
     db.commit()
     db.refresh(record)
+    # 求助 → 辅导员：离线也能看到；匿名求助只给类别，不泄露姓名
+    try:
+        student = db.query(User).filter(User.id == student_id).first()
+        tutor_id = student.tutor_id if student else None
+        if tutor_id:
+            label = CATEGORY_LABELS.get(record.category, "其他")
+            send_notification(
+                db,
+                user_id=tutor_id,
+                title=f"新的学生求助（{label}）",
+                content=("匿名求助：" if record.anonymous else f"{student.name}：") + (content or "")[:100],
+                notification_type=NotificationType.SYSTEM,
+                link="/teacher/care-center?tab=help",
+                related_id=record.id,
+                level=UrgencyLevel.IMPORTANT,
+            )
+    except Exception:  # noqa: BLE001 通知为旁路
+        db.rollback()
     return record
 
 
@@ -163,4 +184,16 @@ def reply(
 
     db.commit()
     db.refresh(record)
+    try:
+        send_notification(
+            db,
+            user_id=record.student_id,
+            title="辅导员回复了你的求助",
+            content=(reply or "你的求助已被受理，请查看回复")[:120],
+            notification_type=NotificationType.SYSTEM,
+            link="/student/emotion",
+            related_id=record.id,
+        )
+    except Exception:  # noqa: BLE001 通知为旁路
+        db.rollback()
     return record

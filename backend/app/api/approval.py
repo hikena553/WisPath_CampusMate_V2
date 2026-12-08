@@ -14,6 +14,7 @@ from app.models.leave import LeaveRequest, LeaveStatus
 from app.models.service import ServiceTicket, TicketStatus
 from app.models.material import MaterialArchive, MaterialStatus
 from app.models.notification import NotificationType
+from app.models.approval import ApprovalFlow, ApprovalFlowNode
 from app.services import approval_service
 
 router = APIRouter(prefix="/api/approval", tags=["统一审批"])
@@ -25,6 +26,24 @@ STATUS_ACTIVE = ("pending", "approved", "rejected")
 class ReviewRequest(BaseModel):
     action: str  # approve / reject
     reject_reason: str | None = None
+
+
+class FlowNodeIn(BaseModel):
+    seq: int
+    name: str = "审批"
+    approver_type: str = "tutor"  # tutor/admin/teacher/role/user
+    approver_id: int | None = None
+    approver_role: str | None = None
+    mode: str = "any"  # any / all
+
+
+class FlowIn(BaseModel):
+    name: str = "默认流程"
+    enabled: bool = True
+    nodes: list[FlowNodeIn]
+
+
+FLOW_KINDS = {"leave", "ticket", "material", "schedule"}
 
 
 # 数据级可见性收敛（本人所带学生）统一由 service 实现，api 层只做装配。
@@ -109,6 +128,86 @@ def _material_items(user: User, db: Session, status: str | None, student_id: int
     return items
 
 
+@router.get("/flows")
+def list_flows(
+    user: User = Depends(require_role(UserRole.ADMIN)),
+    db: Session = Depends(get_db),
+):
+    """管理端：查看四类业务的审批流程与节点。"""
+    flows = db.query(ApprovalFlow).order_by(ApprovalFlow.business_type).all()
+    out = []
+    for f in flows:
+        nodes = (
+            db.query(ApprovalFlowNode)
+            .filter(ApprovalFlowNode.flow_id == f.id)
+            .order_by(ApprovalFlowNode.seq)
+            .all()
+        )
+        out.append({
+            "id": f.id,
+            "business_type": f.business_type,
+            "name": f.name,
+            "enabled": bool(f.enabled),
+            "nodes": [
+                {
+                    "id": n.id, "seq": n.seq, "name": n.name,
+                    "approver_type": n.approver_type,
+                    "approver_id": n.approver_id,
+                    "approver_role": n.approver_role,
+                    "mode": n.mode,
+                }
+                for n in nodes
+            ],
+        })
+    return out
+
+
+@router.put("/flows/{business_type}")
+def upsert_flow(
+    business_type: str,
+    payload: FlowIn,
+    user: User = Depends(require_role(UserRole.ADMIN)),
+    db: Session = Depends(get_db),
+):
+    """管理端：配置某类业务的审批节点（默认单级；可配多级/或签/会签）。"""
+    if business_type not in FLOW_KINDS:
+        raise HTTPException(400, "不支持的审批业务类型")
+    if not payload.nodes:
+        raise HTTPException(400, "至少需要一个审批节点")
+    seqs = [n.seq for n in payload.nodes]
+    if len(seqs) != len(set(seqs)) or min(seqs) < 1:
+        raise HTTPException(400, "节点顺序必须从 1 开始且不重复")
+    flow = (
+        db.query(ApprovalFlow)
+        .filter(ApprovalFlow.business_type == business_type)
+        .order_by(ApprovalFlow.id)
+        .first()
+    )
+    if flow is None:
+        flow = ApprovalFlow(business_type=business_type, name=payload.name, enabled=payload.enabled)
+        db.add(flow)
+        db.commit()
+        db.refresh(flow)
+    else:
+        flow.name = payload.name
+        flow.enabled = payload.enabled
+    db.query(ApprovalFlowNode).filter(ApprovalFlowNode.flow_id == flow.id).delete(
+        synchronize_session=False
+    )
+    for n in sorted(payload.nodes, key=lambda x: x.seq):
+        db.add(ApprovalFlowNode(
+            flow_id=flow.id,
+            seq=n.seq,
+            name=n.name,
+            approver_type=n.approver_type,
+            approver_id=n.approver_id,
+            approver_role=n.approver_role,
+            mode=n.mode if n.mode in ("any", "all") else "any",
+        ))
+    db.commit()
+    return {"message": "流程已保存", "business_type": business_type}
+
+
 @router.get("/pending")
 def pending_list(
     status: str | None = Query(None),
@@ -151,55 +250,80 @@ def review_item(
     applicant_id: int | None = None
     reject_reason = req.reject_reason or ""
 
+    from app.services import approval_engine
+
+    def _act(applicant: int) -> dict:
+        try:
+            return approval_engine.act(
+                db,
+                business_type=kind,
+                business_id=item_id,
+                applicant_id=applicant,
+                user=user,
+                action=req.action,
+                comment=reject_reason,
+            )
+        except PermissionError as exc:
+            raise HTTPException(403, str(exc))
+        except ValueError as exc:
+            raise HTTPException(400, str(exc))
+
+    link = {
+        "leave": "/student/schedule?tab=service",
+        "ticket": "/student/schedule?tab=service",
+        "material": "/student/materials",
+    }[kind]
+
     if kind == "leave":
         rec = db.query(LeaveRequest).filter(LeaveRequest.id == item_id).first()
         if not rec:
             raise HTTPException(404, "请假申请不存在")
-        if user.role != UserRole.ADMIN:
-            student = db.query(User).filter(User.id == rec.student_id).first()
-            if not student or student.tutor_id != user.id:
-                raise HTTPException(403, "无权审批该请假")
-        setattr(rec, "status", LeaveStatus.APPROVED if req.action == "approve" else LeaveStatus.REJECTED)
+        result = _act(rec.student_id)
+        if not result["final"]:
+            return {"message": result["message"]}
+        rec.status = LeaveStatus.APPROVED if result["status"] == "approved" else LeaveStatus.REJECTED
         rec.tutor_id = user.id
         if req.action == "reject":
             rec.reject_reason = reject_reason
         applicant_id = rec.student_id
         title = "请假审批结果"
-        content = f"你的请假申请已{'通过' if req.action == 'approve' else '未通过'}" + (f"，原因：{reject_reason}" if req.action == "reject" else "")
+        content = f"你的请假申请已{'通过' if result['status'] == 'approved' else '未通过'}" + (f"，原因：{reject_reason}" if req.action == "reject" else "")
         ntype = NotificationType.LEAVE
 
     elif kind == "ticket":
         rec = db.query(ServiceTicket).filter(ServiceTicket.id == item_id).first()
         if not rec:
             raise HTTPException(404, "工单不存在")
-        rec.status = TicketStatus.APPROVED if req.action == "approve" else TicketStatus.REJECTED
+        result = _act(rec.applicant_id)
+        if not result["final"]:
+            return {"message": result["message"]}
+        rec.status = TicketStatus.APPROVED if result["status"] == "approved" else TicketStatus.REJECTED
         rec.approver_id = user.id
         applicant_id = rec.applicant_id
         title = "工单审批结果"
-        content = f"你的工单「{rec.title}」审批结果：{'已通过' if req.action == 'approve' else '未通过'}"
+        content = f"你的工单「{rec.title}」审批结果：{'已通过' if result['status'] == 'approved' else '未通过'}"
         ntype = NotificationType.APPROVAL
 
     else:  # material
         rec = db.query(MaterialArchive).filter(MaterialArchive.id == item_id).first()
         if not rec:
             raise HTTPException(404, "材料档案不存在")
-        if user.role != UserRole.ADMIN:
-            student = db.query(User).filter(User.id == rec.student_id).first()
-            if not student or student.tutor_id != user.id:
-                raise HTTPException(403, "无权审核该材料")
-        rec.status = MaterialStatus.APPROVED if req.action == "approve" else MaterialStatus.REJECTED
+        result = _act(rec.student_id)
+        if not result["final"]:
+            return {"message": result["message"]}
+        rec.status = MaterialStatus.APPROVED if result["status"] == "approved" else MaterialStatus.REJECTED
         rec.reject_reason = reject_reason if req.action == "reject" else None
         rec.reviewer_id = user.id
         applicant_id = rec.student_id
         title = "材料档案归档结果"
-        content = f"你的材料「{rec.title}」已{'通过审核归档' if req.action == 'approve' else '未通过审核'}" + (f"，原因：{reject_reason}" if req.action == "reject" else "")
+        content = f"你的材料「{rec.title}」已{'通过审核归档' if result['status'] == 'approved' else '未通过审核'}" + (f"，原因：{reject_reason}" if req.action == "reject" else "")
         ntype = NotificationType.APPROVAL
 
+    db.commit()
     from app.services.notification_service import send_notification
     send_notification(
         db, applicant_id, title=title, content=content,
-        # 材料归档结果 → 学生端「材料档案」页（原指旧工作台，已下线）
-        notification_type=ntype, link="/student/materials",
+        notification_type=ntype, link=link,
         related_id=item_id, sender_id=user.id, sms_template=f"{title}短信",
     )
     return {"message": f"已{req.action}"}

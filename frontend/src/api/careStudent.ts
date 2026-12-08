@@ -14,6 +14,7 @@ export interface MyCarePraise {
   badge_name: string | null
   reason: string
   occurred_on: string | null
+  acknowledged_at?: string | null
   teacher_name: string
 }
 
@@ -41,6 +42,10 @@ export function getMyCareSummary() {
 
 export function getMyCarePraises() {
   return request.get<MyCarePraise[]>('/student/care/praises')
+}
+
+export function ackMyCarePraise(id: number) {
+  return request.post(`/student/care/praises/${id}/ack`)
 }
 
 export function getMyCareRecords() {

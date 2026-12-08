@@ -355,6 +355,14 @@ def update_task(task_id: int, req: PlanTaskUpdate, db: Session = Depends(get_db)
                 minutes=30,
                 note="完成任务自动打卡",
             ))
+        db.flush()
+        from app.services import badge_service, learning_event_service
+        learning_event_service.emit(
+            db=db, actor_id=current_user.id, verb="plan.task_done",
+            object_type="plan_task", object_id=task.id,
+            context={"plan_id": task.plan_id},
+        )
+        badge_service.evaluate_and_award(db, current_user)
     db.commit()
     db.refresh(task)
     out = PlanTaskOut.model_validate(task)
@@ -412,6 +420,14 @@ def create_checkin(req: CheckinCreate, db: Session = Depends(get_db), current_us
         task = db.query(PlanTask).filter(PlanTask.id == req.task_id, PlanTask.plan_id == req.plan_id).first()
         if task and task.status != TaskStatus.DONE:
             task.status = TaskStatus.DONE
+    db.flush()
+    from app.services import badge_service, learning_event_service
+    learning_event_service.emit(
+        db=db, actor_id=current_user.id, verb="plan.checkin",
+        object_type="plan_checkin", object_id=cin.id,
+        context={"plan_id": req.plan_id, "task_id": req.task_id, "minutes": minutes},
+    )
+    badge_service.evaluate_and_award(db, current_user)
     db.commit()
     db.refresh(cin)
     out = CheckinOut.model_validate(cin)
@@ -690,6 +706,15 @@ async def submit_stage(stage_id: int, req: StageSubmitRequest, db: Session = Dep
     stage.weaknesses = weaknesses
     stage.suggestions = suggestions
     stage.status = StageStatus.SUBMITTED
+    db.flush()
+    from app.services import badge_service, learning_event_service
+    learning_event_service.emit(
+        db=db, actor_id=current_user.id, verb="plan.stage_submitted",
+        object_type="plan_stage", object_id=stage.id,
+        result={"score": stage.score},
+        context={"plan_id": stage.plan_id},
+    )
+    badge_service.evaluate_and_award(db, current_user)
     db.commit()
     db.refresh(stage)
     return StageSubmitOut(
@@ -879,4 +904,47 @@ def plan_insights(db: Session = Depends(get_db), current_user: User = Depends(ge
         "checkin_total": checkin_total,
         "minutes_total": minutes_total,
         "risk": risk,
+    }
+
+
+@router.get("/weekly-report")
+def weekly_report(db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
+    """近 7 天学习周报：打卡/时长/活跃天/事件 + 连击。"""
+    today = local_today()
+    start = today - timedelta(days=6)
+    checkins = (
+        db.query(PlanCheckin)
+        .filter(
+            PlanCheckin.student_id == current_user.id,
+            PlanCheckin.check_date >= start,
+            PlanCheckin.check_date <= today,
+        )
+        .order_by(PlanCheckin.check_date)
+        .all()
+    )
+    by_day = defaultdict(lambda: {"minutes": 0, "count": 0})
+    for c in checkins:
+        key = c.check_date.isoformat() if c.check_date else ""
+        by_day[key]["minutes"] += int(c.minutes or 0)
+        by_day[key]["count"] += 1
+
+    from app.services import learning_event_service
+    events = learning_event_service.query(
+        db, actor_id=current_user.id, days=7, limit=200
+    )
+    streak = compute_streak(db, current_user.id)
+    return {
+        "start": start.isoformat(),
+        "end": today.isoformat(),
+        "checkin_count": len(checkins),
+        "minutes": sum(int(c.minutes or 0) for c in checkins),
+        "active_days": len(by_day),
+        "by_day": [
+            {"date": (start + timedelta(days=i)).isoformat(),
+             "minutes": by_day[(start + timedelta(days=i)).isoformat()]["minutes"],
+             "count": by_day[(start + timedelta(days=i)).isoformat()]["count"]}
+            for i in range(7)
+        ],
+        "streak": streak,
+        "plan_events": [e for e in events if str(e.get("verb", "")).startswith("plan.")],
     }

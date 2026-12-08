@@ -220,6 +220,7 @@ def _keyword_search(db: Session, keywords: list[str], limit: int) -> tuple[list[
         for item in items:
             results.append({
                 "type": "qa",
+                "id": item.id,
                 "category": item.category,
                 "question": item.question,
                 "answer": item.answer,
@@ -241,6 +242,8 @@ def _keyword_search(db: Session, keywords: list[str], limit: int) -> tuple[list[
                     "type": "document",
                     "content": chunk.content[:500],
                     "document_id": chunk.document_id,
+                    "chunk_id": chunk.id,
+                    "chunk_index": chunk.chunk_index,
                     "score": None,
                 })
 
@@ -277,6 +280,8 @@ def _vector_search(db: Session, keywords: list[str], limit: int) -> tuple[list[d
             "type": "document",
             "content": c.content[:500],
             "document_id": c.document_id,
+            "chunk_id": c.id,
+            "chunk_index": c.chunk_index,
             "score": round(s, 4),
         }
         for s, c in scored[:limit]

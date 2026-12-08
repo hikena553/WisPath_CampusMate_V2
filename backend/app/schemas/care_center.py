@@ -119,6 +119,7 @@ class StudentCarePraiseOut(BaseModel):
     badge_name: str | None = None
     reason: str = ""
     occurred_on: date | None = None
+    acknowledged_at: str | None = None
     teacher_name: str = ""
 
 

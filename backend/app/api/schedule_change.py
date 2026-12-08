@@ -254,6 +254,25 @@ def review(
     if req.status != ScheduleChangeStatus.PENDING:
         raise HTTPException(status_code=400, detail=f"该申请已是「{svc.STATUS_LABEL.get(req.status, req.status_value)}」，不能重复审批")
 
+    from app.services import approval_engine
+
+    try:
+        result = approval_engine.act(
+            db,
+            business_type="schedule",
+            business_id=req.id,
+            applicant_id=req.applicant_id,
+            user=user,
+            action=payload.action,
+            comment=payload.reject_reason or "",
+        )
+    except PermissionError as exc:
+        raise HTTPException(status_code=403, detail=str(exc))
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+    if not result["final"]:
+        return {"message": result["message"]}
+
     label = svc.KIND_LABEL.get(req.kind, "排课调整")
     if payload.action == "reject":
         req.status = ScheduleChangeStatus.REJECTED

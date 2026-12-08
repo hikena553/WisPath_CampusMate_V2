@@ -53,6 +53,11 @@ class CareEvent(Base):
     title: Mapped[str] = mapped_column(String(200))
     note: Mapped[str | None] = mapped_column(Text, default=None)
     auto_generated: Mapped[bool] = mapped_column(Boolean, default=False)
+    # 关怀事项执行状态：待处理 / 已完成；完成后写 done_at
+    status: Mapped[FollowUpStatus] = mapped_column(
+        SAEnum(FollowUpStatus), default=FollowUpStatus.PENDING, index=True
+    )
+    done_at: Mapped[datetime | None] = mapped_column(DateTime, default=None)
     created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.now)
 
 
@@ -86,5 +91,7 @@ class PraiseRecord(Base):
     badge_name: Mapped[str | None] = mapped_column(String(50), default=None)
     reason: Mapped[str] = mapped_column(Text)
     occurred_on: Mapped[date | None] = mapped_column(Date, default=None, index=True)
+    # 学生确认收到激励的时间；为空视为未确认
+    acknowledged_at: Mapped[datetime | None] = mapped_column(DateTime, default=None)
     is_deleted: Mapped[bool] = mapped_column(Boolean, default=False)
     created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.now)

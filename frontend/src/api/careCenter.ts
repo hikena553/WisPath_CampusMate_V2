@@ -16,6 +16,8 @@ export interface CareEvent {
   title: string
   note: string | null
   auto_generated: boolean
+  status?: FollowUpStatus
+  done_at?: string | null
   created_at: string
 }
 
@@ -118,6 +120,10 @@ export function generateCareEvents(month?: string) {
 
 export function deleteCareEvent(id: number) {
   return request.delete(`/care-center/events/${id}`)
+}
+
+export function updateCareEvent(id: number, status: FollowUpStatus) {
+  return request.patch<CareEvent>(`/care-center/events/${id}`, { status })
 }
 
 export function getHomeVisits(studentId?: number) {

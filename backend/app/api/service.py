@@ -108,7 +108,25 @@ def approve_ticket(ticket_id: int, req: TicketApprove, user: User = Depends(get_
         raise HTTPException(status_code=400, detail="工单已审批，终态不可再变更")
     if ticket.status not in _APPROVABLE_STATUSES:
         raise HTTPException(status_code=400, detail="当前工单状态不可审批")
-    ticket.status = TicketStatus.APPROVED if req.action == "approve" else TicketStatus.REJECTED
+    from app.services import approval_engine
+
+    try:
+        result = approval_engine.act(
+            db,
+            business_type="ticket",
+            business_id=ticket.id,
+            applicant_id=ticket.applicant_id,
+            user=user,
+            action=req.action,
+            comment=req.comment or "",
+        )
+    except PermissionError as exc:
+        raise HTTPException(status_code=403, detail=str(exc))
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+    if not result["final"]:
+        return {"message": result["message"]}
+    ticket.status = TicketStatus.APPROVED if result["status"] == "approved" else TicketStatus.REJECTED
     ticket.approver_id = user.id
     ticket.approver_name = user.name
     if req.comment:

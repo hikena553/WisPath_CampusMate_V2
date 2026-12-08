@@ -81,6 +81,21 @@ def create_event(
     return care_center_service.serialize_event(db, event)
 
 
+@router.patch("/events/{event_id}")
+def update_event(
+    event_id: int,
+    payload: dict,
+    user: User = Depends(_teacher_only),
+    db: Session = Depends(get_db),
+):
+    event = care_center_service.update_event_status(
+        db, user.id, event_id, str(payload.get("status") or "done")
+    )
+    if not event:
+        raise HTTPException(status_code=404, detail="关怀事项不存在")
+    return care_center_service.serialize_event(db, event)
+
+
 @router.post("/events/generate")
 def generate_events(
     month: str | None = Query(default=None),

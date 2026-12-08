@@ -9,6 +9,7 @@ from app.core.config import settings
 from app.core.deps import get_current_user
 from app.models.user import User
 from app.models.conversation import Conversation, ConversationMessage, ConversationType, ProjectTemplate, PROJECT_STAGES
+from app.models.agent_audit import MessageCitation
 from app.models.setting import SystemSetting
 from app.utils.enum_helpers import safe_enum_val
 
@@ -300,11 +301,29 @@ def get_messages(conv_id: int, user: User = Depends(get_current_user), db: Sessi
     msgs = db.query(ConversationMessage).filter(
         ConversationMessage.conversation_id == conv.id
     ).order_by(ConversationMessage.timestamp).all()
+    citations_by_msg: dict[int, list[dict]] = {}
+    if msgs:
+        rows = (
+            db.query(MessageCitation)
+            .filter(MessageCitation.message_id.in_([m.id for m in msgs]))
+            .order_by(MessageCitation.id)
+            .all()
+        )
+        for c in rows:
+            citations_by_msg.setdefault(c.message_id, []).append({
+                "id": c.id,
+                "source_type": c.source_type,
+                "source_id": c.source_id,
+                "title": c.title,
+                "score": c.score,
+                "url": c.url,
+            })
     return [{
         "id": m.id,
         "role": m.role,
         "content": m.content,
         "timestamp": m.timestamp.isoformat(),
+        "citations": citations_by_msg.get(m.id, []),
     } for m in msgs]
 
 

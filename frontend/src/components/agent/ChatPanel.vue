@@ -163,6 +163,19 @@
                   @click="handleSuggestion(s)"
                 >{{ s.text }}</el-tag>
               </div>
+              <div v-if="msg.citations?.length" class="citations">
+                <span class="citations-label">来源</span>
+                <component
+                  :is="c.url ? 'a' : 'span'"
+                  v-for="(c, ci) in msg.citations"
+                  :key="`${c.source_type}-${c.source_id ?? ci}`"
+                  class="citation-chip"
+                  :href="c.url || undefined"
+                  :target="c.url ? '_blank' : undefined"
+                  :rel="c.url ? 'noopener noreferrer' : undefined"
+                  :title="c.score != null ? `相关度 ${c.score}` : c.title"
+                >{{ c.title || (c.source_type === 'qa' ? '校园知识问答' : '知识库文档') }}</component>
+              </div>
             </div>
             <div class="msg-footer">
               <div class="msg-time">{{ formatTime(msg.timestamp) }}</div>
@@ -470,6 +483,7 @@ async function handleVoiceClose() {
       id: m.id.toString(),
       role: m.role,
       content: m.content,
+      citations: m.citations,
       timestamp: m.timestamp,
     })),
   )
@@ -528,6 +542,7 @@ async function refreshFromPull() {
       id: m.id.toString(),
       role: m.role,
       content: m.content,
+      citations: m.citations,
       timestamp: m.timestamp,
     })),
   )
@@ -1090,6 +1105,13 @@ async function send() {
         if (meta?.title && cid) {
           convStore.patchConversation(cid, { title: meta.title, updated_at: new Date().toISOString() })
         }
+        // RAG 引用随 meta 回传：挂到当前助手气泡，落库消息重新打开时由接口返回
+        if (meta?.citations?.length) {
+          const last = store.messages[store.messages.length - 1]
+          if (last?.role === 'assistant') {
+            store.updateMessage(last.id, { citations: meta.citations })
+          }
+        }
       },
     )
 
@@ -1105,7 +1127,7 @@ async function send() {
         const token = getToken()
         const resp = await fetch(`/api/agent/conversations/${cid}/messages`, {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+          headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
           body: JSON.stringify({ role: 'assistant', content: lastAssistantContent, user_message: text }),
         })
         if (!resp.ok) throw new Error(`HTTP ${resp.status}`)
@@ -1808,6 +1830,23 @@ defineExpose({ sendText })
 }
 
 /* 建议标签 */
+.citations { margin-top: 8px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.citations-label { font-size: 11px; color: #9aa0a6; }
+.citation-chip {
+  display: inline-block;
+  max-width: 100%;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #f5f6f8;
+  color: #4b5563;
+  font-size: 11px;
+  line-height: 18px;
+  text-decoration: none;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.citation-chip:hover { background: #eef2ff; color: #4d6bfe; }
 .suggestions { margin-top: 10px; display: flex; flex-wrap: wrap; gap: 6px; }
 .suggestion-tag { 
   cursor: pointer; border-radius: 16px;

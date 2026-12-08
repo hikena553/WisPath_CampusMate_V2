@@ -53,7 +53,9 @@ from app.main import app  # noqa: E402
 from app.models.notification import Notification  # noqa: E402
 from app.models.feedback import Feedback  # noqa: E402
 from app.models.conversation import Conversation, ConversationMessage  # noqa: E402
-from app.models.crisis import AIDialogSummary  # noqa: E402
+from app.models.crisis import AIDialogSummary, CrisisIntervention  # noqa: E402
+from app.models.approval import ApprovalInstance, ApprovalStep  # noqa: E402
+from app.models.agent_audit import AgentToolCall, MessageCitation  # noqa: E402
 from app.models.message import (  # noqa: E402
     Message,
     MessageSessionHidden,
@@ -146,12 +148,19 @@ def make_user(db):
         if u:
             db.query(Notification).filter(Notification.user_id == u.id).delete()
             db.query(Feedback).filter(Feedback.user_id == u.id).delete()
+            msg_ids = db.query(ConversationMessage.id).filter(
+                ConversationMessage.conversation_id.in_(
+                    db.query(Conversation.id).filter(Conversation.user_id == u.id)
+                )
+            )
+            db.query(MessageCitation).filter(MessageCitation.message_id.in_(msg_ids)).delete(synchronize_session=False)
             db.query(ConversationMessage).filter(
                 ConversationMessage.conversation_id.in_(
                     db.query(Conversation.id).filter(Conversation.user_id == u.id)
                 )
             ).delete(synchronize_session=False)
             db.query(Conversation).filter(Conversation.user_id == u.id).delete()
+            db.query(AgentToolCall).filter(AgentToolCall.user_id == u.id).delete()
             # 私信表：双向都要清。sqlite 删除后主键会复用，残留的 (sender, receiver)
             # 会命中后续用例新建的同 id 用户，导致「精确计数」断言误判（历史坑）。
             db.query(Message).filter(
@@ -159,7 +168,19 @@ def make_user(db):
             ).delete(synchronize_session=False)
             db.query(MessageSessionPin).filter(MessageSessionPin.user_id == u.id).delete()
             db.query(MessageSessionHidden).filter(MessageSessionHidden.user_id == u.id).delete()
+            alert_ids = db.query(AIDialogSummary.id).filter(AIDialogSummary.student_id == u.id)
+            db.query(CrisisIntervention).filter(
+                CrisisIntervention.alert_id.in_(alert_ids)
+            ).delete(synchronize_session=False)
             db.query(AIDialogSummary).filter(AIDialogSummary.student_id == u.id).delete()
+            instance_ids = db.query(ApprovalInstance.id).filter(
+                ApprovalInstance.applicant_id == u.id
+            )
+            db.query(ApprovalStep).filter(
+                ApprovalStep.instance_id.in_(instance_ids)
+            ).delete(synchronize_session=False)
+            db.query(ApprovalInstance).filter(ApprovalInstance.applicant_id == u.id).delete()
+            db.query(AgentToolCall).filter(AgentToolCall.conversation_id.is_(None), AgentToolCall.user_id == u.id).delete()
             db.query(StudentProfileSnapshot).filter(
                 StudentProfileSnapshot.student_id == u.id
             ).delete()

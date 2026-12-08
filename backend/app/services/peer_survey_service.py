@@ -16,6 +16,9 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.core.config import settings
+from app.models.notification import NotificationType
+from app.models.user import User, UserRole
+from app.services.notification_service import send_batch_notifications, send_notification
 from app.models.peer_survey import (
     PeerSurvey,
     PeerSurveyResponse,
@@ -80,6 +83,38 @@ def _serialize_survey(
     }
 
 
+def _notify_survey_open(db: Session, survey: PeerSurvey) -> None:
+    """问卷开放时通知受众；失败只记日志，不回滚问卷。"""
+    try:
+        creator = db.query(User).filter(User.id == survey.created_by).first()
+        if survey.target_type == PeerSurveyTargetType.STUDENT:
+            if creator and creator.role == UserRole.TEACHER:
+                ids = [uid for (uid,) in db.query(User.id).filter(
+                    User.role == UserRole.STUDENT, User.tutor_id == creator.id
+                ).all()]
+            else:
+                ids = [uid for (uid,) in db.query(User.id).filter(User.role == UserRole.STUDENT).all()]
+            link = "/student/surveys"
+        else:
+            ids = [uid for (uid,) in db.query(User.id).filter(
+                User.role == UserRole.TEACHER, User.id != survey.created_by
+            ).all()]
+            link = "/teacher/survey"
+        if not ids:
+            return
+        send_batch_notifications(
+            db,
+            ids,
+            title="新的匿名评价问卷",
+            content=f"「{survey.title}」已开放，欢迎参与匿名评价。",
+            notification_type=NotificationType.SYSTEM,
+            link=link,
+            related_id=survey.id,
+        )
+    except Exception:
+        logger.warning("问卷开放通知失败 survey=%s", survey.id, exc_info=True)
+
+
 def create_survey(
     db: Session,
     *,
@@ -101,6 +136,8 @@ def create_survey(
     db.add(survey)
     db.commit()
     db.refresh(survey)
+    if survey.status == PeerSurveyStatus.OPEN:
+        _notify_survey_open(db, survey)
     return survey
 
 
@@ -120,9 +157,12 @@ def list_surveys(db: Session, *, limit: int = 100, offset: int = 0) -> tuple[lis
 
 
 def update_status(db: Session, survey: PeerSurvey, status: str) -> PeerSurvey:
+    previous = survey.status
     survey.status = _status(status)
     db.commit()
     db.refresh(survey)
+    if survey.status == PeerSurveyStatus.OPEN and previous != PeerSurveyStatus.OPEN:
+        _notify_survey_open(db, survey)
     return survey
 
 
@@ -150,6 +190,19 @@ def submit_response(
         db.rollback()
         raise ValueError("你已提交过对该对象的评价")
     db.refresh(response)
+    # 只告诉创建者“收到一份匿名评价”，不含任何提交人信息
+    try:
+        send_notification(
+            db,
+            user_id=survey.created_by,
+            title="收到一份匿名评价",
+            content=f"「{survey.title}」收到一份新的匿名评价。",
+            notification_type=NotificationType.SYSTEM,
+            link="/teacher/survey",
+            related_id=survey.id,
+        )
+    except Exception:
+        logger.warning("问卷提交通知失败 survey=%s", survey.id, exc_info=True)
     return response
 
 

@@ -1,6 +1,7 @@
 import re
 import json
 import logging
+import time
 
 from sqlalchemy import or_
 from sqlalchemy.orm import Session
@@ -12,6 +13,7 @@ from app.core.database import SessionLocal
 from app.models.user import User, UserRole
 from app.models.knowledge import KnowledgeItem
 from app.models.conversation import Conversation, ConversationMessage
+from app.models.agent_audit import AgentToolCall, MessageCitation
 from app.services.llm_service import build_system_prompt, build_answer_mode_note
 from app.services.prompts import build_skill_extraction_prompt
 from app.services.tools import TOOL_DEFINITIONS, TEACHER_TOOL_DEFINITIONS, execute_tool
@@ -82,26 +84,96 @@ def select_conversation_strategy(profile) -> tuple[str, dict]:
     return "normal", STUDENT_STRATEGIES["normal"]
 
 
-def build_context(message: str, user: User, db: Session | None = None) -> str:
+def build_context_with_citations(
+    message: str, user: User, db: Session | None = None
+) -> tuple[str, list[dict]]:
+    """检索校园知识，同时返回可落库的引用来源（问答 id / 文档 id + 分数）。"""
     close_db = False
     if db is None:
         db = SessionLocal()
         close_db = True
     try:
+        from app.models.document import Document
         from app.services.knowledge_service import search_knowledge
+
         results, _meta = search_knowledge(db, message, limit=5)
-        if results:
-            context = "相关校园知识：\n"
-            for r in results:
-                if r["type"] == "qa":
-                    context += f"[{r['category']}] Q: {r['question']}\nA: {r['answer']}\n\n"
-                elif r["type"] == "document":
-                    context += f"[文档参考] {r['content']}\n\n"
-            return context
-        return ""
+        if not results:
+            return "", []
+
+        doc_ids = {r["document_id"] for r in results if r.get("type") == "document" and r.get("document_id")}
+        doc_names = {
+            d.id: d.filename
+            for d in db.query(Document).filter(Document.id.in_(doc_ids)).all()
+        } if doc_ids else {}
+
+        context = "相关校园知识：\n"
+        citations: list[dict] = []
+        seen: set[tuple[str, int | None]] = set()
+        for r in results:
+            if r["type"] == "qa":
+                context += f"[{r['category']}] Q: {r['question']}\nA: {r['answer']}\n\n"
+                key = ("qa", r.get("id"))
+                if key not in seen:
+                    seen.add(key)
+                    citations.append({
+                        "source_type": "qa",
+                        "source_id": r.get("id"),
+                        "title": r.get("question") or "校园知识问答",
+                        "score": r.get("score"),
+                        "url": None,
+                    })
+            elif r["type"] == "document":
+                context += f"[文档参考] {r['content']}\n\n"
+                key = ("document", r.get("document_id"))
+                if key not in seen:
+                    seen.add(key)
+                    doc_id = r.get("document_id")
+                    citations.append({
+                        "source_type": "document",
+                        "source_id": doc_id,
+                        "title": doc_names.get(doc_id) or f"知识库文档 #{doc_id}",
+                        "score": r.get("score"),
+                        "url": None,
+                    })
+        return context, citations
     finally:
         if close_db:
             db.close()
+
+
+def build_context(message: str, user: User, db: Session | None = None) -> str:
+    """兼容旧调用：只取上下文文本，不关心引用。"""
+    context, _ = build_context_with_citations(message, user, db)
+    return context
+
+
+def _record_tool_call(
+    user_id: int,
+    conv_id: int | None,
+    tool_name: str,
+    args: dict,
+    result,
+    success: bool,
+    duration_ms: int,
+) -> None:
+    """工具调用审计：独立 session，失败不阻断对话。"""
+    db = SessionLocal()
+    try:
+        db.add(AgentToolCall(
+            conversation_id=conv_id,
+            user_id=user_id,
+            tool_name=tool_name,
+            args_summary=json.dumps(args, ensure_ascii=False)[:800],
+            result_summary=json.dumps(result, ensure_ascii=False)[:800],
+            success=success,
+            duration_ms=duration_ms,
+        ))
+        db.commit()
+    except Exception:
+        db.rollback()
+        logger.warning("工具调用审计写入失败 tool=%s", tool_name, exc_info=True)
+    finally:
+        db.close()
 
 
 async def call_llm_with_tools(messages: list[dict], tools: list[dict]) -> tuple[str, list | None]:
@@ -300,7 +372,7 @@ async def chat(message: str, history: list[dict], user: User, conv_id: int | Non
     finally:
         strategy_db.close()
 
-    context = build_context(message, user)
+    context, citations = build_context_with_citations(message, user)
     system_content = system_prompt
     if context:
         system_content += "\n\n参考以下校园知识回答：\n" + context
@@ -381,11 +453,24 @@ async def chat(message: str, history: list[dict], user: User, conv_id: int | Non
                     fn_args = {}
                 # execute_tool 已内置 S5 脱敏（学号移除/摘要截断/列表限条），结果仅进入 LLM 上下文，不落库
                 # 单个工具抛异常（模型/表结构漂移等）不应打断整轮对话：作为工具错误回给模型，让它自然收敛
+                started = time.perf_counter()
+                success = True
                 try:
                     result = await execute_tool(fn_name, fn_args, user, conv_id=conv_id)
                 except Exception:
                     logger.exception("工具执行失败: %s", fn_name)
+                    success = False
                     result = {"error": f"工具 {fn_name} 暂时不可用，请基于已有信息回答，不要编造数据"}
+                finally:
+                    _record_tool_call(
+                        user.id,
+                        conv_id,
+                        fn_name,
+                        fn_args,
+                        result,
+                        success,
+                        int((time.perf_counter() - started) * 1000),
+                    )
                 messages.append({
                     "role": "tool",
                     "tool_call_id": tc.id,
@@ -418,13 +503,14 @@ async def chat(message: str, history: list[dict], user: User, conv_id: int | Non
         await _try_extract_skills(message, user)
 
         # #16 持久化 AI 回复
-        saved_title = _save_assistant_response(conv_id, full_reply, message, user, full_thinking)
-        # 回传会话元信息：前端据此同步标题，并确认本次回复已落库
+        saved_title = _save_assistant_response(conv_id, full_reply, message, user, full_thinking, citations)
+        # 回传会话元信息：前端据此同步标题、引用来源，并确认本次回复已落库
         yield {
             "type": "meta",
             "conversation_id": conv_id,
             "title": saved_title,
             "saved": saved_title is not None,
+            "citations": citations,
         }
 
     except Exception:
@@ -498,7 +584,14 @@ async def _safe_summarize(db, conv_id: int):
         db.close()
 
 
-def _save_assistant_response(conv_id: int | None, reply: str, user_message: str, user: User, thinking: str = "") -> str | None:
+def _save_assistant_response(
+    conv_id: int | None,
+    reply: str,
+    user_message: str,
+    user: User,
+    thinking: str = "",
+    citations: list[dict] | None = None,
+) -> str | None:
     """保存 AI 回复；返回保存后的会话标题（失败或未关联会话时返回 None）。
 
     返回值用于在 SSE 末尾回传 meta 事件，前端据此即时刷新会话标题，
@@ -511,12 +604,24 @@ def _save_assistant_response(conv_id: int | None, reply: str, user_message: str,
         conv = db.query(Conversation).filter(Conversation.id == conv_id).first()
         if not conv:
             return None
-        db.add(ConversationMessage(
+        msg = ConversationMessage(
             conversation_id=conv_id,
             role="assistant",
             content=reply,
             thinking_content=thinking if thinking else None,
-        ))
+        )
+        db.add(msg)
+        db.flush()
+        # 引用来源随助手消息一起落库；前端可回看“这条回答依据哪些知识”
+        for c in citations or []:
+            db.add(MessageCitation(
+                message_id=msg.id,
+                source_type=c.get("source_type") or "document",
+                source_id=c.get("source_id"),
+                title=(c.get("title") or "")[:300],
+                score=c.get("score"),
+                url=c.get("url"),
+            ))
         if conv.title == "新对话" and user_message:
             clean = user_message.replace("\n", " ").replace("\r", "").strip()
             title = clean[:20] + ("…" if len(clean) > 20 else "")
