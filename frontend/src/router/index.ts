@@ -71,6 +71,8 @@ const router = createRouter({
         { path: 'ai', component: () => import('@/views/student/HomePage.vue') },
         { path: 'agent', redirect: '/student' },
         { path: 'campus', component: () => import('@/views/student/CampusPage.vue') },
+        // 网页端贴吧式学习圈子；移动端自动回原交流社区
+        { path: 'circles', name: 'student-circles', component: () => import('@/views/student/CommunityEntryPage.vue'), meta: { keepAlive: false } },
         // v4：成长档案并入学业中心「成长轨迹」子页（数据同源），旧路由重定向
         { path: 'growth', name: 'student-growth', component: () => import('@/views/student/GrowthOverviewPage.vue'), meta: { keepAlive: false } },
       { path: 'resources', name: 'student-resources', component: () => import('@/views/student/ResourcesEntryPage.vue'), meta: { keepAlive: false } },

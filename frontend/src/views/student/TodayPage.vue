@@ -220,7 +220,7 @@ const quickLinks = [
   { label: 'AI 导师', path: '/student/ai', glyph: 'AI', tint: '#f3efff', color: '#7c5cff' },
   { label: '学习计划', path: '/student/plan', glyph: '计', tint: '#ecfdf3', color: '#16a34a' },
   { label: '学习资源', path: '/student/resources', glyph: '资', tint: '#fffaeb', color: '#d97706' },
-  { label: '动态社区', path: '/student/campus?tab=community', glyph: '社', tint: '#ecfeff', color: '#0891b2' },
+  { label: '学习圈子', path: '/student/circles', glyph: '圈', tint: '#ecfeff', color: '#0891b2' },
   { label: '问卷评价', path: '/student/surveys', glyph: '卷', tint: '#fef3f2', color: '#dc2626' },
 ]
 

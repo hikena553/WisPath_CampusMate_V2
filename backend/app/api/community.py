@@ -16,9 +16,16 @@ from app.core.deps import get_current_user
 from app.models.user import User, UserRole
 from app.models.social import Follow
 from app.models.campus import CampusImpressionItem
-from app.models.community import CommunityPost, CommunityComment, CommunityLike
+from app.models.community import (
+    CommunityCircle,
+    CommunityCircleMember,
+    CommunityPost,
+    CommunityComment,
+    CommunityLike,
+)
 from app.models.plan import GrowthGoal
 from app.schemas.community import (
+    CommunityCircleCreate, CommunityCircleOut,
     CommunityPostCreate, CommunityPostUpdate, CommunityPostOut,
     CommunityCommentCreate, CommunityCommentOut, LikeOut,
 )
@@ -66,7 +73,111 @@ def _post_out(db: Session, p: CommunityPost, current_user: User, with_content: b
         author_is_following=author_is_following,
         liked=liked,
         images=p.images,
+        circle_id=p.circle_id,
+        circle_name=(
+            db.query(CommunityCircle.name).filter(CommunityCircle.id == p.circle_id).scalar()
+            if p.circle_id else None
+        ),
     )
+
+
+def _circle_out(db: Session, c: CommunityCircle, current_user: User) -> CommunityCircleOut:
+    member_count = db.query(CommunityCircleMember.id).filter(
+        CommunityCircleMember.circle_id == c.id
+    ).count()
+    joined = db.query(CommunityCircleMember.id).filter(
+        CommunityCircleMember.circle_id == c.id,
+        CommunityCircleMember.user_id == current_user.id,
+    ).first() is not None
+    owner = db.query(User.name).filter(User.id == c.owner_id).first()
+    return CommunityCircleOut(
+        id=c.id,
+        name=c.name,
+        description=c.description,
+        category=c.category,
+        owner_id=c.owner_id,
+        owner_name=owner[0] if owner else "",
+        member_count=member_count,
+        joined=joined,
+        is_owner=c.owner_id == current_user.id,
+        created_at=c.created_at,
+    )
+
+
+@router.get("/circles", response_model=list[CommunityCircleOut])
+def list_circles(
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    circles = db.query(CommunityCircle).order_by(CommunityCircle.created_at.desc()).all()
+    rows = [_circle_out(db, c, current_user) for c in circles]
+    rows.sort(key=lambda x: (not x.joined, -x.member_count))
+    return rows
+
+
+@router.post("/circles", response_model=CommunityCircleOut)
+def create_circle(
+    req: CommunityCircleCreate,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    name = req.name.strip()
+    if not (2 <= len(name) <= 30):
+        raise HTTPException(400, "圈子名称需为 2-30 个字")
+    if db.query(CommunityCircle.id).filter(CommunityCircle.name == name).first():
+        raise HTTPException(400, "圈子名称已存在")
+    circle = CommunityCircle(
+        name=name,
+        description=(req.description or "").strip()[:300] or None,
+        category=(req.category or "学习").strip()[:20],
+        owner_id=current_user.id,
+    )
+    db.add(circle)
+    db.flush()
+    db.add(CommunityCircleMember(
+        circle_id=circle.id, user_id=current_user.id, role="owner"
+    ))
+    db.commit()
+    db.refresh(circle)
+    return _circle_out(db, circle, current_user)
+
+
+@router.post("/circles/{circle_id}/join", response_model=CommunityCircleOut)
+def join_circle(
+    circle_id: int,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    circle = db.query(CommunityCircle).filter(CommunityCircle.id == circle_id).first()
+    if not circle:
+        raise HTTPException(404, "圈子不存在")
+    exists = db.query(CommunityCircleMember.id).filter(
+        CommunityCircleMember.circle_id == circle_id,
+        CommunityCircleMember.user_id == current_user.id,
+    ).first()
+    if not exists:
+        db.add(CommunityCircleMember(circle_id=circle_id, user_id=current_user.id))
+        db.commit()
+    return _circle_out(db, circle, current_user)
+
+
+@router.delete("/circles/{circle_id}/join", response_model=CommunityCircleOut)
+def leave_circle(
+    circle_id: int,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    circle = db.query(CommunityCircle).filter(CommunityCircle.id == circle_id).first()
+    if not circle:
+        raise HTTPException(404, "圈子不存在")
+    if circle.owner_id == current_user.id:
+        raise HTTPException(400, "圈主不能退出自己的圈子")
+    db.query(CommunityCircleMember).filter(
+        CommunityCircleMember.circle_id == circle_id,
+        CommunityCircleMember.user_id == current_user.id,
+    ).delete(synchronize_session=False)
+    db.commit()
+    return _circle_out(db, circle, current_user)
 
 
 # ==================== 帖子 ====================
@@ -74,6 +185,7 @@ def _post_out(db: Session, p: CommunityPost, current_user: User, with_content: b
 @router.get("/posts", response_model=list[CommunityPostOut])
 def list_posts(
     category: str | None = Query(None),
+    circle_id: int | None = Query(None),
     q: str | None = Query(None, max_length=50),
     page: int = Query(1, ge=1),
     page_size: int = Query(10, ge=1, le=50),
@@ -82,6 +194,8 @@ def list_posts(
     current_user: User = Depends(get_current_user),
 ):
     query = db.query(CommunityPost)
+    if circle_id is not None:
+        query = query.filter(CommunityPost.circle_id == circle_id)
     if category and category != "全部":
         query = query.filter(CommunityPost.category == category)
     if q:
@@ -145,8 +259,20 @@ def create_post(req: CommunityPostCreate, db: Session = Depends(get_db), current
         raise HTTPException(400, "标题不能为空且不超过100字")
     if not req.content.strip():
         raise HTTPException(400, "内容不能为空")
+    circle_id = req.circle_id
+    if circle_id is not None:
+        circle = db.query(CommunityCircle).filter(CommunityCircle.id == circle_id).first()
+        if not circle:
+            raise HTTPException(404, "圈子不存在")
+        member = db.query(CommunityCircleMember.id).filter(
+            CommunityCircleMember.circle_id == circle_id,
+            CommunityCircleMember.user_id == current_user.id,
+        ).first()
+        if not member:
+            raise HTTPException(400, "请先加入圈子再发帖")
     post = CommunityPost(
         student_id=current_user.id,
+        circle_id=circle_id,
         category=req.category,
         title=req.title.strip(),
         content=req.content.strip(),

@@ -5,6 +5,30 @@ from sqlalchemy.orm import Mapped, mapped_column
 from app.core.database import Base
 
 
+class CommunityCircle(Base):
+    """贴吧式学习圈子：圈主 + 成员 + 圈内帖子。"""
+
+    __tablename__ = "community_circles"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    name: Mapped[str] = mapped_column(String(60), unique=True)
+    description: Mapped[str | None] = mapped_column(Text, default=None)
+    category: Mapped[str] = mapped_column(String(20), default="学习")
+    owner_id: Mapped[int] = mapped_column(index=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=lambda: datetime.now(timezone.utc))
+
+
+class CommunityCircleMember(Base):
+    __tablename__ = "community_circle_members"
+    __table_args__ = (UniqueConstraint("circle_id", "user_id", name="uq_circle_member"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    circle_id: Mapped[int] = mapped_column(ForeignKey("community_circles.id"), index=True)
+    user_id: Mapped[int] = mapped_column(index=True)
+    role: Mapped[str] = mapped_column(String(20), default="member")  # owner/member
+    joined_at: Mapped[datetime] = mapped_column(DateTime, default=lambda: datetime.now(timezone.utc))
+
+
 class CommunityPost(Base):
     """交流社区帖子"""
 
@@ -12,6 +36,7 @@ class CommunityPost(Base):
 
     id: Mapped[int] = mapped_column(primary_key=True)
     student_id: Mapped[int] = mapped_column(index=True)
+    circle_id: Mapped[int | None] = mapped_column(ForeignKey("community_circles.id"), index=True, default=None)
     category: Mapped[str] = mapped_column(String(20), default="分享", index=True)  # 技术/提问/分享/求助
     title: Mapped[str] = mapped_column(String(200))
     content: Mapped[str] = mapped_column(Text)

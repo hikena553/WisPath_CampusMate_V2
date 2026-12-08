@@ -27,7 +27,7 @@
             <el-icon :size="16"><Memo /></el-icon>
             <span>资讯</span>
           </div>
-          <div class="nav-item" :class="{ 'nav-active': route.path.startsWith('/student/campus') && route.query.tab === 'community' }" @click="navTo('/student/campus?tab=community', '进入交流社区')">
+          <div class="nav-item" :class="{ 'nav-active': route.path.startsWith('/student/circles') }" @click="navTo('/student/circles', '进入学习圈子')">
             <el-icon :size="16"><ChatLineRound /></el-icon>
             <span>社区</span>
           </div>

@@ -16,6 +16,21 @@ export interface CommunityPost {
   liked: boolean
   /** 配图 URL 数组（最多 9 张），后端出参恒为数组 */
   images: string[]
+  circle_id?: number | null
+  circle_name?: string | null
+}
+
+export interface CommunityCircle {
+  id: number
+  name: string
+  description: string | null
+  category: string
+  owner_id: number
+  owner_name: string
+  member_count: number
+  joined: boolean
+  is_owner: boolean
+  created_at: string | null
 }
 
 export interface CommunityComment {
@@ -30,8 +45,24 @@ export interface CommunityComment {
 
 export const COMMUNITY_CATEGORIES = ['技术', '提问', '分享', '求助', '资讯']
 
-export function getPosts(params?: { category?: string; q?: string; page?: number; page_size?: number; sort?: string }) {
+export function getPosts(params?: { category?: string; circle_id?: number; q?: string; page?: number; page_size?: number; sort?: string }) {
   return request.get<CommunityPost[]>('/community/posts', { params })
+}
+
+export function getCircles() {
+  return request.get<CommunityCircle[]>('/community/circles')
+}
+
+export function createCircle(data: { name: string; description?: string | null; category?: string }) {
+  return request.post<CommunityCircle>('/community/circles', data)
+}
+
+export function joinCircle(id: number) {
+  return request.post<CommunityCircle>(`/community/circles/${id}/join`)
+}
+
+export function leaveCircle(id: number) {
+  return request.delete<CommunityCircle>(`/community/circles/${id}/join`)
 }
 
 export function getPost(id: number) {
@@ -59,7 +90,7 @@ export function getFollowingPosts(params?: { page?: number; page_size?: number }
   return request.get<CommunityPost[]>('/community/following', { params })
 }
 
-export function createPost(data: { category: string; title: string; content: string; images?: string[] }) {
+export function createPost(data: { category: string; title: string; content: string; images?: string[]; circle_id?: number | null }) {
   return request.post<CommunityPost>('/community/posts', data)
 }
 
