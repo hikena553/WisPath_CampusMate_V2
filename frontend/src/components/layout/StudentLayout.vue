@@ -15,7 +15,7 @@
             <el-icon :size="16"><House /></el-icon>
             <span>今天</span>
           </div>
-          <div class="nav-item" :class="{ 'nav-active': route.path.startsWith('/student/schedule') || route.path.startsWith('/student/grade') }" @click="navTo('/student/schedule', '进入学业中心')">
+          <div class="nav-item" :class="{ 'nav-active': (route.path.startsWith('/student/schedule') && route.query.tab !== 'growth') || route.path.startsWith('/student/grade') }" @click="navTo('/student/schedule', '进入学业中心')">
             <el-icon :size="16"><Odometer /></el-icon>
             <span>学业</span>
           </div>
