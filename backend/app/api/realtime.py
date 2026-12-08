@@ -9,11 +9,11 @@ from __future__ import annotations
 import asyncio
 import json
 
-from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
+from fastapi import APIRouter, HTTPException, Query, Request, status
 from fastapi.responses import StreamingResponse
 from sqlalchemy.orm import Session
 
-from app.core.database import get_db
+from app.core.database import SessionLocal
 from app.core.deps import _read_token
 from app.core.security import decode_access_token, is_token_revoked
 from app.models.user import User
@@ -55,9 +55,8 @@ def _resolve_sse_user(request: Request, token: str | None, db: Session) -> User:
 async def realtime_stream(
     request: Request,
     token: str | None = Query(default=None, description="SSE 无自定义头能力时的 token 通道，可省略"),
-    db: Session = Depends(get_db),
 ):
-    """教师端实时数据变更事件流。
+    """教师端/学生端实时数据变更事件流。
 
     事件格式：
       event: ready        —— 建连成功后立即下发一次，前端据此标记「实时可用」
@@ -68,7 +67,14 @@ async def realtime_stream(
     认证在进入流式生成前完成（此时仍在请求处理阶段，连接数有限），
     之后的长连接里不再触碰数据库。
     """
-    user = _resolve_sse_user(request, token, db)
+    # 认证只使用一次短会话，认证完立即归还连接：
+    # 若像普通路由一样用 Depends(get_db) 持有 Session，SSE 长连接会一直占着
+    # 数据库连接，多个标签页即可把 QueuePool 耗尽，拖慢所有业务接口。
+    auth_db = SessionLocal()
+    try:
+        user = _resolve_sse_user(request, token, auth_db)
+    finally:
+        auth_db.close()
 
     queue = hub.subscribe(user.id)
     # 内置提示：仅教师/管理员会用到工作台数据；学生端订阅也无害（不会有事件推送）

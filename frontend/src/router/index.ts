@@ -135,7 +135,7 @@ const router = createRouter({
         { path: 'my-requests', name: 'student-my-requests', redirect: { path: '/student/schedule', query: { tab: 'service' } } },
         { path: 'materials', name: 'student-materials', component: () => import('@/views/student/MaterialArchivePage.vue'), meta: { keepAlive: false } },
         { path: 'feedback', component: () => import('@/views/student/FeedbackPage.vue') },
-        { path: 'profile', component: () => import('@/views/student/ProfilePage.vue') },
+        { path: 'profile', component: () => import('@/views/student/ProfileEntryPage.vue') },
       ],
     },
     {
