@@ -19,7 +19,7 @@
             <el-icon :size="16"><Odometer /></el-icon>
             <span>学业</span>
           </div>
-          <div class="nav-item" :class="{ 'nav-active': route.path.startsWith('/student/growth') || route.query.tab === 'growth' }" @click="navTo('/student/schedule?tab=growth', '查看成长档案')">
+          <div class="nav-item" :class="{ 'nav-active': route.path.startsWith('/student/growth') || route.query.tab === 'growth' }" @click="navTo('/student/growth', '查看成长档案')">
             <el-icon :size="16"><TrendCharts /></el-icon>
             <span>成长</span>
           </div>
@@ -30,6 +30,10 @@
           <div class="nav-item" :class="{ 'nav-active': route.path.startsWith('/student/campus') && route.query.tab === 'community' }" @click="navTo('/student/campus?tab=community', '进入交流社区')">
             <el-icon :size="16"><ChatLineRound /></el-icon>
             <span>社区</span>
+          </div>
+          <div class="nav-item" :class="{ 'nav-active': route.path.startsWith('/student/resources') }" @click="navTo('/student/resources', '浏览学习资源')">
+            <el-icon :size="16"><Reading /></el-icon>
+            <span>资源</span>
           </div>
           <div class="nav-item" :class="{ 'nav-active': route.path === '/student' || route.path.startsWith('/student/ai') || route.path.startsWith('/student/agent') }" @click="navTo('/student/ai', '和 AI 成长导师对话')">
             <el-icon :size="16"><ChatDotRound /></el-icon>
@@ -125,7 +129,7 @@ import { studentDataCache } from '@/utils/studentDataCache'
 import type { Course } from '@/types'
 // 校园资讯 Tab 图标用 Memo（册页/刊物）而不是 PictureFilled（相册）：
 // 这页现在是「资讯流 + 分类 + 互动」，图片图标会把人引到「校园图库」的错误预期。
-import { Bell, ChatDotRound, ChatLineRound, House, Memo, Message, TrendCharts, User, SwitchButton, Odometer } from '@element-plus/icons-vue'
+import { Bell, ChatDotRound, ChatLineRound, House, Memo, Message, Reading, TrendCharts, User, SwitchButton, Odometer } from '@element-plus/icons-vue'
 import { useResponsive } from '@/composables/useResponsive'
 import { useDockInset } from '@/composables/useDockInset'
 import { hasOpenSubPage, isSubpagePushed } from '@/composables/useMobileSubPage'

@@ -72,7 +72,7 @@ const router = createRouter({
         { path: 'agent', redirect: '/student' },
         { path: 'campus', component: () => import('@/views/student/CampusPage.vue') },
         // v4：成长档案并入学业中心「成长轨迹」子页（数据同源），旧路由重定向
-        { path: 'growth', name: 'student-growth', redirect: { path: '/student/schedule', query: { tab: 'growth' } } },
+        { path: 'growth', name: 'student-growth', component: () => import('@/views/student/GrowthOverviewPage.vue'), meta: { keepAlive: false } },
       { path: 'resources', name: 'student-resources', component: () => import('@/views/student/ResourcesPage.vue'), meta: { keepAlive: false } },
         { path: 'schedule', component: () => import('@/views/student/SchedulePage.vue') },
         // v5：成绩分析并入学业中心「成绩分析」子页，旧路由重定向
@@ -113,7 +113,7 @@ const router = createRouter({
         // 搜索找人 / 建群 / 可能认识的人 / 我的名片都在这一页，不再借道消息搜索页。
         { path: 'messages/add', name: 'student-message-add', component: () => import('@/views/student/AddFriendPage.vue'), meta: { keepAlive: false } },
         // v4：学习计划收编为学业中心第 5 个 tab，旧路由重定向
-        { path: 'plan', name: 'student-plan', redirect: { path: '/student/schedule', query: { tab: 'plan' } } },
+        { path: 'plan', name: 'student-plan', component: () => import('@/views/student/PlanPage.vue'), meta: { keepAlive: false } },
         { path: 'portfolio', name: 'student-portfolio', component: () => import('@/views/student/PortfolioView.vue'), meta: { keepAlive: false } },
         // 交流社区已并入校园资讯的「交流社区」分类页签，独立页下线；
         // 旧地址仍可用：带 post 的老链接原样带过去，落地即展开那条帖子
