@@ -23,8 +23,12 @@
             <el-icon :size="16"><TrendCharts /></el-icon>
             <span>成长</span>
           </div>
-          <div class="nav-item" :class="{ 'nav-active': route.path.startsWith('/student/campus') }" @click="navTo('/student/campus', '浏览校园社区')">
+          <div class="nav-item" :class="{ 'nav-active': route.path.startsWith('/student/campus') && route.query.tab !== 'community' }" @click="navTo('/student/campus', '浏览校园资讯')">
             <el-icon :size="16"><Memo /></el-icon>
+            <span>资讯</span>
+          </div>
+          <div class="nav-item" :class="{ 'nav-active': route.path.startsWith('/student/campus') && route.query.tab === 'community' }" @click="navTo('/student/campus?tab=community', '进入交流社区')">
+            <el-icon :size="16"><ChatLineRound /></el-icon>
             <span>社区</span>
           </div>
           <div class="nav-item" :class="{ 'nav-active': route.path === '/student' || route.path.startsWith('/student/ai') || route.path.startsWith('/student/agent') }" @click="navTo('/student/ai', '和 AI 成长导师对话')">
@@ -121,7 +125,7 @@ import { studentDataCache } from '@/utils/studentDataCache'
 import type { Course } from '@/types'
 // 校园资讯 Tab 图标用 Memo（册页/刊物）而不是 PictureFilled（相册）：
 // 这页现在是「资讯流 + 分类 + 互动」，图片图标会把人引到「校园图库」的错误预期。
-import { Bell, ChatDotRound, House, Memo, Message, TrendCharts, User, SwitchButton, Odometer } from '@element-plus/icons-vue'
+import { Bell, ChatDotRound, ChatLineRound, House, Memo, Message, TrendCharts, User, SwitchButton, Odometer } from '@element-plus/icons-vue'
 import { useResponsive } from '@/composables/useResponsive'
 import { useDockInset } from '@/composables/useDockInset'
 import { hasOpenSubPage, isSubpagePushed } from '@/composables/useMobileSubPage'
