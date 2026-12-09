@@ -194,6 +194,7 @@ const router = createRouter({
         { path: 'courses', meta: { title: '课程表管理' }, component: () => import('@/views/admin/CourseSchedulePage.vue') },
         { path: 'grades', meta: { title: '成绩与考试' }, component: () => import('@/views/admin/GradesPage.vue') },
         { path: 'resources', meta: { title: '学习资源' }, component: () => import('@/views/admin/StudyResourcesPage.vue') },
+        { path: 'mentor', meta: { title: 'AI 导师' }, component: () => import('@/views/admin/MentorScenesPage.vue') },
         { path: 'schedule-approval', meta: { title: '调课增课审批' }, component: () => import('@/views/admin/ScheduleApprovalPage.vue') },
         { path: 'crisis', name: 'admin-crisis', meta: { title: '危机预警' }, component: () => import('@/views/admin/CrisisMonitorPage.vue') },
         { path: 'feedbacks', meta: { title: '反馈管理' }, component: () => import('@/views/admin/FeedbackPage.vue') },

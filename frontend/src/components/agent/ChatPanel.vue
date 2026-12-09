@@ -410,6 +410,7 @@ import { useTeacherAgentStore } from '@/stores/teacherAgent'
 import { useConversationStore } from '@/stores/conversation'
 import { useTeacherConversationStore } from '@/stores/teacherConversation'
 import { sendChatMessage, fetchRecommendations } from '@/api/agent'
+import { getMentorScenes } from '@/api/mentor'
 import { getToken } from '@/utils/token'
 import { emitAgentDataChange } from '@/utils/dataSync'
 import { useSpeechRecognition } from '@/composables/useSpeechRecognition'
@@ -503,12 +504,33 @@ async function handleVoiceClose() {
   convStore.fetchList()
 }
 
-const mentorScenes = [
+const FALLBACK_MENTOR_SCENES = [
   { key: 'plan', glyph: '规', title: '学习规划', desc: '结合画像制定阶段计划', color: '#4d6bfe', tint: '#eef2ff', prompt: '结合我的成长画像、课程和学习情况，帮我制定一份可执行的学习规划，并拆成阶段任务。' },
   { key: 'major', glyph: '专', title: '专业学习', desc: '课程重点与学习路径', color: '#16a34a', tint: '#ecfdf3', prompt: '结合我的专业和本学期课程，帮我梳理专业学习重点、推荐学习资源，并给出每周安排。' },
   { key: 'career', glyph: '职', title: '就业升学', desc: '就业/考研方向与准备', color: '#d97706', tint: '#fffaeb', prompt: '结合我的成长档案和成绩，帮我分析适合的就业或考研方向，并给出从现在开始的准备路线。' },
   { key: 'competition', glyph: '赛', title: '竞赛论文', desc: '机会筛选与准备步骤', color: '#7c5cff', tint: '#f3efff', prompt: '根据我的技能和项目经历，帮我筛选适合的竞赛或论文机会，并给出准备步骤。' },
 ]
+const mentorScenes = ref(FALLBACK_MENTOR_SCENES)
+
+async function loadMentorScenes() {
+  if (props.role !== 'student' || isMobile.value) return
+  try {
+    const rows = await getMentorScenes()
+    if (rows.length) {
+      mentorScenes.value = rows.map((s) => ({
+        key: s.key,
+        glyph: s.glyph,
+        title: s.title,
+        desc: s.description || '',
+        color: s.color,
+        tint: s.tint,
+        prompt: s.prompt,
+      }))
+    }
+  } catch {
+    /* 配置接口失败时保留内置场景，不影响对话 */
+  }
+}
 
 async function startScene(prompt: string) {
   await sendText(prompt)
@@ -1341,6 +1363,7 @@ function openConvFromQuery() {
 
 onMounted(() => {
   openConvFromQuery()
+  void loadMentorScenes()
   scrollToBottom(true)
   // 记录单行状态下的基准几何（此时输入框尚未被内容撑高）
   nextTick(() => {

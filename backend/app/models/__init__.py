@@ -43,6 +43,7 @@ from app.models.teacher_task import TeacherTask, TaskSourceType, TaskStatus
 from app.models.proactive import ProactiveAction, ProactiveActionStatus
 from app.models.agent_audit import AgentToolCall, MessageCitation
 from app.models.study_resource import StudyResource
+from app.models.mentor import MentorScene, MentorPromptVersion
 from app.models.approval import ApprovalFlow, ApprovalFlowNode, ApprovalInstance, ApprovalStep
 from app.models.care_record import CareRecord, CareRecordType
 from app.models.teacher_portfolio import (

@@ -124,7 +124,7 @@ import ChangePasswordDialog from '@/components/common/ChangePasswordDialog.vue'
 import {
   House, Library, TriangleAlert,
   User, Users, Building2,
-  CalendarDays, CalendarClock, MessageSquare, Settings, GraduationCap, BookOpen,
+  CalendarDays, CalendarClock, MessageSquare, Settings, GraduationCap, BookOpen, Bot,
   LogOut, PanelLeftClose, PanelLeftOpen, X, Rss, Activity, KeyRound
 } from 'lucide-vue-next'
 
@@ -245,6 +245,7 @@ const navGroups: NavGroup[] = [
       { path: '/admin/courses', label: '课程表管理', icon: CalendarDays },
       { path: '/admin/grades', label: '成绩与考试', icon: GraduationCap },
       { path: '/admin/resources', label: '学习资源', icon: BookOpen },
+      { path: '/admin/mentor', label: 'AI 导师', icon: Bot },
       { path: '/admin/schedule-approval', label: '调课增课审批', icon: CalendarClock },
     ],
   },

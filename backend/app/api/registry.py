@@ -60,6 +60,7 @@ from app.api.teacher_ai import router as teacher_ai_router
 from app.api.realtime import router as realtime_router
 from app.api.proactive import router as proactive_router
 from app.api.study_resource import router as study_resource_router
+from app.api.mentor import router as mentor_router
 
 # 业务模块路由：按领域聚合登记，新增模块在此追加一行即可
 ROUTERS = [
@@ -118,6 +119,7 @@ ROUTERS = [
     realtime_router,
     proactive_router,
     study_resource_router,
+    mentor_router,
 ]
 
 
