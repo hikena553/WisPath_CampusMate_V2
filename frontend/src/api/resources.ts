@@ -122,3 +122,51 @@ export function updateFeedSource(id: number, body: Partial<FeedSource>) {
 export function deleteFeedSource(id: number) {
   return request.delete(`/feeds/sources/${id}`)
 }
+
+// ---------- 专业课程 / 学习资料 / 时政资源 ----------
+export type StudyResourceCategory = '专业课程' | '学习资料' | '时政信息'
+export type StudyResourceType = 'course' | 'document' | 'video' | 'link'
+
+export interface StudyResource {
+  id: number
+  title: string
+  category: StudyResourceCategory
+  resource_type: StudyResourceType
+  course_id: number | null
+  description: string | null
+  file_url: string | null
+  link_url: string | null
+  cover_url: string | null
+  status: string
+  created_at: string | null
+}
+
+export function getStudyResources(params?: { category?: string; q?: string; limit?: number }) {
+  return request.get<StudyResource[]>('/resources/study', { params })
+}
+
+export function adminGetStudyResources(params?: { category?: string }) {
+  return request.get<StudyResource[]>('/admin/study-resources', { params })
+}
+
+export function adminCreateStudyResource(data: {
+  title: string
+  category: StudyResourceCategory
+  resource_type: StudyResourceType
+  course_id?: number | null
+  description?: string | null
+  file_url?: string | null
+  link_url?: string | null
+  cover_url?: string | null
+  status?: string
+}) {
+  return request.post<StudyResource>('/admin/study-resources', data)
+}
+
+export function adminUpdateStudyResource(id: number, data: Parameters<typeof adminCreateStudyResource>[0]) {
+  return request.put<StudyResource>(`/admin/study-resources/${id}`, data)
+}
+
+export function adminDeleteStudyResource(id: number) {
+  return request.delete(`/admin/study-resources/${id}`)
+}

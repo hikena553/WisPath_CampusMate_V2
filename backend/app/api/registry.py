@@ -59,6 +59,7 @@ from app.api.teacher_ai import router as teacher_ai_router
 # 实时推送（SSE）：工作台/工作量等数据的变更通知，取代首页 30 秒全量轮询
 from app.api.realtime import router as realtime_router
 from app.api.proactive import router as proactive_router
+from app.api.study_resource import router as study_resource_router
 
 # 业务模块路由：按领域聚合登记，新增模块在此追加一行即可
 ROUTERS = [
@@ -116,6 +117,7 @@ ROUTERS = [
     teacher_ai_router,
     realtime_router,
     proactive_router,
+    study_resource_router,
 ]
 
 

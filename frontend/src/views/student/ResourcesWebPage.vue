@@ -40,6 +40,29 @@
       <StuEmpty v-if="!recommends.length && !recoLoading" title="暂无推荐" description="多浏览和收藏资源后，AI 会为你生成推荐。" />
     </div>
 
+    <div v-else-if="tab === 'study'" class="res-study">
+      <div class="res-study-filter">
+        <button v-for="c in studyCategories" :key="c" type="button" :class="{ 'is-active': studyCategory === c }" @click="setStudyCategory(c)">{{ c }}</button>
+      </div>
+      <div class="res-grid">
+        <StuCard v-for="r in studyResources" :key="r.id" hover>
+          <div class="res-card-head">
+            <StuChip tone="primary">{{ r.category }}</StuChip>
+            <button type="button" class="res-fav" :class="{ 'is-on': isStudyFaved(r) }" @click="toggleStudyFav(r)">
+              {{ isStudyFaved(r) ? '已收藏' : '收藏' }}
+            </button>
+          </div>
+          <h3>{{ r.title }}</h3>
+          <p>{{ r.description || `${r.category} · ${studyTypeLabel(r.resource_type)}` }}</p>
+          <div class="res-card-foot">
+            <span>{{ r.course_id ? `课程 #${r.course_id}` : studyTypeLabel(r.resource_type) }}</span>
+            <button type="button" @click="openLink(r.file_url || r.link_url)">查看 →</button>
+          </div>
+        </StuCard>
+        <StuEmpty v-if="!studyResources.length" title="暂无课程资料" description="管理员发布专业课程、学习资料后会显示在这里。" />
+      </div>
+    </div>
+
     <div v-else-if="tab === 'knowledge'" class="res-knowledge">
       <StuCard v-for="(h, i) in hits" :key="i">
         <div class="res-card-head">
@@ -104,13 +127,14 @@ import StuChip from '@/components/student/ui/StuChip.vue'
 import StuEmpty from '@/components/student/ui/StuEmpty.vue'
 import { searchKnowledge, type KnowledgeHit } from '@/api/knowledge'
 import {
-  addFavorite, getFavorites, getFeedAccounts, getFeeds, getRecommend, refreshFeeds, removeFavorite,
-  type Favorite, type FeedAccount, type FeedItem, type RecommendItem,
+  addFavorite, getFavorites, getFeedAccounts, getFeeds, getRecommend, getStudyResources, refreshFeeds, removeFavorite,
+  type Favorite, type FeedAccount, type FeedItem, type RecommendItem, type StudyResource,
 } from '@/api/resources'
 
-type TabKey = 'recommend' | 'knowledge' | 'feeds' | 'favorites'
+type TabKey = 'recommend' | 'study' | 'knowledge' | 'feeds' | 'favorites'
 const tabs: { key: TabKey; label: string }[] = [
   { key: 'recommend', label: '为你推荐' },
+  { key: 'study', label: '课程资料' },
   { key: 'knowledge', label: '知识库' },
   { key: 'feeds', label: '时政资讯' },
   { key: 'favorites', label: '我的收藏' },
@@ -129,6 +153,9 @@ const feeds = ref<FeedItem[]>([])
 const favorites = ref<Favorite[]>([])
 const favMap = ref<Record<string, number>>({})
 const refreshing = ref(false)
+const studyResources = ref<StudyResource[]>([])
+const studyCategories = ['全部', '专业课程', '学习资料', '时政信息']
+const studyCategory = ref('全部')
 
 
 function go(path: string) { void router.push(path) }
@@ -139,6 +166,8 @@ function categoryLabel(type: string) {
 }
 function isFaved(r: RecommendItem) { return !!favMap.value[`${r.item_type}:${r.item_id}`] }
 function isFeedFaved(f: FeedItem) { return !!favMap.value[`${f.source_type}:${f.id}`] }
+function isStudyFaved(r: StudyResource) { return !!favMap.value[`study:${r.id}`] }
+function studyTypeLabel(t: string) { return ({ course: '课程', document: '文档', video: '视频', link: '外链' } as Record<string, string>)[t] || t }
 
 async function loadFavorites() {
   try {
@@ -146,6 +175,18 @@ async function loadFavorites() {
     favMap.value = {}
     for (const f of favorites.value) favMap.value[`${f.item_type}:${f.item_id}`] = f.id
   } catch { favorites.value = [] }
+}
+
+async function loadStudy() {
+  try {
+    studyResources.value = await getStudyResources({
+      category: studyCategory.value === '全部' ? undefined : studyCategory.value,
+    })
+  } catch { studyResources.value = [] }
+}
+function setStudyCategory(c: string) {
+  studyCategory.value = c
+  void loadStudy()
 }
 
 async function loadRecommend() {
@@ -166,6 +207,17 @@ async function toggleFeedFav(f: FeedItem) {
   try {
     if (favMap.value[key]) await removeFavorite(favMap.value[key])
     else await addFavorite({ item_type: f.source_type, item_id: f.id, title: f.title, category: f.source_name, summary: f.summary, link: f.link })
+    await loadFavorites()
+  } catch { ElMessage.error('操作失败') }
+}
+async function toggleStudyFav(r: StudyResource) {
+  const key = `study:${r.id}`
+  try {
+    if (favMap.value[key]) await removeFavorite(favMap.value[key])
+    else await addFavorite({
+      item_type: 'study', item_id: r.id, title: r.title, category: r.category,
+      summary: r.description, link: r.file_url || r.link_url,
+    })
     await loadFavorites()
   } catch { ElMessage.error('操作失败') }
 }
@@ -206,7 +258,7 @@ function switchTab(key: TabKey) {
 }
 
 onMounted(async () => {
-  await Promise.all([loadFavorites(), loadRecommend(), loadAccounts()])
+  await Promise.all([loadFavorites(), loadRecommend(), loadStudy(), loadAccounts()])
   if (activeAccountId.value != null) await loadFeeds()
 })
 </script>
@@ -221,7 +273,12 @@ onMounted(async () => {
 .res-tabs { display: flex; gap: 6px; padding: 5px; background: #eef0f3; border-radius: 999px; width: fit-content; margin-bottom: 18px; }
 .res-tabs button { border: 0; background: transparent; padding: 7px 14px; border-radius: 999px; font-size: 12.5px; color: var(--stu-muted); cursor: pointer; }
 .res-tabs button.is-active { background: #fff; color: var(--stu-ink); font-weight: 650; box-shadow: 0 1px 2px rgba(17,19,24,.06); }
+.res-study-filter { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 12px; }
+.res-study-filter button { border: 1px solid var(--stu-border); background: #fff; border-radius: 999px; padding: 5px 12px; font-size: 12px; color: var(--stu-muted); cursor: pointer; }
+.res-study-filter button.is-active { background: var(--stu-ink); color: #fff; border-color: transparent; }
 .res-grid, .res-knowledge, .res-feeds, .res-favs { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 14px; }
+.res-study { display: flex; flex-direction: column; }
+.res-study .res-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 14px; }
 .res-card-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .res-fav { border: 1px solid var(--stu-border); border-radius: 999px; background: #fff; padding: 3px 9px; font-size: 11px; color: var(--stu-muted); cursor: pointer; }
 .res-fav.is-on { background: var(--stu-primary-weak); border-color: transparent; color: var(--stu-primary); }
