@@ -818,49 +818,10 @@ async def ai_suggest(
 
 @router.get("/reminders")
 def plan_reminders(db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
-    """检查逾期任务/到期计划，生成站内通知，返回本次触发列表"""
-    today = local_today()
-    triggered = []
-    plans = db.query(StudyPlan).filter(
-        StudyPlan.student_id == current_user.id,
-        StudyPlan.status != PlanStatus.COMPLETED,
-    ).all()
-    for p in plans:
-        # 计划到期提醒
-        if p.end_date and p.end_date == today + timedelta(days=1):
-            triggered.append(f"计划《{p.title}》将于明天到期，请检查任务完成情况")
-            create_notification(db, current_user.id, "计划即将到期",
-                                f"学习计划《{p.title}》将于 {p.end_date} 到期，记得提交阶段成果。",
-                                NotificationType.SYSTEM, link="/student/plan", related_id=p.id)
-        if p.end_date and p.end_date < today and p.status == PlanStatus.ACTIVE:
-            # 已逾期的计划若任务全部完成则置为完成
-            tasks = db.query(PlanTask).filter(PlanTask.plan_id == p.id).all()
-            if tasks and all(t.status == TaskStatus.DONE for t in tasks):
-                p.status = PlanStatus.COMPLETED
-                db.commit()
-            else:
-                triggered.append(f"计划《{p.title}》已到期但仍有任务未完成")
-                create_notification(db, current_user.id, "计划已到期",
-                                    f"学习计划《{p.title}》已到期，还有任务未完成，点击查看或用 AI 顺延建议重新排期。",
-                                    NotificationType.SYSTEM, link="/student/plan", related_id=p.id)
-        # 任务逾期提醒（同日去重：每天最多提醒一次）
-        overdue_tasks = db.query(PlanTask).filter(
-            PlanTask.plan_id == p.id,
-            PlanTask.status != TaskStatus.DONE,
-            PlanTask.due_date.isnot(None),
-            PlanTask.due_date < today,
-        ).all()
-        for t in overdue_tasks:
-            existed = db.query(PlanCheckin).filter(
-                PlanCheckin.task_id == t.id,
-                PlanCheckin.check_date == today,
-            ).first()
-            if not existed:
-                triggered.append(f"任务「{t.title}」已逾期 {abs((t.due_date - today).days)} 天")
-                create_notification(db, current_user.id, "任务逾期提醒",
-                                    f"任务「{t.title}」（{p.title}）已逾期，建议使用 AI 顺延重新排期。",
-                                    NotificationType.SYSTEM, link="/student/plan", related_id=t.id)
-    db.commit()
+    """检查逾期任务/到期计划，生成站内通知，返回本次触发列表。"""
+    from app.services.plan_reminder_service import run_for_student
+
+    triggered = run_for_student(db, current_user.id)
     return {"triggered": triggered, "count": len(triggered)}
 
 

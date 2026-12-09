@@ -212,6 +212,21 @@ export function getPlanReminders() {
   return request.get<PlanRemindersResult>('/plan/reminders')
 }
 
+export interface WeeklyReport {
+  start: string
+  end: string
+  checkin_count: number
+  minutes: number
+  active_days: number
+  by_day: { date: string; minutes: number; count: number }[]
+  streak: Streak
+  plan_events: { id: number; verb: string; occurred_at: string; object_type?: string }[]
+}
+
+export function getWeeklyReport() {
+  return request.get<WeeklyReport>('/plan/weekly-report')
+}
+
 export interface PlanInsights {
   total_plans: number
   completed_plans: number

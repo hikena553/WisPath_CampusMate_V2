@@ -119,6 +119,25 @@
         </StuCard>
 
         <StuCard>
+          <StuSectionHeader title="本周学习" :subtitle="`${weekly?.start || ''} ~ ${weekly?.end || ''}`">
+            <template #actions>
+              <button type="button" class="today-link" @click="go('/student/plan')">计划 →</button>
+            </template>
+          </StuSectionHeader>
+          <div class="weekly-stats">
+            <span><b>{{ weekly?.checkin_count ?? 0 }}</b><em>打卡</em></span>
+            <span><b>{{ weekly?.minutes ?? 0 }}</b><em>分钟</em></span>
+            <span><b>{{ weekly?.active_days ?? 0 }}</b><em>活跃天</em></span>
+          </div>
+          <div class="weekly-bars">
+            <div v-for="d in weekly?.by_day || []" :key="d.date" class="weekly-bar">
+              <i :style="{ height: `${barHeight(d.minutes)}%` }" />
+              <span>{{ d.date.slice(8) }}</span>
+            </div>
+          </div>
+        </StuCard>
+
+        <StuCard>
           <StuSectionHeader title="快捷入口" subtitle="六个常用模块" />
           <div class="quick-grid">
             <button v-for="q in quickLinks" :key="q.path" type="button" class="quick-item" @click="go(q.path)">
@@ -163,7 +182,7 @@ import StuChip from '@/components/student/ui/StuChip.vue'
 import StuSkeleton from '@/components/student/ui/StuSkeleton.vue'
 import { useAuthStore } from '@/stores/auth'
 import { getCourses } from '@/api/academic'
-import { getToday, getStreak, createCheckin, deleteCheckin, type TodayTask } from '@/api/plan'
+import { getToday, getStreak, getWeeklyReport, createCheckin, deleteCheckin, type TodayTask, type WeeklyReport } from '@/api/plan'
 import { getGrowthProfile, type GrowthProfile } from '@/api/growth'
 import { fetchProactiveActions, type ProactiveAction } from '@/api/agent'
 import { getNotificationCount } from '@/api/notification'
@@ -181,6 +200,8 @@ const actions = ref<ProactiveAction[]>([])
 const announcements = ref<AnnouncementItem[]>([])
 const noticeUnread = ref(0)
 const streak = ref({ current: 0, longest: 0 })
+const weekly = ref<WeeklyReport | null>(null)
+const weeklyMax = computed(() => Math.max(1, ...(weekly.value?.by_day || []).map((d) => d.minutes)))
 const taskBusy = ref('')
 
 const WEEK = ['周日', '周一', '周二', '周三', '周四', '周五', '周六']
@@ -226,6 +247,9 @@ const quickLinks = [
 
 function periodRange(c: Course) {
   return `${PERIOD_START[c.start_period - 1] || ''}-${PERIOD_END[c.end_period - 1] || ''}`
+}
+function barHeight(minutes: number) {
+  return Math.max(6, Math.round((minutes / weeklyMax.value) * 100))
 }
 function priorityLabel(p: string) {
   return p === 'high' ? '高' : p === 'low' ? '低' : '中'
@@ -284,13 +308,14 @@ async function load() {
   loading.value = true
   // 通知计数单独异步：它可能比首屏数据慢，不能拖住课程/任务/成长整页渲染
   void getNotificationCount().then((n) => { noticeUnread.value = n.unread || 0 }).catch(() => {})
-  const [c, t, g, a, ann, s] = await Promise.allSettled([
+  const [c, t, g, a, ann, s, w] = await Promise.allSettled([
     getCourses(),
     getToday(),
     getGrowthProfile(),
     fetchProactiveActions(),
     getStudentAnnouncements(),
     getStreak(),
+    getWeeklyReport(),
   ])
   if (c.status === 'fulfilled') courses.value = c.value
   if (t.status === 'fulfilled') todayTasks.value = t.value
@@ -298,6 +323,7 @@ async function load() {
   if (a.status === 'fulfilled') actions.value = a.value.filter((x) => x.target_role === 'student')
   if (ann.status === 'fulfilled') announcements.value = ann.value
   if (s.status === 'fulfilled') streak.value = { current: s.value.current || 0, longest: s.value.longest || 0 }
+  if (w.status === 'fulfilled') weekly.value = w.value
   loading.value = false
 }
 
@@ -379,6 +405,14 @@ onMounted(load)
 .growth-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
 .growth-meta { display: flex; justify-content: space-between; margin-top: 14px; padding-top: 10px; border-top: 1px solid #f1f2f4; font-size: 11.5px; color: var(--stu-subtle, #9aa0a6); }
 .today-quiet { font-size: 12px; color: var(--stu-subtle, #9aa0a6); }
+.weekly-stats { display: flex; gap: 18px; margin-bottom: 12px; }
+.weekly-stats span { display: flex; flex-direction: column; gap: 2px; }
+.weekly-stats b { font-size: 20px; color: var(--stu-ink, #111318); line-height: 1; }
+.weekly-stats em { font-style: normal; font-size: 11px; color: var(--stu-subtle, #9aa0a6); }
+.weekly-bars { display: flex; align-items: flex-end; gap: 8px; height: 64px; padding-top: 4px; }
+.weekly-bar { flex: 1; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 4px; }
+.weekly-bar i { display: block; width: 100%; max-width: 26px; border-radius: 5px 5px 2px 2px; background: linear-gradient(180deg, #7c5cff, #4d6bfe); min-height: 4px; }
+.weekly-bar span { font-size: 10px; color: var(--stu-subtle, #9aa0a6); }
 .quick-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
 .quick-item { display: flex; flex-direction: column; align-items: flex-start; gap: 7px; padding: 10px; border: 1px solid transparent; border-radius: 12px; background: #fafbfc; cursor: pointer; transition: background .2s; }
 .quick-item:hover { background: var(--stu-primary-weak, #eef2ff); }
