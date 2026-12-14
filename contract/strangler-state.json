@@ -17,6 +17,7 @@
     "/api/feedbacks",
     "/api/feeds",
     "/api/growth",
+    "/api/groups",
     "/api/lost-found",
     "/api/materials",
     "/api/messages",
