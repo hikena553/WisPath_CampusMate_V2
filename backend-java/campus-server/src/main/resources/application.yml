@@ -68,6 +68,11 @@ campus:
     llm-tts-prompt: ${LLM_TTS_PROMPT:}
     llm-api-key: ${LLM_API_KEY:}
     dashscope-api-key: ${DASHSCOPE_API_KEY:}
+  pg:
+    enabled: ${PG_ENABLED:false}
+    url: ${PG_URL:jdbc:postgresql://127.0.0.1:5432/smart_campus_vector}
+    username: ${PG_USERNAME:campus}
+    password: ${PG_PASSWORD:}
   external:
     env: ${ENV:development}
     qq-app-id: ${QQ_APP_ID:}

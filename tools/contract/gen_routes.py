@@ -54,6 +54,11 @@ def build_security_rules(ops: list[dict]) -> list[dict]:
                 "roles": r["roles"],
             }
         )
+    # Java 侧新增（Python 没有）的管理端路由：仅管理员可访问（服务商管理等）
+    extra_admin_prefixes = ["/api/admin/ai/**"]
+    for method in ("GET", "POST", "PUT", "PATCH", "DELETE"):
+        for path in extra_admin_prefixes:
+            rules.append({"method": method, "path": path, "auth": "required", "roles": ["admin"]})
     # 更具体的字面量路径优先匹配（如 /api/admin/students/export 先于 /api/admin/students/{id}）
     rules.sort(key=lambda x: (-literal_count(x["path"]), -len(x["path"]), x["path"], x["method"]))
     return rules
@@ -102,13 +107,13 @@ def build_strangler_routes(ops: list[dict], java_phases: set[str], java_prefixes
     # 试点覆盖：允许把单个/一组前缀单独切到 Java（P1 未全部完成时先切已实现的接口）
     for p in java_prefixes:
         matched = [r for r in candidates if r["path"] == p or r["path"].startswith(p.rstrip("/") + "/")]
-        if matched:
-            result[p] = {
-                "prefix": p,
-                "phase": "PILOT",
-                "backend": "java",
-                "count": len(matched),
-            }
+        # 允许 Java 新增（Python 没有）的路由前缀：即使没有匹配的 legacy operation 也登记到 Java
+        result[p] = {
+            "prefix": p,
+            "phase": "PILOT" if matched else "CUSTOM",
+            "backend": "java",
+            "count": len(matched),
+        }
 
     # Python 保留覆盖：即使该阶段已切 Java，这些前缀仍固定走 Python（如 /api/settings/tts/test）
     for p in (python_prefixes or []):

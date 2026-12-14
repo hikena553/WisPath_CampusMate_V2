@@ -144,6 +144,54 @@
       </footer>
     </section>
 
+    <section class="provider-card">
+      <header class="provider-head">
+        <div>
+          <b>AI 服务商</b>
+          <span>配置官方 / 兼容 API 接入，按能力一键切换（类 ccswitch）</span>
+        </div>
+        <el-button type="primary" size="small" :icon="Plus" @click="openCreateProvider">新增服务商</el-button>
+      </header>
+
+      <div class="cap-routes">
+        <div v-for="cap in capabilityList" :key="cap.key" class="cap-route">
+          <span class="cap-name">{{ cap.label }}</span>
+          <el-select v-model="routeSelection[cap.key]" size="small" class="cap-select" @change="saveRoutes(cap.key)">
+            <el-option :value="0" label="未指定（沿用系统设置）" />
+            <el-option v-for="p in providers" :key="p.id" :value="p.id" :label="p.name" />
+          </el-select>
+        </div>
+      </div>
+
+      <el-table v-loading="providersLoading" :data="providers" size="small" empty-text="暂无服务商配置">
+        <el-table-column label="名称" min-width="170">
+          <template #default="{ row }">
+            <b>{{ row.name }}</b>
+            <el-tag size="small" class="proto-tag">{{ protocolLabel(row.protocol) }}</el-tag>
+            <el-tag v-if="!row.enabled" size="small" type="info">停用</el-tag>
+          </template>
+        </el-table-column>
+        <el-table-column prop="base_url" label="Base URL" min-width="220" show-overflow-tooltip />
+        <el-table-column label="API Key" width="130">
+          <template #default="{ row }">{{ row.has_api_key ? row.api_key_masked : '未配置' }}</template>
+        </el-table-column>
+        <el-table-column label="能力路由" min-width="170">
+          <template #default="{ row }">
+            <el-tag v-for="c in row.capabilities" :key="c" size="small" class="cap-hit">{{ capabilityLabel(c) }}</el-tag>
+            <span v-if="!row.capabilities || !row.capabilities.length" class="muted">—</span>
+          </template>
+        </el-table-column>
+        <el-table-column label="操作" width="240" fixed="right">
+          <template #default="{ row }">
+            <el-button link type="primary" size="small" @click="openEditProvider(row)">编辑</el-button>
+            <el-button link type="primary" size="small" :loading="testingId === row.id" @click="testProvider(row)">测试</el-button>
+            <el-button link type="success" size="small" @click="activateProvider(row)">启用</el-button>
+            <el-button link type="danger" size="small" @click="removeProvider(row)">删除</el-button>
+          </template>
+        </el-table-column>
+      </el-table>
+    </section>
+
     <section class="recent-card">
       <header class="recent-head">
         <div>
@@ -442,6 +490,57 @@
       </div>
     </el-dialog>
   </div>
+
+    <el-dialog v-model="providerDialogVisible" :title="providerForm.id ? '编辑服务商' : '新增服务商'" width="580px">
+      <el-form :model="providerForm" label-width="96px" class="provider-form">
+        <el-form-item label="名称">
+          <el-input v-model="providerForm.name" placeholder="如 阿里云百炼 / DeepSeek 官方" />
+        </el-form-item>
+        <el-form-item label="协议">
+          <el-select v-model="providerForm.protocol" style="width: 100%">
+            <el-option value="OPENAI_COMPATIBLE" label="OpenAI 兼容（百炼 / DeepSeek / MaaS）" />
+            <el-option value="DASHSCOPE" label="DashScope 原生" />
+            <el-option value="ANTHROPIC" label="Anthropic" />
+          </el-select>
+        </el-form-item>
+        <el-form-item label="Base URL">
+          <el-input v-model="providerForm.base_url" placeholder="https://.../compatible-mode/v1" />
+        </el-form-item>
+        <el-form-item label="API Key">
+          <el-input
+            v-model="providerForm.api_key"
+            type="password"
+            show-password
+            :placeholder="providerForm.hasApiKey ? '已配置，留空表示保持不变' : '请输入 API Key'"
+          />
+        </el-form-item>
+        <el-form-item label="对话模型">
+          <el-input v-model="providerForm.chat_model" placeholder="如 qwen3.8-27b" />
+        </el-form-item>
+        <el-form-item label="向量模型">
+          <el-input v-model="providerForm.embedding_model" placeholder="如 qwen3.7-text-embedding" />
+        </el-form-item>
+        <el-form-item label="视觉模型">
+          <el-input v-model="providerForm.vision_model" placeholder="如 qwen3.8-max" />
+        </el-form-item>
+        <el-form-item label="图像模型">
+          <el-input v-model="providerForm.image_model" placeholder="如 wanx2.1-t2i-turbo" />
+        </el-form-item>
+        <el-form-item label="语音模型">
+          <div class="voice-models">
+            <el-input v-model="providerForm.asr_model" placeholder="ASR 模型" />
+            <el-input v-model="providerForm.tts_model" placeholder="TTS 模型" />
+          </div>
+        </el-form-item>
+        <el-form-item label="启用">
+          <el-switch v-model="providerForm.enabled" />
+        </el-form-item>
+      </el-form>
+      <template #footer>
+        <el-button @click="providerDialogVisible = false">取消</el-button>
+        <el-button type="primary" :loading="savingProvider" @click="saveProvider">保存</el-button>
+      </template>
+    </el-dialog>
 </template>
 
 <script setup lang="ts">
@@ -449,6 +548,7 @@ import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { Activity, Plus } from 'lucide-vue-next'
+import request from '@/utils/request'
 import {
   adminCreateMentorScene, adminDeleteMentorScene, adminGetMentorScenes,
   adminGetMentorVersions, adminUpdateMentorScene,
@@ -950,8 +1050,191 @@ function openFirstAgent() {
   if (agents.value.length) openAgent(agents.value[0])
 }
 
+
+// ==================== AI 服务商（类 ccswitch） ====================
+interface ProviderProfileItem {
+  id: number
+  name: string
+  protocol: string
+  base_url: string
+  api_key_masked?: string
+  has_api_key?: boolean
+  chat_model?: string
+  embedding_model?: string
+  vision_model?: string
+  asr_model?: string
+  tts_model?: string
+  image_model?: string
+  enabled: boolean
+  sort_order?: number
+  capabilities?: string[]
+}
+
+const capabilityList = [
+  { key: 'CHAT', label: '对话' },
+  { key: 'EMBEDDING', label: '向量' },
+  { key: 'VISION', label: '视觉' },
+  { key: 'ASR', label: '语音识别' },
+  { key: 'TTS', label: '语音合成' },
+  { key: 'IMAGE', label: '图像生成' },
+]
+
+const providers = ref<ProviderProfileItem[]>([])
+const providersLoading = ref(false)
+const providerDialogVisible = ref(false)
+const savingProvider = ref(false)
+const testingId = ref<number | null>(null)
+const routeSelection = reactive<Record<string, number>>({ CHAT: 0, EMBEDDING: 0, VISION: 0, ASR: 0, TTS: 0, IMAGE: 0 })
+const providerForm = reactive({
+  id: 0, name: '', protocol: 'OPENAI_COMPATIBLE', base_url: '', api_key: '',
+  chat_model: '', embedding_model: '', vision_model: '', asr_model: '', tts_model: '', image_model: '',
+  enabled: true, hasApiKey: false, sort_order: 0,
+})
+
+async function loadProviders() {
+  providersLoading.value = true
+  try {
+    providers.value = await request.get<ProviderProfileItem[]>('/admin/ai/providers')
+  } catch (error: any) {
+    ElMessage.error(error?.response?.data?.detail || '加载服务商失败')
+  } finally {
+    providersLoading.value = false
+  }
+}
+
+async function loadRoutes() {
+  try {
+    const routes: any = await request.get('/admin/ai/routes')
+    for (const c of capabilityList) {
+      const hit = routes?.[c.key]
+      routeSelection[c.key] = hit?.source === 'profile' ? Number(hit.profile_id) : 0
+    }
+  } catch {
+    // 路由读取失败不阻塞页面
+  }
+}
+
+function protocolLabel(protocol: string) {
+  if (protocol === 'OPENAI_COMPATIBLE') return 'OpenAI 兼容'
+  if (protocol === 'DASHSCOPE') return 'DashScope'
+  if (protocol === 'ANTHROPIC') return 'Anthropic'
+  return protocol || '未知'
+}
+
+function capabilityLabel(key: string) {
+  return capabilityList.find((c) => c.key === key)?.label || key
+}
+
+function openCreateProvider() {
+  Object.assign(providerForm, {
+    id: 0, name: '', protocol: 'OPENAI_COMPATIBLE', base_url: '', api_key: '',
+    chat_model: '', embedding_model: '', vision_model: '', asr_model: '', tts_model: '', image_model: '',
+    enabled: true, hasApiKey: false, sort_order: 0,
+  })
+  providerDialogVisible.value = true
+}
+
+function openEditProvider(row: ProviderProfileItem) {
+  Object.assign(providerForm, {
+    id: row.id, name: row.name, protocol: row.protocol, base_url: row.base_url || '', api_key: '',
+    chat_model: row.chat_model || '', embedding_model: row.embedding_model || '',
+    vision_model: row.vision_model || '', asr_model: row.asr_model || '',
+    tts_model: row.tts_model || '', image_model: row.image_model || '',
+    enabled: !!row.enabled, hasApiKey: !!row.has_api_key, sort_order: row.sort_order || 0,
+  })
+  providerDialogVisible.value = true
+}
+
+async function saveProvider() {
+  if (!providerForm.name.trim()) {
+    ElMessage.warning('请填写服务商名称')
+    return
+  }
+  savingProvider.value = true
+  try {
+    const payload: any = {
+      name: providerForm.name.trim(),
+      protocol: providerForm.protocol,
+      base_url: providerForm.base_url.trim(),
+      api_key: providerForm.api_key,
+      chat_model: providerForm.chat_model.trim(),
+      embedding_model: providerForm.embedding_model.trim(),
+      vision_model: providerForm.vision_model.trim(),
+      asr_model: providerForm.asr_model.trim(),
+      tts_model: providerForm.tts_model.trim(),
+      image_model: providerForm.image_model.trim(),
+      enabled: providerForm.enabled,
+      sort_order: providerForm.sort_order,
+    }
+    if (providerForm.id) {
+      await request.put(`/admin/ai/providers/${providerForm.id}`, payload)
+    } else {
+      await request.post('/admin/ai/providers', payload)
+    }
+    ElMessage.success('服务商已保存')
+    providerDialogVisible.value = false
+    await Promise.all([loadProviders(), loadRoutes()])
+  } catch (error: any) {
+    ElMessage.error(error?.response?.data?.detail || '保存失败')
+  } finally {
+    savingProvider.value = false
+  }
+}
+
+async function testProvider(row: ProviderProfileItem) {
+  testingId.value = row.id
+  try {
+    const res: any = await request.post(`/admin/ai/providers/${row.id}/test`, {})
+    if (res?.ok) ElMessage.success(`连通正常（${res.latency_ms}ms）：${res.detail || ''}`)
+    else ElMessage.warning(`测试未通过：${res?.detail || '请检查配置'}`)
+  } catch (error: any) {
+    ElMessage.error(error?.response?.data?.detail || '测试失败')
+  } finally {
+    testingId.value = null
+  }
+}
+
+async function activateProvider(row: ProviderProfileItem) {
+  try {
+    await request.post(`/admin/ai/providers/${row.id}/activate`, {})
+    ElMessage.success(`已启用：${row.name}`)
+    await Promise.all([loadProviders(), loadRoutes()])
+  } catch (error: any) {
+    ElMessage.error(error?.response?.data?.detail || '启用失败')
+  }
+}
+
+async function removeProvider(row: ProviderProfileItem) {
+  try {
+    await ElMessageBox.confirm(`确定删除服务商「${row.name}」？相关能力路由会一并清除。`, '删除服务商',
+      { type: 'warning', confirmButtonText: '删除' })
+  } catch {
+    return
+  }
+  try {
+    await request.delete(`/admin/ai/providers/${row.id}`)
+    ElMessage.success('已删除')
+    await Promise.all([loadProviders(), loadRoutes()])
+  } catch (error: any) {
+    ElMessage.error(error?.response?.data?.detail || '删除失败')
+  }
+}
+
+async function saveRoutes(capability: string) {
+  try {
+    await request.put('/admin/ai/routes', { routes: { [capability]: routeSelection[capability] || null } })
+    ElMessage.success('能力路由已更新')
+    await Promise.all([loadProviders(), loadRoutes()])
+  } catch (error: any) {
+    ElMessage.error(error?.response?.data?.detail || '更新路由失败')
+    await loadRoutes()
+  }
+}
+
 onMounted(async () => {
   await loadAll()
+  loadProviders()
+  loadRoutes()
   const tab = route.query.tab
   if (tab === 'agents') openFirstAgent()
   else if (tab === 'mentor') openFirstScene()
@@ -1317,4 +1600,24 @@ watch(() => route.query.tab, (tab) => {
   .form-grid,
   .form-grid.three { grid-template-columns: 1fr; gap: 0; }
 }
+
+.provider-card {
+  margin-top: 14px;
+  padding: 16px 18px 12px;
+  border: 1px solid #eef2f7;
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
+}
+.provider-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+.provider-head b { font-size: 15px; color: #111318; margin-right: 10px; }
+.provider-head span { color: #6b7280; font-size: 12px; }
+.cap-routes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px 14px; margin-bottom: 12px; padding: 10px 12px; border-radius: 12px; background: #f7f9fc; }
+.cap-route { display: flex; align-items: center; gap: 8px; }
+.cap-name { width: 56px; flex-shrink: 0; color: #4b5563; font-size: 12px; }
+.cap-select { flex: 1; }
+.proto-tag { margin-left: 6px; }
+.cap-hit { margin-right: 4px; }
+.muted { color: #9ca3af; }
+.voice-models { display: flex; gap: 8px; width: 100%; }
 </style>

@@ -1,9 +1,20 @@
 {
  "java_phases": [
-  "P1"
+  "P1",
+  "P2"
  ],
- "java_prefixes": [],
+ "java_prefixes": [
+  "/api/admin/ai"
+ ],
  "python_prefixes": [
-  "/api/settings/tts/test"
+  "/api/settings/tts/test",
+  "/api/agent/chat",
+  "/api/agent/analyze",
+  "/api/agent/speech-to-text",
+  "/api/agent/recommendations",
+  "/api/agent/daily-report",
+  "/api/agent/proactive",
+  "/api/agent/proactive/insight",
+  "/api/agent/teacher-daily-report"
  ]
 }

@@ -1,11 +1,22 @@
 {
  "generated_by": "tools/contract/gen_routes.py",
  "java_phases": [
-  "P1"
+  "P1",
+  "P2"
  ],
- "java_prefixes": [],
+ "java_prefixes": [
+  "/api/admin/ai"
+ ],
  "python_prefixes": [
-  "/api/settings/tts/test"
+  "/api/settings/tts/test",
+  "/api/agent/chat",
+  "/api/agent/analyze",
+  "/api/agent/speech-to-text",
+  "/api/agent/recommendations",
+  "/api/agent/daily-report",
+  "/api/agent/proactive",
+  "/api/agent/proactive/insight",
+  "/api/agent/teacher-daily-report"
  ],
  "routes": [
   {
@@ -37,6 +48,12 @@
    "phase": "P10",
    "backend": "python",
    "count": 2
+  },
+  {
+   "prefix": "/api/agent/proactive/insight",
+   "phase": "P2",
+   "backend": "python",
+   "count": 1
   },
   {
    "prefix": "/api/settings/tts/test",
@@ -71,14 +88,20 @@
   {
    "prefix": "/api/admin/agent-runs",
    "phase": "P2",
-   "backend": "python",
+   "backend": "java",
    "count": 2
   },
   {
    "prefix": "/api/admin/agents",
    "phase": "P2",
-   "backend": "python",
+   "backend": "java",
    "count": 6
+  },
+  {
+   "prefix": "/api/admin/ai",
+   "phase": "CUSTOM",
+   "backend": "java",
+   "count": 0
   },
   {
    "prefix": "/api/admin/class-groups",
@@ -149,7 +172,7 @@
   {
    "prefix": "/api/admin/knowledge",
    "phase": "P2",
-   "backend": "python",
+   "backend": "java",
    "count": 17
   },
   {
@@ -479,7 +502,7 @@
   {
    "prefix": "/api/knowledge",
    "phase": "P2",
-   "backend": "python",
+   "backend": "java",
    "count": 1
   },
   {

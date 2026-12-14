@@ -684,7 +684,7 @@ def _java_env() -> dict:
     env = _read_backend_env()
     db_url, db_user, db_pwd = _jdbc_parts(env.get("DATABASE_URL", ""))
     mig_url, mig_user, mig_pwd = _jdbc_parts(env.get("MIGRATION_DATABASE_URL", "") or env.get("DATABASE_URL", ""))
-    return {
+    out = {
         "SERVER_PORT": str(JAVA_PORT),
         "DB_URL": db_url,
         "DB_USERNAME": db_user,
@@ -698,6 +698,18 @@ def _java_env() -> dict:
         "UPLOAD_DIR": os.path.join(BACKEND_DIR, "uploads"),
         "FRONTEND_BASE_URL": os.getenv("FRONTEND_BASE_URL", env.get("FRONTEND_BASE_URL", f"http://localhost:{FRONTEND_PORT}")),
     }
+    # 透传 AI / 语音 / 短信 / QQ 环境变量（Java 配置中以 ${ENV:} 占位读取）
+    for k in (
+        "LLM_BASE_URL", "LLM_API_KEY", "LLM_MODEL", "LLM_AGENT_MODEL", "LLM_VISION_MODEL",
+        "DASHSCOPE_API_KEY", "VOICE_BASE_URL", "VOICE_API_KEY", "LLM_TTS_VOICE", "LLM_TTS_PROMPT",
+        "LLM_MAX_INPUT_CHARS", "QQ_APP_ID", "QQ_APP_KEY", "QQ_REDIRECT_URI", "SMS_PROVIDER",
+        "ALIYUN_SMS_ACCESS_KEY_ID", "ALIYUN_SMS_ACCESS_KEY_SECRET", "ALIYUN_SMS_SIGN_NAME",
+        "ALIYUN_SMS_TEMPLATE_CODE", "TENCENT_SMS_SECRET_ID", "TENCENT_SMS_SECRET_KEY",
+        "TENCENT_SMS_APP_ID", "TENCENT_SMS_SIGN_NAME", "TENCENT_SMS_TEMPLATE_ID",
+    ):
+        if env.get(k):
+            out[k] = env[k]
+    return out
 
 
 def _start_backend():

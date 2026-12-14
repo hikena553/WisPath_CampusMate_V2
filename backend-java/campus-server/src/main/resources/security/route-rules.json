@@ -1399,6 +1399,46 @@
  },
  {
   "method": "DELETE",
+  "path": "/api/admin/ai/**",
+  "auth": "required",
+  "roles": [
+   "admin"
+  ]
+ },
+ {
+  "method": "GET",
+  "path": "/api/admin/ai/**",
+  "auth": "required",
+  "roles": [
+   "admin"
+  ]
+ },
+ {
+  "method": "PATCH",
+  "path": "/api/admin/ai/**",
+  "auth": "required",
+  "roles": [
+   "admin"
+  ]
+ },
+ {
+  "method": "POST",
+  "path": "/api/admin/ai/**",
+  "auth": "required",
+  "roles": [
+   "admin"
+  ]
+ },
+ {
+  "method": "PUT",
+  "path": "/api/admin/ai/**",
+  "auth": "required",
+  "roles": [
+   "admin"
+  ]
+ },
+ {
+  "method": "DELETE",
   "path": "/api/groups/{group_id}/members/{target_user_id}",
   "auth": "required",
   "roles": []
