@@ -7,11 +7,13 @@
  ],
  "java_prefixes": [
   "/api/admin/ai",
+  "/api/admin/feeds",
   "/api/admin/platforms",
   "/api/admin/study-resources",
   "/api/badges",
   "/api/campus",
   "/api/feedbacks",
+  "/api/feeds",
   "/api/growth",
   "/api/lost-found",
   "/api/materials",
@@ -35,7 +37,9 @@
   "/api/agent/proactive",
   "/api/agent/proactive/insight",
   "/api/agent/teacher-daily-report",
-  "/api/feedbacks/word-cloud"
+  "/api/feedbacks/word-cloud",
+  "/api/feeds/refresh",
+  "/api/admin/feeds/refresh"
  ],
  "routes": [
   {
@@ -67,6 +71,12 @@
    "phase": "P10",
    "backend": "python",
    "count": 2
+  },
+  {
+   "prefix": "/api/admin/feeds/refresh",
+   "phase": "P5",
+   "backend": "python",
+   "count": 1
   },
   {
    "prefix": "/api/agent/proactive/insight",
@@ -172,8 +182,8 @@
   },
   {
    "prefix": "/api/admin/feeds",
-   "phase": "P5",
-   "backend": "python",
+   "phase": "PILOT",
+   "backend": "java",
    "count": 8
   },
   {
@@ -333,6 +343,12 @@
    "count": 1
   },
   {
+   "prefix": "/api/feeds/refresh",
+   "phase": "P5",
+   "backend": "python",
+   "count": 1
+  },
+  {
    "prefix": "/api/settings/branding",
    "phase": "P1",
    "backend": "java",
@@ -484,8 +500,8 @@
   },
   {
    "prefix": "/api/feeds",
-   "phase": "P5",
-   "backend": "python",
+   "phase": "PILOT",
+   "backend": "java",
    "count": 7
   },
   {

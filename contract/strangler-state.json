@@ -6,11 +6,13 @@
   ],
   "java_prefixes": [
     "/api/admin/ai",
+    "/api/admin/feeds",
     "/api/admin/platforms",
     "/api/admin/study-resources",
     "/api/badges",
     "/api/campus",
     "/api/feedbacks",
+    "/api/feeds",
     "/api/growth",
     "/api/lost-found",
     "/api/materials",
@@ -34,6 +36,8 @@
     "/api/agent/proactive",
     "/api/agent/proactive/insight",
     "/api/agent/teacher-daily-report",
-    "/api/feedbacks/word-cloud"
+    "/api/feedbacks/word-cloud",
+    "/api/feeds/refresh",
+    "/api/admin/feeds/refresh"
   ]
 }
