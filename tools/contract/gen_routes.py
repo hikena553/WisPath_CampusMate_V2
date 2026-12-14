@@ -59,7 +59,7 @@ def build_security_rules(ops: list[dict]) -> list[dict]:
     return rules
 
 
-def build_strangler_routes(ops: list[dict], java_phases: set[str], java_prefixes: list[str]) -> list[dict]:
+def build_strangler_routes(ops: list[dict], java_phases: set[str], java_prefixes: list[str], python_prefixes: list[str] | None = None) -> list[dict]:
     candidates = [r for r in ops if r["phase"] not in ("DELETE", "LEGACY")]
 
     def split_segs(path: str) -> list[str]:
@@ -110,6 +110,17 @@ def build_strangler_routes(ops: list[dict], java_phases: set[str], java_prefixes
                 "count": len(matched),
             }
 
+    # Python 保留覆盖：即使该阶段已切 Java，这些前缀仍固定走 Python（如 /api/settings/tts/test）
+    for p in (python_prefixes or []):
+        matched = [r for r in candidates if r["path"] == p or r["path"].startswith(p.rstrip("/") + "/")]
+        if matched:
+            result[p] = {
+                "prefix": p,
+                "phase": matched[0]["phase"],
+                "backend": "python",
+                "count": len(matched),
+            }
+
     def sort_key(item: dict):
         segs = split_segs(item["prefix"])
         literal = sum(1 for s in segs if not s.startswith("{"))
@@ -138,15 +149,15 @@ def write_nginx_conf(routes: list[dict], out: Path) -> None:
         "# 并在 http{} 中定义 upstream python_backend / java_backend。",
         "",
     ]
-    java_routes = [r for r in routes if r["backend"] == "java"]
-    # 字面量前缀用普通 location（让更长的正则/前缀仍可覆盖），含参数的使用正则
-    for r in java_routes:
+    # 所有显式前缀（含 Python 覆盖项）按最具体优先输出；剩余走末尾 /api/ 回落
+    for r in routes:
         prefix = r["prefix"]
+        upstream = "java_backend" if r["backend"] == "java" else "python_backend"
         if "{" in prefix:
             lines.append(f"location ~ {regex_of_prefix(prefix)} {{")
         else:
             lines.append(f"location {prefix} {{")
-        lines.append("    proxy_pass http://java_backend;")
+        lines.append(f"    proxy_pass http://{upstream};")
         lines.append("    proxy_http_version 1.1;")
         lines.append("    proxy_set_header Host $host;")
         lines.append("    proxy_set_header X-Real-IP $remote_addr;")
@@ -186,17 +197,20 @@ def main() -> None:
 
     java_phases: set[str] = set()
     java_prefixes: list[str] = []
+    python_prefixes: list[str] = []
     if STATE.exists():
         state = json.loads(STATE.read_text(encoding="utf-8"))
         java_phases = set(state.get("java_phases", []))
         java_prefixes = list(state.get("java_prefixes", []))
-    routes = build_strangler_routes(ops, java_phases, java_prefixes)
+        python_prefixes = list(state.get("python_prefixes", []))
+    routes = build_strangler_routes(ops, java_phases, java_prefixes, python_prefixes)
     OUT_ROUTES.write_text(
         json.dumps(
             {
                 "generated_by": "tools/contract/gen_routes.py",
                 "java_phases": sorted(java_phases),
                 "java_prefixes": java_prefixes,
+                "python_prefixes": python_prefixes,
                 "routes": routes,
             },
             ensure_ascii=False,

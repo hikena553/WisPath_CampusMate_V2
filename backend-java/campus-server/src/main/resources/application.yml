@@ -59,6 +59,34 @@ campus:
     cors-allowed-origins:
       - http://localhost:5173
       - http://127.0.0.1:5173
+  storage:
+    upload-dir: ${UPLOAD_DIR:../backend/uploads}
+  ai:
+    voice-base-url: ${VOICE_BASE_URL:}
+    llm-base-url: ${LLM_BASE_URL:}
+    llm-tts-voice: ${LLM_TTS_VOICE:}
+    llm-tts-prompt: ${LLM_TTS_PROMPT:}
+    llm-api-key: ${LLM_API_KEY:}
+    dashscope-api-key: ${DASHSCOPE_API_KEY:}
+  external:
+    env: ${ENV:development}
+    qq-app-id: ${QQ_APP_ID:}
+    qq-app-key: ${QQ_APP_KEY:}
+    qq-redirect-uri: ${QQ_REDIRECT_URI:}
+    frontend-base-url: ${FRONTEND_BASE_URL:http://localhost:5173}
+    sms-provider: ${SMS_PROVIDER:}
+    sms-code-ttl-seconds: ${SMS_CODE_TTL_SECONDS:300}
+    sms-code-cooldown-seconds: ${SMS_CODE_COOLDOWN_SECONDS:60}
+    aliyun-sms-access-key-id: ${ALIYUN_SMS_ACCESS_KEY_ID:}
+    aliyun-sms-access-key-secret: ${ALIYUN_SMS_ACCESS_KEY_SECRET:}
+    aliyun-sms-sign-name: ${ALIYUN_SMS_SIGN_NAME:}
+    aliyun-sms-template-code: ${ALIYUN_SMS_TEMPLATE_CODE:}
+    tencent-sms-secret-id: ${TENCENT_SMS_SECRET_ID:}
+    tencent-sms-secret-key: ${TENCENT_SMS_SECRET_KEY:}
+    tencent-sms-app-id: ${TENCENT_SMS_APP_ID:}
+    tencent-sms-sign-name: ${TENCENT_SMS_SIGN_NAME:}
+    tencent-sms-template-id: ${TENCENT_SMS_TEMPLATE_ID:}
+    tencent-sms-region: ${TENCENT_SMS_REGION:ap-guangzhou}
 
 management:
   endpoints:

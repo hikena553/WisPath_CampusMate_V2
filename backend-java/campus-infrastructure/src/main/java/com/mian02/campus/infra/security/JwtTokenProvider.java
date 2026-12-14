@@ -60,6 +60,23 @@ public class JwtTokenProvider {
         return createToken(claims, Instant.now().plusSeconds(AuthConstants.QUICK_LOGIN_EXPIRE_DAYS * 86400L));
     }
 
+    /** 通用自定义载荷令牌（QQ state / 票据、注册手机号凭证等，与 Python jose 签发互通） */
+    public String createCustomToken(Map<String, Object> claims, long ttlSeconds) {
+        return createToken(new LinkedHashMap<>(claims), Instant.now().plusSeconds(ttlSeconds));
+    }
+
+    /** 按 purpose 校验并解析自定义令牌；失败返回 null */
+    public Claims parseWithPurpose(String token, String purpose) {
+        Claims claims = parseOrNull(token);
+        if (claims == null) {
+            return null;
+        }
+        if (!purpose.equals(claims.get(AuthConstants.CLAIM_PURPOSE, String.class))) {
+            return null;
+        }
+        return claims;
+    }
+
     private String createToken(Map<String, Object> claims, Instant expiresAt) {
         return Jwts.builder()
                 .claims(claims)

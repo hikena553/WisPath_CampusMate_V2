@@ -1,4 +1,9 @@
 {
- "java_phases": [],
- "java_prefixes": []
+ "java_phases": [
+  "P1"
+ ],
+ "java_prefixes": [],
+ "python_prefixes": [
+  "/api/settings/tts/test"
+ ]
 }

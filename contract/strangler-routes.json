@@ -1,7 +1,12 @@
 {
  "generated_by": "tools/contract/gen_routes.py",
- "java_phases": [],
+ "java_phases": [
+  "P1"
+ ],
  "java_prefixes": [],
+ "python_prefixes": [
+  "/api/settings/tts/test"
+ ],
  "routes": [
   {
    "prefix": "/api/admin/courses/batch",
@@ -34,9 +39,15 @@
    "count": 2
   },
   {
-   "prefix": "/api/admin/class-groups/{cg_id}",
+   "prefix": "/api/settings/tts/test",
    "phase": "P1",
    "backend": "python",
+   "count": 1
+  },
+  {
+   "prefix": "/api/admin/class-groups/{cg_id}",
+   "phase": "P1",
+   "backend": "java",
    "count": 2
   },
   {
@@ -72,13 +83,13 @@
   {
    "prefix": "/api/admin/class-groups",
    "phase": "P1",
-   "backend": "python",
+   "backend": "java",
    "count": 2
   },
   {
    "prefix": "/api/admin/colleges",
    "phase": "P1",
-   "backend": "python",
+   "backend": "java",
    "count": 4
   },
   {
@@ -114,7 +125,7 @@
   {
    "prefix": "/api/admin/export",
    "phase": "P1",
-   "backend": "python",
+   "backend": "java",
    "count": 1
   },
   {
@@ -132,7 +143,7 @@
   {
    "prefix": "/api/admin/import",
    "phase": "P1",
-   "backend": "python",
+   "backend": "java",
    "count": 1
   },
   {
@@ -144,7 +155,7 @@
   {
    "prefix": "/api/admin/majors",
    "phase": "P1",
-   "backend": "python",
+   "backend": "java",
    "count": 4
   },
   {
@@ -168,13 +179,13 @@
   {
    "prefix": "/api/admin/org-scope",
    "phase": "P1",
-   "backend": "python",
+   "backend": "java",
    "count": 1
   },
   {
    "prefix": "/api/admin/password-reset-requests",
    "phase": "P1",
-   "backend": "python",
+   "backend": "java",
    "count": 3
   },
   {
@@ -186,7 +197,7 @@
   {
    "prefix": "/api/admin/reset-password",
    "phase": "P1",
-   "backend": "python",
+   "backend": "java",
    "count": 1
   },
   {
@@ -204,7 +215,7 @@
   {
    "prefix": "/api/admin/students",
    "phase": "P1",
-   "backend": "python",
+   "backend": "java",
    "count": 4
   },
   {
@@ -222,7 +233,7 @@
   {
    "prefix": "/api/admin/users",
    "phase": "P1",
-   "backend": "python",
+   "backend": "java",
    "count": 1
   },
   {
@@ -276,25 +287,25 @@
   {
    "prefix": "/api/settings/branding",
    "phase": "P1",
-   "backend": "python",
+   "backend": "java",
    "count": 2
   },
   {
    "prefix": "/api/settings/public",
    "phase": "P1",
-   "backend": "python",
+   "backend": "java",
    "count": 1
   },
   {
    "prefix": "/api/settings/tts",
    "phase": "P1",
-   "backend": "python",
+   "backend": "java",
    "count": 1
   },
   {
    "prefix": "/api/settings/voice",
    "phase": "P1",
-   "backend": "python",
+   "backend": "java",
    "count": 1
   },
   {
@@ -342,13 +353,13 @@
   {
    "prefix": "/api/teacher/students",
    "phase": "P1",
-   "backend": "python",
+   "backend": "java",
    "count": 1
   },
   {
    "prefix": "/api/settings/{key}",
    "phase": "P1",
-   "backend": "python",
+   "backend": "java",
    "count": 2
   },
   {
@@ -366,7 +377,7 @@
   {
    "prefix": "/api/auth",
    "phase": "P1",
-   "backend": "python",
+   "backend": "java",
    "count": 22
   },
   {
@@ -432,7 +443,7 @@
   {
    "prefix": "/api/files",
    "phase": "P1",
-   "backend": "python",
+   "backend": "java",
    "count": 1
   },
   {
@@ -540,7 +551,7 @@
   {
    "prefix": "/api/profile",
    "phase": "P1",
-   "backend": "python",
+   "backend": "java",
    "count": 8
   },
   {
@@ -564,7 +575,7 @@
   {
    "prefix": "/api/settings",
    "phase": "P1",
-   "backend": "python",
+   "backend": "java",
    "count": 2
   },
   {
@@ -588,13 +599,13 @@
   {
    "prefix": "/api/upload",
    "phase": "P1",
-   "backend": "python",
+   "backend": "java",
    "count": 2
   },
   {
    "prefix": "/uploads/{path:path}",
    "phase": "P1",
-   "backend": "python",
+   "backend": "java",
    "count": 1
   }
  ]

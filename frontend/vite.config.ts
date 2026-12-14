@@ -100,12 +100,13 @@ function buildStranglerProxy(): Record<string, ProxyOptions> {
   if (existsSync(routeFile)) {
     try {
       const data = JSON.parse(readFileSync(routeFile, 'utf8')) as { routes?: Array<{ prefix: string; backend: string }> }
+      // routes 已按「最具体前缀优先」排好序：Java 与 Python 显式前缀都按顺序注册，
+      // 保证如 /api/settings/tts/test（Python 保留）排在 /api/settings（Java）之前。
       for (const r of data.routes || []) {
-        if (r.backend !== 'java') continue
         const key = r.prefix.includes('{')
           ? '^' + r.prefix.split('/').map((s) => (s.startsWith('{') && s.endsWith('}') ? '[^/]+' : s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))).join('/') + '(/|$)'
           : r.prefix
-        proxy[key] = { target: javaTarget, changeOrigin: true, ws: true }
+        proxy[key] = { target: r.backend === 'java' ? javaTarget : pythonTarget, changeOrigin: true, ws: true }
       }
     } catch (e) {
       console.warn('[vite] 读取 strangler-routes.json 失败，回退纯 Python 代理:', e)

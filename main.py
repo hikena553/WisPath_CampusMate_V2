@@ -55,6 +55,11 @@ FRONTEND_PORT = int(os.getenv("FRONTEND_PORT", "5173"))
 RELOAD = os.getenv("RELOAD", "0") == "1"
 MAX_RESTARTS = int(os.getenv("MAX_RESTARTS", "5"))
 HEALTH_URL = f"http://127.0.0.1:{BACKEND_PORT}/api/health"
+JAVA_PORT = int(os.getenv("JAVA_PORT", "8081"))
+JAVA_DIR = os.path.join(ROOT_DIR, "backend-java")
+JAVA_JAR = os.path.join(JAVA_DIR, "campus-server", "target", "campus-server-0.1.0-SNAPSHOT.jar")
+JAVA_HEALTH_URL = f"http://127.0.0.1:{JAVA_PORT}/api/health"
+STRANGLER_STATE = os.path.join(ROOT_DIR, "contract", "strangler-state.json")
 # HTTPS=1：前端以 HTTPS 启动，手机通过局域网访问时才能调用麦克风（语音消息）。
 HTTPS = os.getenv("HTTPS", "0") == "1"
 FRONTEND_CERT_DIR = os.path.join(FRONTEND_DIR, "certs")
@@ -495,6 +500,7 @@ class Service:
 
 backend = Service("backend", "backend.out.log")
 frontend = Service("frontend", "frontend.out.log")
+java_backend = Service("java", "java.out.log")
 
 
 _ANSI_RE = re.compile(r"\x1b\[[0-9;]*[A-Za-z]")
@@ -572,6 +578,19 @@ def _preflight() -> bool:
                 print(f"       处置: taskkill /F /T /PID {pids[0]}")
             print("       上一次异常关闭留下的孤儿进程最常见，清理后重试。")
 
+    if _strangler_needs_java():
+        if not _java_binary():
+            ok = False
+            print("[FAIL] 分流表要求 Java 后端，但未找到 Java 运行时（请设置 JAVA_HOME 指向 JDK 24/25）")
+        if not os.path.isfile(JAVA_JAR):
+            ok = False
+            print(f"[FAIL] 未找到 Java jar：{JAVA_JAR}")
+            print("       请先构建: cd backend-java && mvn -DskipTests package")
+        if _port_busy(JAVA_PORT):
+            ok = False
+            pids = _pids_on_port(JAVA_PORT)
+            print(f"[FAIL] Java 后端端口 {JAVA_PORT} 已被占用" + (f"（PID {', '.join(pids)}）" if pids else ""))
+
     node_modules = os.path.join(FRONTEND_DIR, "node_modules")
     if not os.path.isdir(node_modules):
         ok = False
@@ -616,8 +635,111 @@ def _backend_cmd() -> list[str]:
     return cmd
 
 
+def _strangler_needs_java() -> bool:
+    """分流表是否已把某些阶段/前缀切到 Java（contract/strangler-state.json）。"""
+    try:
+        import json
+        with open(STRANGLER_STATE, encoding="utf-8") as f:
+            state = json.load(f)
+        return bool(state.get("java_phases") or state.get("java_prefixes"))
+    except Exception:
+        return False
+
+
+def _java_binary() -> str | None:
+    """优先 JAVA_HOME（JDK 24/25），否则 PATH 上的 java。"""
+    import shutil
+    home = os.environ.get("JAVA_HOME", "").strip()
+    if home:
+        cand = os.path.join(home, "bin", "java.exe" if _IS_WINDOWS else "java")
+        if os.path.isfile(cand):
+            return cand
+    return shutil.which("java")
+
+
+def _read_backend_env() -> dict:
+    env = {}
+    path = os.path.join(BACKEND_DIR, ".env")
+    if os.path.isfile(path):
+        with open(path, encoding="utf-8") as f:
+            for line in f:
+                line = line.strip()
+                if line and not line.startswith("#") and "=" in line:
+                    k, v = line.split("=", 1)
+                    env[k.strip()] = v.strip().strip('"').strip("'")
+    return env
+
+
+def _jdbc_parts(py_url: str):
+    m = re.match(r"mysql\+pymysql://([^:]+):([^@]+)@([^:/]+):(\d+)/([^?]+)", py_url or "")
+    if not m:
+        return "", "", ""
+    user, pwd, host, port, db = m.groups()
+    jdbc = (f"jdbc:mysql://{host}:{port}/{db}?useUnicode=true&characterEncoding=utf8"
+            "&serverTimezone=Asia/Shanghai&useSSL=false&allowPublicKeyRetrieval=true")
+    return jdbc, user, pwd
+
+
+def _java_env() -> dict:
+    env = _read_backend_env()
+    db_url, db_user, db_pwd = _jdbc_parts(env.get("DATABASE_URL", ""))
+    mig_url, mig_user, mig_pwd = _jdbc_parts(env.get("MIGRATION_DATABASE_URL", "") or env.get("DATABASE_URL", ""))
+    return {
+        "SERVER_PORT": str(JAVA_PORT),
+        "DB_URL": db_url,
+        "DB_USERNAME": db_user,
+        "DB_PASSWORD": db_pwd,
+        "MIGRATION_DB_URL": mig_url,
+        "MIGRATION_DB_USERNAME": mig_user,
+        "MIGRATION_DB_PASSWORD": mig_pwd,
+        "SECRET_KEY": env.get("SECRET_KEY", ""),
+        "REDIS_HOST": os.getenv("REDIS_HOST", "127.0.0.1"),
+        "REDIS_PORT": os.getenv("REDIS_PORT", "6379"),
+        "UPLOAD_DIR": os.path.join(BACKEND_DIR, "uploads"),
+        "FRONTEND_BASE_URL": os.getenv("FRONTEND_BASE_URL", env.get("FRONTEND_BASE_URL", f"http://localhost:{FRONTEND_PORT}")),
+    }
+
+
 def _start_backend():
     backend.spawn(_backend_cmd(), BACKEND_DIR)
+
+
+def _start_java():
+    """分流表需要 Java 时启动 Spring Boot（需先 mvn package 生成 jar）。"""
+    if not _strangler_needs_java():
+        return False
+    java_bin = _java_binary()
+    if not java_bin or not os.path.isfile(JAVA_JAR):
+        raise OSError(f"未找到 Java 运行时或 jar：{JAVA_JAR}")
+    java_backend.spawn([java_bin, "-jar", JAVA_JAR], JAVA_DIR, extra_env=_java_env())
+    return True
+
+
+def _wait_java_health(timeout: int = 75) -> bool:
+    print("等待 Java 后端启动...")
+    deadline = time.time() + timeout
+    while time.time() < deadline:
+        if not java_backend.alive():
+            print(f"[FAIL] Java 后端进程已退出（退出码 {java_backend.proc.returncode}），启动失败")
+            return False
+        try:
+            with urllib.request.urlopen(JAVA_HEALTH_URL, timeout=2) as resp:
+                if resp.status == 200:
+                    print("  [OK] Java 后端已就绪")
+                    return True
+        except (urllib.error.URLError, OSError):
+            pass
+        time.sleep(0.5)
+    print("[FAIL] Java 后端启动超时")
+    return False
+
+
+def _active_services():
+    """当前托管的服务列表：分流表需要 Java 时把 java_backend 纳入统一启停/监管。"""
+    svcs = [backend, frontend]
+    if _strangler_needs_java():
+        svcs.insert(1, java_backend)
+    return svcs
 
 
 def _start_frontend():
@@ -628,7 +750,7 @@ def _start_frontend():
 def _stop_all():
     _stopping.set()
     _stop_ca_http_server()
-    for svc in (frontend, backend):
+    for svc in _active_services():
         svc.kill_tree()
 
 
@@ -649,7 +771,7 @@ def _report_and_hold(reason: str):
     print("\n" + "=" * 56)
     print(f"  [失败] {reason}")
     print("=" * 56)
-    for svc in (backend, frontend):
+    for svc in _active_services():
         code = svc.proc.returncode if svc.proc else "未启动"
         print(f"  {svc.name}: 退出码={code}  累计重启={svc.restarts}")
     print(f"\n---- 后端日志尾部 ({backend.log_path}) ----")
@@ -718,6 +840,16 @@ def main() -> int:
         return 1
 
     try:
+        if _start_java() and not _wait_java_health():
+            _stop_all()
+            _report_and_hold("Java 后端启动失败")
+            return 1
+    except OSError as exc:
+        _stop_all()
+        _report_and_hold(f"Java 后端启动失败: {exc}")
+        return 1
+
+    try:
         _start_frontend()
     except OSError as exc:
         _report_and_hold(f"前端启动失败: {exc}")
@@ -725,7 +857,7 @@ def main() -> int:
 
     # 监督循环：谁死了就查谁，能重启就重启，重启到上限才整体退出
     while not _stopping.is_set():
-        for svc in (backend, frontend):
+        for svc in _active_services():
             if svc.alive():
                 continue
             code = svc.proc.returncode if svc.proc else None
@@ -745,6 +877,8 @@ def main() -> int:
             try:
                 if svc is backend:
                     _start_backend()
+                elif svc is java_backend:
+                    _start_java()
                 else:
                     _start_frontend()
             except OSError as exc:
