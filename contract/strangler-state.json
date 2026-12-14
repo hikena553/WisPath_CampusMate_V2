@@ -15,6 +15,7 @@
     "/api/approval",
     "/api/badges",
     "/api/campus",
+    "/api/care-center",
     "/api/community",
     "/api/feedbacks",
     "/api/feeds",

@@ -16,6 +16,7 @@
   "/api/approval",
   "/api/badges",
   "/api/campus",
+  "/api/care-center",
   "/api/community",
   "/api/feedbacks",
   "/api/feeds",
@@ -484,8 +485,8 @@
   },
   {
    "prefix": "/api/care-center",
-   "phase": "P9",
-   "backend": "python",
+   "phase": "PILOT",
+   "backend": "java",
    "count": 24
   },
   {
