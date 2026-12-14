@@ -21,6 +21,7 @@
   "/api/feeds",
   "/api/growth",
   "/api/groups",
+  "/api/help-requests",
   "/api/leave",
   "/api/lost-found",
   "/api/materials",
@@ -30,6 +31,7 @@
   "/api/portfolio",
   "/api/plan",
   "/api/resources",
+  "/api/service",
   "/api/social",
   "/api/student/announcements",
   "/api/study-room",
@@ -553,8 +555,8 @@
   },
   {
    "prefix": "/api/help-requests",
-   "phase": "P8",
-   "backend": "python",
+   "phase": "PILOT",
+   "backend": "java",
    "count": 6
   },
   {
@@ -649,8 +651,8 @@
   },
   {
    "prefix": "/api/service",
-   "phase": "P8",
-   "backend": "python",
+   "phase": "PILOT",
+   "backend": "java",
    "count": 5
   },
   {
