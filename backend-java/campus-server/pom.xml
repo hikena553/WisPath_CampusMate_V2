@@ -24,6 +24,13 @@
       <optional>true</optional>
     </dependency>
 
+    <!-- 校内页面解析（对应 Python 侧 BeautifulSoup）：白名单站点正文/列表提取 -->
+    <dependency>
+      <groupId>org.jsoup</groupId>
+      <artifactId>jsoup</artifactId>
+      <version>1.24.1</version>
+    </dependency>
+
     <dependency>
       <groupId>org.springframework.boot</groupId>
       <artifactId>spring-boot-starter-test</artifactId>

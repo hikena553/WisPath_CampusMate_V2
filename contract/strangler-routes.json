@@ -10,6 +10,7 @@
   "/api/admin/platforms",
   "/api/admin/study-resources",
   "/api/badges",
+  "/api/campus",
   "/api/growth",
   "/api/materials",
   "/api/platforms",
@@ -432,8 +433,8 @@
   },
   {
    "prefix": "/api/campus",
-   "phase": "P5",
-   "backend": "python",
+   "phase": "PILOT",
+   "backend": "java",
    "count": 15
   },
   {

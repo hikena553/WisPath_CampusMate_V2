@@ -9,6 +9,7 @@
     "/api/admin/platforms",
     "/api/admin/study-resources",
     "/api/badges",
+    "/api/campus",
     "/api/growth",
     "/api/materials",
     "/api/platforms",
