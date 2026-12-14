@@ -10,7 +10,9 @@
     "/api/admin/study-resources",
     "/api/badges",
     "/api/campus",
+    "/api/feedbacks",
     "/api/growth",
+    "/api/lost-found",
     "/api/materials",
     "/api/platforms",
     "/api/portfolio",
@@ -31,6 +33,7 @@
     "/api/agent/daily-report",
     "/api/agent/proactive",
     "/api/agent/proactive/insight",
-    "/api/agent/teacher-daily-report"
+    "/api/agent/teacher-daily-report",
+    "/api/feedbacks/word-cloud"
   ]
 }
