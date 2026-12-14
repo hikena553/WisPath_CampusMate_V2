@@ -17,7 +17,9 @@
   "/api/badges",
   "/api/campus",
   "/api/care-center",
+  "/api/care-records",
   "/api/community",
+  "/api/emotions",
   "/api/feedbacks",
   "/api/feeds",
   "/api/growth",
@@ -32,10 +34,12 @@
   "/api/platforms",
   "/api/portfolio",
   "/api/plan",
+  "/api/proactive",
   "/api/resources",
   "/api/service",
   "/api/social",
   "/api/student/announcements",
+  "/api/student/care",
   "/api/study-room",
   "/api/teacher/announcement-classes",
   "/api/teacher/announcements",
@@ -413,8 +417,8 @@
   },
   {
    "prefix": "/api/student/care",
-   "phase": "P9",
-   "backend": "python",
+   "phase": "PILOT",
+   "backend": "java",
    "count": 6
   },
   {
@@ -491,8 +495,8 @@
   },
   {
    "prefix": "/api/care-records",
-   "phase": "P9",
-   "backend": "python",
+   "phase": "PILOT",
+   "backend": "java",
    "count": 5
   },
   {
@@ -509,8 +513,8 @@
   },
   {
    "prefix": "/api/emotions",
-   "phase": "P9",
-   "backend": "python",
+   "phase": "PILOT",
+   "backend": "java",
    "count": 6
   },
   {
@@ -629,8 +633,8 @@
   },
   {
    "prefix": "/api/proactive",
-   "phase": "P9",
-   "backend": "python",
+   "phase": "PILOT",
+   "backend": "java",
    "count": 5
   },
   {
