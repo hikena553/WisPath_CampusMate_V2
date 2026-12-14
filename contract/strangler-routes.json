@@ -6,6 +6,7 @@
   "P3"
  ],
  "java_prefixes": [
+  "/api/agent/conversations",
   "/api/admin/ai",
   "/api/admin/contents",
   "/api/admin/feeds",
@@ -310,8 +311,8 @@
   },
   {
    "prefix": "/api/agent/conversations",
-   "phase": "P7",
-   "backend": "python",
+   "phase": "PILOT",
+   "backend": "java",
    "count": 8
   },
   {

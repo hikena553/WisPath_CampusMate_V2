@@ -5,6 +5,7 @@
     "P3"
   ],
   "java_prefixes": [
+    "/api/agent/conversations",
     "/api/admin/ai",
     "/api/admin/contents",
     "/api/admin/feeds",
