@@ -46,14 +46,17 @@ def build_security_rules(ops: list[dict]) -> list[dict]:
     for r in ops:
         if r["phase"] in ("DELETE", "LEGACY"):
             continue
-        rules.append(
-            {
-                "method": r["method"],
-                "path": spring_pattern(r["path"]),
-                "auth": r["auth"],
-                "roles": r["roles"],
-            }
-        )
+        rule = {
+            "method": r["method"],
+            "path": spring_pattern(r["path"]),
+            "auth": r["auth"],
+            "roles": r["roles"],
+        }
+        rules.append(rule)
+        # WebSocket 在 Spring Security 眼里就是一次 HTTP GET 握手；
+        # 不补这条会被同路径的 /{id} GET 规则拦成 401（FastAPI 侧 WS 路由独立匹配）。
+        if r["method"] == "WS":
+            rules.append({**rule, "method": "GET"})
     # Java 侧新增（Python 没有）的管理端路由：仅管理员可访问（服务商管理等）
     extra_admin_prefixes = ["/api/admin/ai/**"]
     for method in ("GET", "POST", "PUT", "PATCH", "DELETE"):

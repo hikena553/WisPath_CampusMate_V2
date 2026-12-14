@@ -20,6 +20,8 @@
   "/api/growth",
   "/api/lost-found",
   "/api/materials",
+  "/api/messages",
+  "/api/notifications",
   "/api/platforms",
   "/api/portfolio",
   "/api/plan",
@@ -583,14 +585,14 @@
   },
   {
    "prefix": "/api/messages",
-   "phase": "P7",
-   "backend": "python",
+   "phase": "PILOT",
+   "backend": "java",
    "count": 11
   },
   {
    "prefix": "/api/notifications",
-   "phase": "P7",
-   "backend": "python",
+   "phase": "PILOT",
+   "backend": "java",
    "count": 5
   },
   {

@@ -18,6 +18,11 @@
       <groupId>com.mian02</groupId>
       <artifactId>campus-infrastructure</artifactId>
     </dependency>
+    <!-- 聊天实时推送：/api/messages/ws（对应 Python FastAPI 的 WebSocket 端点） -->
+    <dependency>
+      <groupId>org.springframework.boot</groupId>
+      <artifactId>spring-boot-starter-websocket</artifactId>
+    </dependency>
     <dependency>
       <groupId>org.projectlombok</groupId>
       <artifactId>lombok</artifactId>

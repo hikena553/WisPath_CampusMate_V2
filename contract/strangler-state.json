@@ -19,6 +19,8 @@
     "/api/growth",
     "/api/lost-found",
     "/api/materials",
+    "/api/messages",
+    "/api/notifications",
     "/api/platforms",
     "/api/portfolio",
     "/api/plan",

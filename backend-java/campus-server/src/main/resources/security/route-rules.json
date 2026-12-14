@@ -3450,6 +3450,12 @@
   ]
  },
  {
+  "method": "GET",
+  "path": "/api/messages/ws",
+  "auth": "none",
+  "roles": []
+ },
+ {
   "method": "WS",
   "path": "/api/messages/ws",
   "auth": "none",
