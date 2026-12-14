@@ -27,6 +27,7 @@
   "/api/materials",
   "/api/messages",
   "/api/notifications",
+  "/api/peer-surveys",
   "/api/platforms",
   "/api/portfolio",
   "/api/plan",
@@ -603,8 +604,8 @@
   },
   {
    "prefix": "/api/peer-surveys",
-   "phase": "P8",
-   "backend": "python",
+   "phase": "PILOT",
+   "backend": "java",
    "count": 13
   },
   {
