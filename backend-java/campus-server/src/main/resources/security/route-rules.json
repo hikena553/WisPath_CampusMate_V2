@@ -1,0 +1,3816 @@
+[
+ {
+  "method": "POST",
+  "path": "/api/admin/curriculum/plans/{plan_id}/items/import",
+  "auth": "required",
+  "roles": [
+   "admin"
+  ]
+ },
+ {
+  "method": "POST",
+  "path": "/api/care-center/psychology/students/{student_id}/ai-care",
+  "auth": "required",
+  "roles": [
+   "admin"
+  ]
+ },
+ {
+  "method": "POST",
+  "path": "/api/admin/media/accounts/{account_id}/source-links",
+  "auth": "required",
+  "roles": [
+   "admin"
+  ]
+ },
+ {
+  "method": "PATCH",
+  "path": "/api/admin/media/accounts/{account_id}/station-link",
+  "auth": "required",
+  "roles": [
+   "admin"
+  ]
+ },
+ {
+  "method": "POST",
+  "path": "/api/admin/knowledge/documents/{doc_id}/refetch",
+  "auth": "required",
+  "roles": [
+   "admin"
+  ]
+ },
+ {
+  "method": "GET",
+  "path": "/api/admin/knowledge/documents/{doc_id}/chunks",
+  "auth": "required",
+  "roles": [
+   "admin"
+  ]
+ },
+ {
+  "method": "POST",
+  "path": "/api/admin/media/accounts/{account_id}/publish",
+  "auth": "required",
+  "roles": [
+   "admin"
+  ]
+ },
+ {
+  "method": "POST",
+  "path": "/api/admin/curriculum/plans/{plan_id}/publish",
+  "auth": "required",
+  "roles": [
+   "admin"
+  ]
+ },
+ {
+  "method": "GET",
+  "path": "/api/admin/mentor/scenes/{scene_id}/versions",
+  "auth": "required",
+  "roles": [
+   "admin"
+  ]
+ },
+ {
+  "method": "POST",
+  "path": "/api/plan/plans/{plan_id}/stages/ai-generate",
+  "auth": "required",
+  "roles": []
+ },
+ {
+  "method": "POST",
+  "path": "/api/admin/curriculum/plans/{plan_id}/items",
+  "auth": "required",
+  "roles": [
+   "admin"
+  ]
+ },
+ {
+  "method": "POST",
+  "path": "/api/student/care/praises/{praise_id}/ack",
+  "auth": "required",
+  "roles": [
+   "student"
+  ]
+ },
+ {
+  "method": "GET",
+  "path": "/api/portfolio/certificates/admin/list",
+  "auth": "required",
+  "roles": [
+   "admin"
+  ]
+ },
+ {
+  "method": "POST",
+  "path": "/api/admin/knowledge/sources/url",
+  "auth": "required",
+  "roles": [
+   "admin"
+  ]
+ },
+ {
+  "method": "GET",
+  "path": "/api/admin/courses/xique/config",
+  "auth": "required",
+  "roles": [
+   "admin"
+  ]
+ },
+ {
+  "method": "POST",
+  "path": "/api/admin/courses/xique/config",
+  "auth": "required",
+  "roles": [
+   "admin"
+  ]
+ },
+ {
+  "method": "POST",
+  "path": "/api/auth/register/phone/verify",
+  "auth": "none",
+  "roles": []
+ },
+ {
+  "method": "POST",
+  "path": "/api/admin/courses/sync/xique",
+  "auth": "required",
+  "roles": [
+   "admin"
+  ]
+ },
+ {
+  "method": "POST",
+  "path": "/api/auth/register/sms/send",
+  "auth": "none",
+  "roles": []
+ },
+ {
+  "method": "POST",
+  "path": "/api/admin/password-reset-requests/{request_id}/approve",
+  "auth": "required",
+  "roles": [
+   "admin"
+  ]
+ },
+ {
+  "method": "POST",
+  "path": "/api/admin/password-reset-requests/{request_id}/reject",
+  "auth": "required",
+  "roles": [
+   "admin"
+  ]
+ },
+ {
+  "method": "POST",
+  "path": "/api/teacher/announcements/{announcement_id}/republish",
+  "auth": "required",
+  "roles": []
+ },
+ {
+  "method": "POST",
+  "path": "/api/teacher/announcements/{announcement_id}/withdraw",
+  "auth": "required",
+  "roles": []
+ },
+ {
+  "method": "POST",
+  "path": "/api/admin/contents/{content_type}/{item_id}/summary",
+  "auth": "required",
+  "roles": [
+   "admin"
+  ]
+ },
+ {
+  "method": "GET",
+  "path": "/api/care-center/ai/praise-suggestion/{student_id}",
+  "auth": "required",
+  "roles": [
+   "admin"
+  ]
+ },
+ {
+  "method": "GET",
+  "path": "/api/admin/class-groups/{class_group_id}/teaching",
+  "auth": "required",
+  "roles": [
+   "admin"
+  ]
+ },
+ {
+  "method": "GET",
+  "path": "/api/care-center/ai/visit-suggestion/{student_id}",
+  "auth": "required",
+  "roles": [
+   "admin"
+  ]
+ },
+ {
+  "method": "GET",
+  "path": "/api/care-center/psychology/students/{student_id}",
+  "auth": "required",
+  "roles": [
+   "admin"
+  ]
+ },
+ {
+  "method": "GET",
+  "path": "/api/profile/student/{student_id}/risk-indicators",
+  "auth": "required",
+  "roles": [
+   "admin"
+  ]
+ },
+ {
+  "method": "POST",
+  "path": "/api/student/announcements/{announcement_id}/read",
+  "auth": "required",
+  "roles": []
+ },
+ {
+  "method": "POST",
+  "path": "/api/admin/academic-warnings/{warning_id}/notify",
+  "auth": "required",
+  "roles": [
+   "admin"
+  ]
+ },
+ {
+  "method": "POST",
+  "path": "/api/student/academic-warnings/{warning_id}/ack",
+  "auth": "required",
+  "roles": []
+ },
+ {
+  "method": "POST",
+  "path": "/api/admin/academic-warnings/{warning_id}/task",
+  "auth": "required",
+  "roles": [
+   "admin"
+  ]
+ },
+ {
+  "method": "POST",
+  "path": "/api/portfolio/certificates/{cert_id}/review",
+  "auth": "required",
+  "roles": [
+   "admin"
+  ]
+ },
+ {
+  "method": "GET",
+  "path": "/api/profile/student/{student_id}/trajectory",
+  "auth": "required",
+  "roles": [
+   "admin"
+  ]
+ },
+ {
+  "method": "POST",
+  "path": "/api/admin/agents/{code}/rollback/{version}",
+  "auth": "required",
+  "roles": [
+   "admin"
+  ]
+ },
+ {
+  "method": "GET",
+  "path": "/api/agent/conversations/{conv_id}/messages",
+  "auth": "required",
+  "roles": []
+ },
+ {
+  "method": "POST",
+  "path": "/api/agent/conversations/{conv_id}/messages",
+  "auth": "required",
+  "roles": []
+ },
+ {
+  "method": "POST",
+  "path": "/api/guardians/share-links/{link_id}/revoke",
+  "auth": "required",
+  "roles": [
+   "admin"
+  ]
+ },
+ {
+  "method": "POST",
+  "path": "/api/agent/conversations/{conv_id}/restore",
+  "auth": "required",
+  "roles": []
+ },
+ {
+  "method": "DELETE",
+  "path": "/api/campus/articles/comments/{comment_id}",
+  "auth": "required",
+  "roles": []
+ },
+ {
+  "method": "PUT",
+  "path": "/api/portfolio/resumes/{resume_id}/current",
+  "auth": "required",
+  "roles": []
+ },
+ {
+  "method": "POST",
+  "path": "/api/proactive/actions/{action_id}/dismiss",
+  "auth": "required",
+  "roles": []
+ },
+ {
+  "method": "GET",
+  "path": "/api/teacher/students/{student_id}/insight",
+  "auth": "required",
+  "roles": [
+   "admin"
+  ]
+ },
+ {
+  "method": "GET",
+  "path": "/api/crisis/students/{student_id}/alerts",
+  "auth": "required",
+  "roles": []
+ },
+ {
+  "method": "GET",
+  "path": "/api/crisis/students/{student_id}/export",
+  "auth": "required",
+  "roles": []
+ },
+ {
+  "method": "POST",
+  "path": "/api/lost-found/items/{item_id}/comments",
+  "auth": "required",
+  "roles": []
+ },
+ {
+  "method": "POST",
+  "path": "/api/proactive/actions/{action_id}/acted",
+  "auth": "required",
+  "roles": []
+ },
+ {
+  "method": "GET",
+  "path": "/api/profile/student/{student_id}/trends",
+  "auth": "required",
+  "roles": []
+ },
+ {
+  "method": "PUT",
+  "path": "/api/service/tickets/{ticket_id}/approve",
+  "auth": "required",
+  "roles": []
+ },
+ {
+  "method": "GET",
+  "path": "/api/academic/analysis/class/{class_id}",
+  "auth": "required",
+  "roles": []
+ },
+ {
+  "method": "DELETE",
+  "path": "/api/admin/knowledge/documents/{doc_id}",
+  "auth": "required",
+  "roles": [
+   "admin"
+  ]
+ },
+ {
+  "method": "DELETE",
+  "path": "/api/admin/media/source-links/{link_id}",
+  "auth": "required",
+  "roles": [
+   "admin"
+  ]
+ },
+ {
+  "method": "PATCH",
+  "path": "/api/admin/media/source-links/{link_id}",
+  "auth": "required",
+  "roles": [
+   "admin"
+  ]
+ },
+ {
+  "method": "DELETE",
+  "path": "/api/community/circles/{circle_id}/join",
+  "auth": "required",
+  "roles": []
+ },
+ {
+  "method": "POST",
+  "path": "/api/community/circles/{circle_id}/join",
+  "auth": "required",
+  "roles": []
+ },
+ {
+  "method": "GET",
+  "path": "/api/community/posts/{post_id}/comments",
+  "auth": "required",
+  "roles": []
+ },
+ {
+  "method": "POST",
+  "path": "/api/community/posts/{post_id}/comments",
+  "auth": "required",
+  "roles": []
+ },
+ {
+  "method": "GET",
+  "path": "/api/guardians/logs/{log_id}/share-link",
+  "auth": "required",
+  "roles": [
+   "admin"
+  ]
+ },
+ {
+  "method": "POST",
+  "path": "/api/guardians/logs/{log_id}/share-link",
+  "auth": "required",
+  "roles": [
+   "admin"
+  ]
+ },
+ {
+  "method": "POST",
+  "path": "/api/proactive/actions/{action_id}/read",
+  "auth": "required",
+  "roles": []
+ },
+ {
+  "method": "PUT",
+  "path": "/api/service/tickets/{ticket_id}/cancel",
+  "auth": "required",
+  "roles": []
+ },
+ {
+  "method": "GET",
+  "path": "/api/social/forum-messages/unread-count",
+  "auth": "required",
+  "roles": []
+ },
+ {
+  "method": "GET",
+  "path": "/api/student/announcements/unread-count",
+  "auth": "required",
+  "roles": []
+ },
+ {
+  "method": "DELETE",
+  "path": "/api/admin/knowledge/chunks/{chunk_id}",
+  "auth": "required",
+  "roles": [
+   "admin"
+  ]
+ },
+ {
+  "method": "PUT",
+  "path": "/api/admin/knowledge/chunks/{chunk_id}",
+  "auth": "required",
+  "roles": [
+   "admin"
+  ]
+ },
+ {
+  "method": "DELETE",
+  "path": "/api/admin/media/accounts/{account_id}",
+  "auth": "required",
+  "roles": [
+   "admin"
+  ]
+ },
+ {
+  "method": "PATCH",
+  "path": "/api/admin/media/accounts/{account_id}",
+  "auth": "required",
+  "roles": [
+   "admin"
+  ]
+ },
+ {
+  "method": "GET",
+  "path": "/api/care-center/export/psychology.csv",
+  "auth": "required",
+  "roles": [
+   "admin"
+  ]
+ },
+ {
+  "method": "GET",
+  "path": "/api/community/posts/{post_id}/summary",
+  "auth": "required",
+  "roles": []
+ },
+ {
+  "method": "PUT",
+  "path": "/api/lost-found/items/{item_id}/status",
+  "auth": "required",
+  "roles": []
+ },
+ {
+  "method": "GET",
+  "path": "/api/portfolio/resume/template-preview",
+  "auth": "required",
+  "roles": []
+ },
+ {
+  "method": "PUT",
+  "path": "/api/service/tickets/{ticket_id}/claim",
+  "auth": "required",
+  "roles": []
+ },
+ {
+  "method": "DELETE",
+  "path": "/api/admin/curriculum/items/{item_id}",
+  "auth": "required",
+  "roles": [
+   "admin"
+  ]
+ },
+ {
+  "method": "PUT",
+  "path": "/api/admin/curriculum/items/{item_id}",
+  "auth": "required",
+  "roles": [
+   "admin"
+  ]
+ },
+ {
+  "method": "DELETE",
+  "path": "/api/admin/curriculum/plans/{plan_id}",
+  "auth": "required",
+  "roles": [
+   "admin"
+  ]
+ },
+ {
+  "method": "GET",
+  "path": "/api/admin/curriculum/plans/{plan_id}",
+  "auth": "required",
+  "roles": [
+   "admin"
+  ]
+ },
+ {
+  "method": "PUT",
+  "path": "/api/admin/curriculum/plans/{plan_id}",
+  "auth": "required",
+  "roles": [
+   "admin"
+  ]
+ },
+ {
+  "method": "GET",
+  "path": "/api/admin/knowledge/embedding-config",
+  "auth": "required",
+  "roles": [
+   "admin"
+  ]
+ },
+ {
+  "method": "POST",
+  "path": "/api/admin/knowledge/embedding-config",
+  "auth": "required",
+  "roles": [
+   "admin"
+  ]
+ },
+ {
+  "method": "POST",
+  "path": "/api/plan/checkins/{checkin_id}/share",
+  "auth": "required",
+  "roles": []
+ },
+ {
+  "method": "GET",
+  "path": "/api/admin/academic-warnings/summary",
+  "auth": "required",
+  "roles": [
+   "admin"
+  ]
+ },
+ {
+  "method": "DELETE",
+  "path": "/api/admin/feeds/sources/{source_id}",
+  "auth": "required",
+  "roles": [
+   "admin"
+  ]
+ },
+ {
+  "method": "PATCH",
+  "path": "/api/admin/feeds/sources/{source_id}",
+  "auth": "required",
+  "roles": [
+   "admin"
+  ]
+ },
+ {
+  "method": "GET",
+  "path": "/api/care-center/psychology/overview",
+  "auth": "required",
+  "roles": [
+   "admin"
+  ]
+ },
+ {
+  "method": "GET",
+  "path": "/api/community/users/{user_id}/posts",
+  "auth": "required",
+  "roles": []
+ },
+ {
+  "method": "GET",
+  "path": "/api/growth/users/{user_id}/projects",
+  "auth": "required",
+  "roles": []
+ },
+ {
+  "method": "DELETE",
+  "path": "/api/admin/mentor/scenes/{scene_id}",
+  "auth": "required",
+  "roles": [
+   "admin"
+  ]
+ },
+ {
+  "method": "PUT",
+  "path": "/api/admin/mentor/scenes/{scene_id}",
+  "auth": "required",
+  "roles": [
+   "admin"
+  ]
+ },
+ {
+  "method": "GET",
+  "path": "/api/badges/user/{user_id}/homepage",
+  "auth": "required",
+  "roles": []
+ },
+ {
+  "method": "GET",
+  "path": "/api/care-center/export/praises.csv",
+  "auth": "required",
+  "roles": [
+   "admin"
+  ]
+ },
+ {
+  "method": "POST",
+  "path": "/api/community/posts/{post_id}/like",
+  "auth": "required",
+  "roles": []
+ },
+ {
+  "method": "POST",
+  "path": "/api/groups/{group_id}/invite/reset",
+  "auth": "required",
+  "roles": []
+ },
+ {
+  "method": "GET",
+  "path": "/api/guardians/logs/import-template",
+  "auth": "required",
+  "roles": [
+   "admin"
+  ]
+ },
+ {
+  "method": "POST",
+  "path": "/api/plan/plans/{plan_id}/rebalance",
+  "auth": "required",
+  "roles": []
+ },
+ {
+  "method": "GET",
+  "path": "/api/admin/academic-warnings/rules",
+  "auth": "required",
+  "roles": [
+   "admin"
+  ]
+ },
+ {
+  "method": "PUT",
+  "path": "/api/admin/academic-warnings/rules",
+  "auth": "required",
+  "roles": [
+   "admin"
+  ]
+ },
+ {
+  "method": "GET",
+  "path": "/api/care-center/export/events.csv",
+  "auth": "required",
+  "roles": [
+   "admin"
+  ]
+ },
+ {
+  "method": "GET",
+  "path": "/api/care-center/export/visits.csv",
+  "auth": "required",
+  "roles": [
+   "admin"
+  ]
+ },
+ {
+  "method": "POST",
+  "path": "/api/plan/stages/{stage_id}/submit",
+  "auth": "required",
+  "roles": []
+ },
+ {
+  "method": "POST",
+  "path": "/api/admin/academic-warnings/scan",
+  "auth": "required",
+  "roles": [
+   "admin"
+  ]
+ },
+ {
+  "method": "GET",
+  "path": "/api/admin/agents/{code}/versions",
+  "auth": "required",
+  "roles": [
+   "admin"
+  ]
+ },
+ {
+  "method": "GET",
+  "path": "/api/admin/knowledge/index-status",
+  "auth": "required",
+  "roles": [
+   "admin"
+  ]
+ },
+ {
+  "method": "GET",
+  "path": "/api/admin/knowledge/source-stats",
+  "auth": "required",
+  "roles": [
+   "admin"
+  ]
+ },
+ {
+  "method": "PUT",
+  "path": "/api/admin/users/{user_id}/status",
+  "auth": "required",
+  "roles": [
+   "admin"
+  ]
+ },
+ {
+  "method": "POST",
+  "path": "/api/plan/tasks/{task_id}/records",
+  "auth": "required",
+  "roles": []
+ },
+ {
+  "method": "POST",
+  "path": "/api/teacher/announcements/remind",
+  "auth": "required",
+  "roles": []
+ },
+ {
+  "method": "DELETE",
+  "path": "/api/admin/feeds/items/{item_id}",
+  "auth": "required",
+  "roles": [
+   "admin"
+  ]
+ },
+ {
+  "method": "PATCH",
+  "path": "/api/admin/feeds/items/{item_id}",
+  "auth": "required",
+  "roles": [
+   "admin"
+  ]
+ },
+ {
+  "method": "DELETE",
+  "path": "/api/admin/system/backups/{name}",
+  "auth": "required",
+  "roles": [
+   "admin"
+  ]
+ },
+ {
+  "method": "GET",
+  "path": "/api/admin/system/backups/{name}",
+  "auth": "required",
+  "roles": [
+   "admin"
+  ]
+ },
+ {
+  "method": "POST",
+  "path": "/api/care-center/events/generate",
+  "auth": "required",
+  "roles": [
+   "admin"
+  ]
+ },
+ {
+  "method": "GET",
+  "path": "/api/care-center/export/help.csv",
+  "auth": "required",
+  "roles": [
+   "admin"
+  ]
+ },
+ {
+  "method": "GET",
+  "path": "/api/plan/plans/{plan_id}/stages",
+  "auth": "required",
+  "roles": []
+ },
+ {
+  "method": "POST",
+  "path": "/api/plan/plans/{plan_id}/stages",
+  "auth": "required",
+  "roles": []
+ },
+ {
+  "method": "GET",
+  "path": "/api/teacher/announcements/reach",
+  "auth": "required",
+  "roles": []
+ },
+ {
+  "method": "POST",
+  "path": "/api/care-center/ai/care-events",
+  "auth": "required",
+  "roles": [
+   "admin"
+  ]
+ },
+ {
+  "method": "POST",
+  "path": "/api/settings/branding/generate",
+  "auth": "required",
+  "roles": [
+   "admin"
+  ]
+ },
+ {
+  "method": "PUT",
+  "path": "/api/social/forum-messages/read",
+  "auth": "required",
+  "roles": []
+ },
+ {
+  "method": "GET",
+  "path": "/api/teacher/announcements/page",
+  "auth": "required",
+  "roles": []
+ },
+ {
+  "method": "GET",
+  "path": "/api/admin/knowledge/documents",
+  "auth": "required",
+  "roles": [
+   "admin"
+  ]
+ },
+ {
+  "method": "POST",
+  "path": "/api/agent/conversations/batch",
+  "auth": "required",
+  "roles": []
+ },
+ {
+  "method": "GET",
+  "path": "/api/campus/articles/favorites",
+  "auth": "required",
+  "roles": []
+ },
+ {
+  "method": "POST",
+  "path": "/api/community/translate/batch",
+  "auth": "required",
+  "roles": []
+ },
+ {
+  "method": "POST",
+  "path": "/api/portfolio/resume/generate",
+  "auth": "required",
+  "roles": []
+ },
+ {
+  "method": "POST",
+  "path": "/api/settings/wechat-mp/deploy",
+  "auth": "required",
+  "roles": [
+   "admin"
+  ]
+ },
+ {
+  "method": "POST",
+  "path": "/api/settings/wechat-mp/verify",
+  "auth": "required",
+  "roles": [
+   "admin"
+  ]
+ },
+ {
+  "method": "GET",
+  "path": "/api/teacher/schedules/overdue",
+  "auth": "required",
+  "roles": []
+ },
+ {
+  "method": "POST",
+  "path": "/api/admin/system/maintenance",
+  "auth": "required",
+  "roles": [
+   "admin"
+  ]
+ },
+ {
+  "method": "GET",
+  "path": "/api/campus/articles/comments",
+  "auth": "required",
+  "roles": []
+ },
+ {
+  "method": "POST",
+  "path": "/api/campus/articles/comments",
+  "auth": "required",
+  "roles": []
+ },
+ {
+  "method": "POST",
+  "path": "/api/campus/articles/favorite",
+  "auth": "required",
+  "roles": []
+ },
+ {
+  "method": "GET",
+  "path": "/api/crisis/analytics/insight",
+  "auth": "required",
+  "roles": [
+   "admin"
+  ]
+ },
+ {
+  "method": "GET",
+  "path": "/api/portfolio/resume/options",
+  "auth": "none",
+  "roles": []
+ },
+ {
+  "method": "POST",
+  "path": "/api/settings/branding/upload",
+  "auth": "required",
+  "roles": [
+   "admin"
+  ]
+ },
+ {
+  "method": "POST",
+  "path": "/api/admin/knowledge/reindex",
+  "auth": "required",
+  "roles": [
+   "admin"
+  ]
+ },
+ {
+  "method": "GET",
+  "path": "/api/admin/semesters/managed",
+  "auth": "required",
+  "roles": [
+   "admin"
+  ]
+ },
+ {
+  "method": "GET",
+  "path": "/api/agent/proactive/insight",
+  "auth": "required",
+  "roles": []
+ },
+ {
+  "method": "GET",
+  "path": "/api/proactive/actions/count",
+  "auth": "required",
+  "roles": []
+ },
+ {
+  "method": "GET",
+  "path": "/api/settings/wechat-mp/info",
+  "auth": "required",
+  "roles": [
+   "admin"
+  ]
+ },
+ {
+  "method": "GET",
+  "path": "/api/admin/curriculum/audit",
+  "auth": "required",
+  "roles": [
+   "admin"
+  ]
+ },
+ {
+  "method": "GET",
+  "path": "/api/admin/curriculum/plans",
+  "auth": "required",
+  "roles": [
+   "admin"
+  ]
+ },
+ {
+  "method": "POST",
+  "path": "/api/admin/curriculum/plans",
+  "auth": "required",
+  "roles": [
+   "admin"
+  ]
+ },
+ {
+  "method": "GET",
+  "path": "/api/admin/dashboard/trends",
+  "auth": "required",
+  "roles": [
+   "admin"
+  ]
+ },
+ {
+  "method": "POST",
+  "path": "/api/admin/knowledge/upload",
+  "auth": "required",
+  "roles": [
+   "admin"
+  ]
+ },
+ {
+  "method": "GET",
+  "path": "/api/campus/articles/detail",
+  "auth": "required",
+  "roles": []
+ },
+ {
+  "method": "POST",
+  "path": "/api/campus/articles/repost",
+  "auth": "required",
+  "roles": []
+ },
+ {
+  "method": "POST",
+  "path": "/api/portfolio/resume/match",
+  "auth": "required",
+  "roles": []
+ },
+ {
+  "method": "GET",
+  "path": "/api/admin/agent-runs/page",
+  "auth": "required",
+  "roles": [
+   "admin"
+  ]
+ },
+ {
+  "method": "GET",
+  "path": "/api/admin/courses/summary",
+  "auth": "required",
+  "roles": [
+   "admin"
+  ]
+ },
+ {
+  "method": "GET",
+  "path": "/api/admin/system/overview",
+  "auth": "required",
+  "roles": [
+   "admin"
+  ]
+ },
+ {
+  "method": "GET",
+  "path": "/api/auth/register/options",
+  "auth": "none",
+  "roles": []
+ },
+ {
+  "method": "POST",
+  "path": "/api/emotions/record/batch",
+  "auth": "required",
+  "roles": []
+ },
+ {
+  "method": "GET",
+  "path": "/api/guardians/logs/export",
+  "auth": "required",
+  "roles": [
+   "admin"
+  ]
+ },
+ {
+  "method": "POST",
+  "path": "/api/guardians/logs/import",
+  "auth": "required",
+  "roles": [
+   "admin"
+  ]
+ },
+ {
+  "method": "GET",
+  "path": "/api/profile/me/trajectory",
+  "auth": "required",
+  "roles": []
+ },
+ {
+  "method": "POST",
+  "path": "/api/admin/courses/import",
+  "auth": "required",
+  "roles": [
+   "admin"
+  ]
+ },
+ {
+  "method": "GET",
+  "path": "/api/admin/media/accounts",
+  "auth": "required",
+  "roles": [
+   "admin"
+  ]
+ },
+ {
+  "method": "POST",
+  "path": "/api/admin/media/accounts",
+  "auth": "required",
+  "roles": [
+   "admin"
+  ]
+ },
+ {
+  "method": "GET",
+  "path": "/api/admin/students/stats",
+  "auth": "required",
+  "roles": [
+   "admin"
+  ]
+ },
+ {
+  "method": "GET",
+  "path": "/api/admin/system/backups",
+  "auth": "required",
+  "roles": [
+   "admin"
+  ]
+ },
+ {
+  "method": "POST",
+  "path": "/api/campus/articles/like",
+  "auth": "required",
+  "roles": []
+ },
+ {
+  "method": "GET",
+  "path": "/api/community/posts/mine",
+  "auth": "required",
+  "roles": []
+ },
+ {
+  "method": "GET",
+  "path": "/api/student/care/praises",
+  "auth": "required",
+  "roles": [
+   "student"
+  ]
+ },
+ {
+  "method": "GET",
+  "path": "/api/student/care/records",
+  "auth": "required",
+  "roles": [
+   "student"
+  ]
+ },
+ {
+  "method": "GET",
+  "path": "/api/student/care/summary",
+  "auth": "required",
+  "roles": [
+   "student"
+  ]
+ },
+ {
+  "method": "DELETE",
+  "path": "/api/admin/courses/batch",
+  "auth": "required",
+  "roles": [
+   "admin"
+  ]
+ },
+ {
+  "method": "POST",
+  "path": "/api/admin/feeds/refresh",
+  "auth": "required",
+  "roles": [
+   "admin"
+  ]
+ },
+ {
+  "method": "GET",
+  "path": "/api/admin/feeds/sources",
+  "auth": "required",
+  "roles": [
+   "admin"
+  ]
+ },
+ {
+  "method": "POST",
+  "path": "/api/admin/feeds/sources",
+  "auth": "required",
+  "roles": [
+   "admin"
+  ]
+ },
+ {
+  "method": "POST",
+  "path": "/api/admin/grades/import",
+  "auth": "required",
+  "roles": [
+   "admin"
+  ]
+ },
+ {
+  "method": "POST",
+  "path": "/api/admin/grades/notify",
+  "auth": "required",
+  "roles": [
+   "admin"
+  ]
+ },
+ {
+  "method": "GET",
+  "path": "/api/admin/media/station",
+  "auth": "required",
+  "roles": [
+   "admin"
+  ]
+ },
+ {
+  "method": "PATCH",
+  "path": "/api/admin/media/station",
+  "auth": "required",
+  "roles": [
+   "admin"
+  ]
+ },
+ {
+  "method": "GET",
+  "path": "/api/admin/mentor/scenes",
+  "auth": "required",
+  "roles": [
+   "admin"
+  ]
+ },
+ {
+  "method": "POST",
+  "path": "/api/admin/mentor/scenes",
+  "auth": "required",
+  "roles": [
+   "admin"
+  ]
+ },
+ {
+  "method": "POST",
+  "path": "/api/admin/system/backup",
+  "auth": "required",
+  "roles": [
+   "admin"
+  ]
+ },
+ {
+  "method": "GET",
+  "path": "/api/groups/search/users",
+  "auth": "required",
+  "roles": []
+ },
+ {
+  "method": "GET",
+  "path": "/api/guardians/logs/page",
+  "auth": "required",
+  "roles": [
+   "admin"
+  ]
+ },
+ {
+  "method": "GET",
+  "path": "/api/settings/voice/info",
+  "auth": "required",
+  "roles": [
+   "admin"
+  ]
+ },
+ {
+  "method": "GET",
+  "path": "/api/student/care/events",
+  "auth": "required",
+  "roles": [
+   "student"
+  ]
+ },
+ {
+  "method": "GET",
+  "path": "/api/student/care/visits",
+  "auth": "required",
+  "roles": [
+   "student"
+  ]
+ },
+ {
+  "method": "POST",
+  "path": "/api/admin/exams/import",
+  "auth": "required",
+  "roles": [
+   "admin"
+  ]
+ },
+ {
+  "method": "GET",
+  "path": "/api/admin/feeds/items",
+  "auth": "required",
+  "roles": [
+   "admin"
+  ]
+ },
+ {
+  "method": "GET",
+  "path": "/api/admin/media/graph",
+  "auth": "required",
+  "roles": [
+   "admin"
+  ]
+ },
+ {
+  "method": "GET",
+  "path": "/api/admin/system/logs",
+  "auth": "required",
+  "roles": [
+   "admin"
+  ]
+ },
+ {
+  "method": "GET",
+  "path": "/api/auth/qq/authorize",
+  "auth": "optional",
+  "roles": []
+ },
+ {
+  "method": "POST",
+  "path": "/api/settings/tts/test",
+  "auth": "required",
+  "roles": [
+   "admin"
+  ]
+ },
+ {
+  "method": "GET",
+  "path": "/api/auth/qq/callback",
+  "auth": "none",
+  "roles": []
+ },
+ {
+  "method": "POST",
+  "path": "/api/auth/qq/exchange",
+  "auth": "none",
+  "roles": []
+ },
+ {
+  "method": "POST",
+  "path": "/api/auth/phone/bind",
+  "auth": "required",
+  "roles": []
+ },
+ {
+  "method": "POST",
+  "path": "/api/auth/qq/unbind",
+  "auth": "required",
+  "roles": []
+ },
+ {
+  "method": "POST",
+  "path": "/api/auth/sms/send",
+  "auth": "optional",
+  "roles": []
+ },
+ {
+  "method": "DELETE",
+  "path": "/api/groups/{group_id}/members/{target_user_id}",
+  "auth": "required",
+  "roles": []
+ },
+ {
+  "method": "DELETE",
+  "path": "/api/teacher/announcements/{announcement_id}",
+  "auth": "required",
+  "roles": []
+ },
+ {
+  "method": "PUT",
+  "path": "/api/teacher/announcements/{announcement_id}",
+  "auth": "required",
+  "roles": []
+ },
+ {
+  "method": "PATCH",
+  "path": "/api/admin/academic-warnings/{warning_id}",
+  "auth": "required",
+  "roles": [
+   "admin"
+  ]
+ },
+ {
+  "method": "POST",
+  "path": "/api/help-requests/{request_id}/ai-handle",
+  "auth": "required",
+  "roles": [
+   "admin"
+  ]
+ },
+ {
+  "method": "DELETE",
+  "path": "/api/academic/retake-intents/{intent_id}",
+  "auth": "required",
+  "roles": []
+ },
+ {
+  "method": "DELETE",
+  "path": "/api/admin/study-resources/{resource_id}",
+  "auth": "required",
+  "roles": [
+   "admin"
+  ]
+ },
+ {
+  "method": "PUT",
+  "path": "/api/admin/study-resources/{resource_id}",
+  "auth": "required",
+  "roles": [
+   "admin"
+  ]
+ },
+ {
+  "method": "PUT",
+  "path": "/api/academic/semester-goals/{semester}",
+  "auth": "required",
+  "roles": []
+ },
+ {
+  "method": "PUT",
+  "path": "/api/feedbacks/{feedback_id}/processing",
+  "auth": "required",
+  "roles": []
+ },
+ {
+  "method": "POST",
+  "path": "/api/peer-surveys/{survey_id}/duplicate",
+  "auth": "required",
+  "roles": [
+   "admin"
+  ]
+ },
+ {
+  "method": "POST",
+  "path": "/api/peer-surveys/{survey_id}/responses",
+  "auth": "required",
+  "roles": []
+ },
+ {
+  "method": "GET",
+  "path": "/api/auth/forgot-password/{request_id}",
+  "auth": "none",
+  "roles": []
+ },
+ {
+  "method": "GET",
+  "path": "/api/peer-surveys/{survey_id}/analysis",
+  "auth": "required",
+  "roles": [
+   "admin"
+  ]
+ },
+ {
+  "method": "PUT",
+  "path": "/api/admin/retake-intents/{intent_id}",
+  "auth": "required",
+  "roles": [
+   "admin"
+  ]
+ },
+ {
+  "method": "POST",
+  "path": "/api/approval/{kind}/{item_id}/review",
+  "auth": "required",
+  "roles": [
+   "admin"
+  ]
+ },
+ {
+  "method": "PUT",
+  "path": "/api/help-requests/{request_id}/reply",
+  "auth": "required",
+  "roles": [
+   "admin"
+  ]
+ },
+ {
+  "method": "DELETE",
+  "path": "/api/portfolio/certificates/{cert_id}",
+  "auth": "required",
+  "roles": []
+ },
+ {
+  "method": "PUT",
+  "path": "/api/portfolio/certificates/{cert_id}",
+  "auth": "required",
+  "roles": []
+ },
+ {
+  "method": "GET",
+  "path": "/api/social/friend-settings/{peer_id}",
+  "auth": "required",
+  "roles": []
+ },
+ {
+  "method": "PUT",
+  "path": "/api/social/friend-settings/{peer_id}",
+  "auth": "required",
+  "roles": []
+ },
+ {
+  "method": "DELETE",
+  "path": "/api/care-center/praises/{praise_id}",
+  "auth": "required",
+  "roles": [
+   "admin"
+  ]
+ },
+ {
+  "method": "DELETE",
+  "path": "/api/community/comments/{comment_id}",
+  "auth": "required",
+  "roles": []
+ },
+ {
+  "method": "GET",
+  "path": "/api/crisis/{alert_id}/interventions",
+  "auth": "required",
+  "roles": []
+ },
+ {
+  "method": "DELETE",
+  "path": "/api/messages/sessions/{session_key}",
+  "auth": "required",
+  "roles": []
+ },
+ {
+  "method": "GET",
+  "path": "/api/peer-surveys/{survey_id}/result",
+  "auth": "required",
+  "roles": [
+   "admin"
+  ]
+ },
+ {
+  "method": "PATCH",
+  "path": "/api/peer-surveys/{survey_id}/status",
+  "auth": "required",
+  "roles": [
+   "admin"
+  ]
+ },
+ {
+  "method": "DELETE",
+  "path": "/api/teacher/schedules/{schedule_id}",
+  "auth": "required",
+  "roles": []
+ },
+ {
+  "method": "PATCH",
+  "path": "/api/teacher/schedules/{schedule_id}",
+  "auth": "required",
+  "roles": []
+ },
+ {
+  "method": "GET",
+  "path": "/api/academic/analysis/{student_id}",
+  "auth": "required",
+  "roles": []
+ },
+ {
+  "method": "POST",
+  "path": "/api/admin/reset-password/{user_id}",
+  "auth": "required",
+  "roles": [
+   "admin"
+  ]
+ },
+ {
+  "method": "PUT",
+  "path": "/api/approval/flows/{business_type}",
+  "auth": "required",
+  "roles": [
+   "admin"
+  ]
+ },
+ {
+  "method": "PUT",
+  "path": "/api/groups/{group_id}/announcement",
+  "auth": "required",
+  "roles": []
+ },
+ {
+  "method": "GET",
+  "path": "/api/admin/password-reset-requests",
+  "auth": "required",
+  "roles": [
+   "admin"
+  ]
+ },
+ {
+  "method": "DELETE",
+  "path": "/api/admin/platforms/{platform_id}",
+  "auth": "required",
+  "roles": [
+   "admin"
+  ]
+ },
+ {
+  "method": "PUT",
+  "path": "/api/admin/platforms/{platform_id}",
+  "auth": "required",
+  "roles": [
+   "admin"
+  ]
+ },
+ {
+  "method": "DELETE",
+  "path": "/api/admin/semesters/{semester_id}",
+  "auth": "required",
+  "roles": [
+   "admin"
+  ]
+ },
+ {
+  "method": "PUT",
+  "path": "/api/admin/semesters/{semester_id}",
+  "auth": "required",
+  "roles": [
+   "admin"
+  ]
+ },
+ {
+  "method": "DELETE",
+  "path": "/api/agent/conversations/{conv_id}",
+  "auth": "required",
+  "roles": []
+ },
+ {
+  "method": "PUT",
+  "path": "/api/agent/conversations/{conv_id}",
+  "auth": "required",
+  "roles": []
+ },
+ {
+  "method": "DELETE",
+  "path": "/api/care-center/events/{event_id}",
+  "auth": "required",
+  "roles": [
+   "admin"
+  ]
+ },
+ {
+  "method": "PATCH",
+  "path": "/api/care-center/events/{event_id}",
+  "auth": "required",
+  "roles": [
+   "admin"
+  ]
+ },
+ {
+  "method": "DELETE",
+  "path": "/api/care-center/visits/{visit_id}",
+  "auth": "required",
+  "roles": [
+   "admin"
+  ]
+ },
+ {
+  "method": "PATCH",
+  "path": "/api/care-center/visits/{visit_id}",
+  "auth": "required",
+  "roles": [
+   "admin"
+  ]
+ },
+ {
+  "method": "PUT",
+  "path": "/api/feedbacks/{feedback_id}/reply",
+  "auth": "required",
+  "roles": []
+ },
+ {
+  "method": "DELETE",
+  "path": "/api/portfolio/resumes/{resume_id}",
+  "auth": "required",
+  "roles": []
+ },
+ {
+  "method": "PUT",
+  "path": "/api/emotions/{record_id}/resolve",
+  "auth": "required",
+  "roles": []
+ },
+ {
+  "method": "DELETE",
+  "path": "/api/growth/projects/{project_id}",
+  "auth": "required",
+  "roles": []
+ },
+ {
+  "method": "PUT",
+  "path": "/api/growth/projects/{project_id}",
+  "auth": "required",
+  "roles": []
+ },
+ {
+  "method": "GET",
+  "path": "/api/profile/student/{student_id}",
+  "auth": "required",
+  "roles": [
+   "admin"
+  ]
+ },
+ {
+  "method": "DELETE",
+  "path": "/api/resources/favorites/{fav_id}",
+  "auth": "required",
+  "roles": []
+ },
+ {
+  "method": "GET",
+  "path": "/api/teacher/announcement-classes",
+  "auth": "required",
+  "roles": []
+ },
+ {
+  "method": "DELETE",
+  "path": "/api/admin/colleges/{college_id}",
+  "auth": "required",
+  "roles": [
+   "admin"
+  ]
+ },
+ {
+  "method": "PUT",
+  "path": "/api/admin/colleges/{college_id}",
+  "auth": "required",
+  "roles": [
+   "admin"
+  ]
+ },
+ {
+  "method": "GET",
+  "path": "/api/admin/students/{student_id}",
+  "auth": "required",
+  "roles": [
+   "admin"
+  ]
+ },
+ {
+  "method": "PUT",
+  "path": "/api/admin/students/{student_id}",
+  "auth": "required",
+  "roles": [
+   "admin"
+  ]
+ },
+ {
+  "method": "POST",
+  "path": "/api/crisis/{alert_id}/intervene",
+  "auth": "required",
+  "roles": []
+ },
+ {
+  "method": "GET",
+  "path": "/api/profile/cohort/{student_id}",
+  "auth": "required",
+  "roles": [
+   "admin"
+  ]
+ },
+ {
+  "method": "POST",
+  "path": "/api/teacher-tasks/auto-generate",
+  "auth": "required",
+  "roles": [
+   "admin"
+  ]
+ },
+ {
+  "method": "DELETE",
+  "path": "/api/admin/class-groups/{cg_id}",
+  "auth": "required",
+  "roles": [
+   "admin"
+  ]
+ },
+ {
+  "method": "PUT",
+  "path": "/api/admin/class-groups/{cg_id}",
+  "auth": "required",
+  "roles": [
+   "admin"
+  ]
+ },
+ {
+  "method": "GET",
+  "path": "/api/agent/teacher-daily-report",
+  "auth": "required",
+  "roles": []
+ },
+ {
+  "method": "GET",
+  "path": "/api/groups/{group_id}/messages",
+  "auth": "required",
+  "roles": []
+ },
+ {
+  "method": "DELETE",
+  "path": "/api/growth/records/{record_id}",
+  "auth": "required",
+  "roles": []
+ },
+ {
+  "method": "PUT",
+  "path": "/api/growth/records/{record_id}",
+  "auth": "required",
+  "roles": []
+ },
+ {
+  "method": "DELETE",
+  "path": "/api/lost-found/items/{item_id}",
+  "auth": "required",
+  "roles": []
+ },
+ {
+  "method": "GET",
+  "path": "/api/lost-found/items/{item_id}",
+  "auth": "required",
+  "roles": []
+ },
+ {
+  "method": "POST",
+  "path": "/api/peer-surveys/ai-suggestion",
+  "auth": "required",
+  "roles": []
+ },
+ {
+  "method": "DELETE",
+  "path": "/api/plan/checkins/{checkin_id}",
+  "auth": "required",
+  "roles": []
+ },
+ {
+  "method": "DELETE",
+  "path": "/api/admin/courses/{course_id}",
+  "auth": "required",
+  "roles": [
+   "admin"
+  ]
+ },
+ {
+  "method": "PUT",
+  "path": "/api/admin/courses/{course_id}",
+  "auth": "required",
+  "roles": [
+   "admin"
+  ]
+ },
+ {
+  "method": "DELETE",
+  "path": "/api/admin/knowledge/{item_id}",
+  "auth": "required",
+  "roles": [
+   "admin"
+  ]
+ },
+ {
+  "method": "PUT",
+  "path": "/api/admin/knowledge/{item_id}",
+  "auth": "required",
+  "roles": [
+   "admin"
+  ]
+ },
+ {
+  "method": "DELETE",
+  "path": "/api/community/posts/{post_id}",
+  "auth": "required",
+  "roles": []
+ },
+ {
+  "method": "GET",
+  "path": "/api/community/posts/{post_id}",
+  "auth": "required",
+  "roles": []
+ },
+ {
+  "method": "PUT",
+  "path": "/api/community/posts/{post_id}",
+  "auth": "required",
+  "roles": []
+ },
+ {
+  "method": "POST",
+  "path": "/api/crisis/{alert_id}/resolve",
+  "auth": "required",
+  "roles": []
+ },
+ {
+  "method": "DELETE",
+  "path": "/api/feeds/sources/{source_id}",
+  "auth": "required",
+  "roles": [
+   "admin"
+  ]
+ },
+ {
+  "method": "PATCH",
+  "path": "/api/feeds/sources/{source_id}",
+  "auth": "required",
+  "roles": [
+   "admin"
+  ]
+ },
+ {
+  "method": "GET",
+  "path": "/api/groups/{group_id}/members",
+  "auth": "required",
+  "roles": []
+ },
+ {
+  "method": "POST",
+  "path": "/api/groups/{group_id}/members",
+  "auth": "required",
+  "roles": []
+ },
+ {
+  "method": "GET",
+  "path": "/api/social/relation/{user_id}",
+  "auth": "required",
+  "roles": []
+ },
+ {
+  "method": "GET",
+  "path": "/api/student/academic-warnings",
+  "auth": "required",
+  "roles": []
+ },
+ {
+  "method": "GET",
+  "path": "/api/academic/course-progress",
+  "auth": "required",
+  "roles": []
+ },
+ {
+  "method": "GET",
+  "path": "/api/crisis/{alert_id}/advice",
+  "auth": "required",
+  "roles": []
+ },
+ {
+  "method": "PATCH",
+  "path": "/api/groups/{group_id}/avatar",
+  "auth": "required",
+  "roles": []
+ },
+ {
+  "method": "GET",
+  "path": "/api/groups/{group_id}/invite",
+  "auth": "required",
+  "roles": []
+ },
+ {
+  "method": "GET",
+  "path": "/api/leave/{leave_id}/suggest",
+  "auth": "required",
+  "roles": [
+   "admin"
+  ]
+ },
+ {
+  "method": "GET",
+  "path": "/api/academic/retake-intents",
+  "auth": "required",
+  "roles": []
+ },
+ {
+  "method": "POST",
+  "path": "/api/academic/retake-intents",
+  "auth": "required",
+  "roles": []
+ },
+ {
+  "method": "GET",
+  "path": "/api/academic/semester-goals",
+  "auth": "required",
+  "roles": []
+ },
+ {
+  "method": "GET",
+  "path": "/api/admin/academic-warnings",
+  "auth": "required",
+  "roles": [
+   "admin"
+  ]
+ },
+ {
+  "method": "DELETE",
+  "path": "/api/admin/grades/{grade_id}",
+  "auth": "required",
+  "roles": [
+   "admin"
+  ]
+ },
+ {
+  "method": "PUT",
+  "path": "/api/admin/grades/{grade_id}",
+  "auth": "required",
+  "roles": [
+   "admin"
+  ]
+ },
+ {
+  "method": "DELETE",
+  "path": "/api/admin/majors/{major_id}",
+  "auth": "required",
+  "roles": [
+   "admin"
+  ]
+ },
+ {
+  "method": "PUT",
+  "path": "/api/admin/majors/{major_id}",
+  "auth": "required",
+  "roles": [
+   "admin"
+  ]
+ },
+ {
+  "method": "POST",
+  "path": "/api/groups/{group_id}/leave",
+  "auth": "required",
+  "roles": []
+ },
+ {
+  "method": "DELETE",
+  "path": "/api/guardians/logs/{log_id}",
+  "auth": "required",
+  "roles": [
+   "admin"
+  ]
+ },
+ {
+  "method": "GET",
+  "path": "/api/guardians/share/{token}",
+  "auth": "none",
+  "roles": []
+ },
+ {
+  "method": "POST",
+  "path": "/api/leave/{leave_id}/return",
+  "auth": "required",
+  "roles": []
+ },
+ {
+  "method": "POST",
+  "path": "/api/leave/{leave_id}/review",
+  "auth": "required",
+  "roles": [
+   "admin"
+  ]
+ },
+ {
+  "method": "PUT",
+  "path": "/api/messages/read/{user_id}",
+  "auth": "required",
+  "roles": []
+ },
+ {
+  "method": "GET",
+  "path": "/api/messages/unread-summary",
+  "auth": "required",
+  "roles": []
+ },
+ {
+  "method": "DELETE",
+  "path": "/api/social/follow/{user_id}",
+  "auth": "required",
+  "roles": []
+ },
+ {
+  "method": "POST",
+  "path": "/api/social/follow/{user_id}",
+  "auth": "required",
+  "roles": []
+ },
+ {
+  "method": "PATCH",
+  "path": "/api/groups/{group_id}/mute",
+  "auth": "required",
+  "roles": []
+ },
+ {
+  "method": "PATCH",
+  "path": "/api/groups/{group_id}/name",
+  "auth": "required",
+  "roles": []
+ },
+ {
+  "method": "POST",
+  "path": "/api/groups/{group_id}/read",
+  "auth": "required",
+  "roles": []
+ },
+ {
+  "method": "POST",
+  "path": "/api/groups/{group_id}/send",
+  "auth": "required",
+  "roles": []
+ },
+ {
+  "method": "GET",
+  "path": "/api/help-requests/overview",
+  "auth": "required",
+  "roles": [
+   "admin"
+  ]
+ },
+ {
+  "method": "GET",
+  "path": "/api/messages/conversations",
+  "auth": "required",
+  "roles": []
+ },
+ {
+  "method": "PUT",
+  "path": "/api/notifications/read-all",
+  "auth": "required",
+  "roles": []
+ },
+ {
+  "method": "DELETE",
+  "path": "/api/plan/stages/{stage_id}",
+  "auth": "required",
+  "roles": []
+ },
+ {
+  "method": "PUT",
+  "path": "/api/plan/stages/{stage_id}",
+  "auth": "required",
+  "roles": []
+ },
+ {
+  "method": "GET",
+  "path": "/api/portfolio/certificates",
+  "auth": "required",
+  "roles": []
+ },
+ {
+  "method": "POST",
+  "path": "/api/portfolio/certificates",
+  "auth": "required",
+  "roles": []
+ },
+ {
+  "method": "GET",
+  "path": "/api/social/friend-settings",
+  "auth": "required",
+  "roles": []
+ },
+ {
+  "method": "GET",
+  "path": "/api/academic/credit-audit",
+  "auth": "required",
+  "roles": []
+ },
+ {
+  "method": "DELETE",
+  "path": "/api/admin/exams/{exam_id}",
+  "auth": "required",
+  "roles": [
+   "admin"
+  ]
+ },
+ {
+  "method": "PUT",
+  "path": "/api/admin/exams/{exam_id}",
+  "auth": "required",
+  "roles": [
+   "admin"
+  ]
+ },
+ {
+  "method": "GET",
+  "path": "/api/admin/study-resources",
+  "auth": "required",
+  "roles": [
+   "admin"
+  ]
+ },
+ {
+  "method": "POST",
+  "path": "/api/admin/study-resources",
+  "auth": "required",
+  "roles": [
+   "admin"
+  ]
+ },
+ {
+  "method": "GET",
+  "path": "/api/agent/recommendations",
+  "auth": "required",
+  "roles": []
+ },
+ {
+  "method": "POST",
+  "path": "/api/auth/quick-credential",
+  "auth": "required",
+  "roles": []
+ },
+ {
+  "method": "GET",
+  "path": "/api/badges/user/{user_id}",
+  "auth": "required",
+  "roles": []
+ },
+ {
+  "method": "GET",
+  "path": "/api/care-records/workload",
+  "auth": "required",
+  "roles": [
+   "admin"
+  ]
+ },
+ {
+  "method": "GET",
+  "path": "/api/crisis/monthly-report",
+  "auth": "required",
+  "roles": [
+   "admin"
+  ]
+ },
+ {
+  "method": "POST",
+  "path": "/api/peer-surveys/ai-draft",
+  "auth": "required",
+  "roles": [
+   "admin"
+  ]
+ },
+ {
+  "method": "GET",
+  "path": "/api/peer-surveys/overview",
+  "auth": "required",
+  "roles": [
+   "admin"
+  ]
+ },
+ {
+  "method": "GET",
+  "path": "/api/social/forum-messages",
+  "auth": "required",
+  "roles": []
+ },
+ {
+  "method": "GET",
+  "path": "/api/student/announcements",
+  "auth": "required",
+  "roles": []
+ },
+ {
+  "method": "GET",
+  "path": "/api/teacher-tasks/summary",
+  "auth": "required",
+  "roles": [
+   "admin"
+  ]
+ },
+ {
+  "method": "GET",
+  "path": "/api/teacher/announcements",
+  "auth": "required",
+  "roles": []
+ },
+ {
+  "method": "POST",
+  "path": "/api/teacher/announcements",
+  "auth": "required",
+  "roles": []
+ },
+ {
+  "method": "GET",
+  "path": "/api/admin/retake-intents",
+  "auth": "required",
+  "roles": [
+   "admin"
+  ]
+ },
+ {
+  "method": "POST",
+  "path": "/api/agent/speech-to-text",
+  "auth": "required",
+  "roles": []
+ },
+ {
+  "method": "PUT",
+  "path": "/api/auth/change-password",
+  "auth": "required",
+  "roles": []
+ },
+ {
+  "method": "POST",
+  "path": "/api/auth/forgot-password",
+  "auth": "none",
+  "roles": []
+ },
+ {
+  "method": "GET",
+  "path": "/api/campus/announcements",
+  "auth": "none",
+  "roles": []
+ },
+ {
+  "method": "GET",
+  "path": "/api/care-center/overview",
+  "auth": "required",
+  "roles": [
+   "admin"
+  ]
+ },
+ {
+  "method": "GET",
+  "path": "/api/crisis/follow-up-due",
+  "auth": "required",
+  "roles": []
+ },
+ {
+  "method": "GET",
+  "path": "/api/feedbacks/word-cloud",
+  "auth": "required",
+  "roles": []
+ },
+ {
+  "method": "GET",
+  "path": "/api/growth/plan-overview",
+  "auth": "required",
+  "roles": []
+ },
+ {
+  "method": "DELETE",
+  "path": "/api/plan/goals/{goal_id}",
+  "auth": "required",
+  "roles": []
+ },
+ {
+  "method": "PUT",
+  "path": "/api/plan/goals/{goal_id}",
+  "auth": "required",
+  "roles": []
+ },
+ {
+  "method": "DELETE",
+  "path": "/api/plan/plans/{plan_id}",
+  "auth": "required",
+  "roles": []
+ },
+ {
+  "method": "PUT",
+  "path": "/api/plan/plans/{plan_id}",
+  "auth": "required",
+  "roles": []
+ },
+ {
+  "method": "DELETE",
+  "path": "/api/plan/tasks/{task_id}",
+  "auth": "required",
+  "roles": []
+ },
+ {
+  "method": "PUT",
+  "path": "/api/plan/tasks/{task_id}",
+  "auth": "required",
+  "roles": []
+ },
+ {
+  "method": "GET",
+  "path": "/api/academic/curriculum",
+  "auth": "required",
+  "roles": []
+ },
+ {
+  "method": "DELETE",
+  "path": "/api/admin/agents/{code}",
+  "auth": "required",
+  "roles": [
+   "admin"
+  ]
+ },
+ {
+  "method": "PUT",
+  "path": "/api/admin/agents/{code}",
+  "auth": "required",
+  "roles": [
+   "admin"
+  ]
+ },
+ {
+  "method": "GET",
+  "path": "/api/agent/conversations",
+  "auth": "required",
+  "roles": []
+ },
+ {
+  "method": "POST",
+  "path": "/api/agent/conversations",
+  "auth": "required",
+  "roles": []
+ },
+ {
+  "method": "GET",
+  "path": "/api/campus/interactions",
+  "auth": "required",
+  "roles": []
+ },
+ {
+  "method": "GET",
+  "path": "/api/care-center/praises",
+  "auth": "required",
+  "roles": [
+   "admin"
+  ]
+ },
+ {
+  "method": "POST",
+  "path": "/api/care-center/praises",
+  "auth": "required",
+  "roles": [
+   "admin"
+  ]
+ },
+ {
+  "method": "GET",
+  "path": "/api/community/following",
+  "auth": "required",
+  "roles": []
+ },
+ {
+  "method": "GET",
+  "path": "/api/community/recommend",
+  "auth": "required",
+  "roles": []
+ },
+ {
+  "method": "POST",
+  "path": "/api/community/translate",
+  "auth": "required",
+  "roles": []
+ },
+ {
+  "method": "GET",
+  "path": "/api/notifications/count",
+  "auth": "required",
+  "roles": []
+ },
+ {
+  "method": "GET",
+  "path": "/api/resources/favorites",
+  "auth": "required",
+  "roles": []
+ },
+ {
+  "method": "POST",
+  "path": "/api/resources/favorites",
+  "auth": "required",
+  "roles": []
+ },
+ {
+  "method": "GET",
+  "path": "/api/resources/recommend",
+  "auth": "required",
+  "roles": []
+ },
+ {
+  "method": "GET",
+  "path": "/api/study-room/overview",
+  "auth": "required",
+  "roles": []
+ },
+ {
+  "method": "POST",
+  "path": "/api/study-room/sessions",
+  "auth": "required",
+  "roles": []
+ },
+ {
+  "method": "GET",
+  "path": "/api/academic/semesters",
+  "auth": "required",
+  "roles": []
+ },
+ {
+  "method": "GET",
+  "path": "/api/admin/class-groups",
+  "auth": "required",
+  "roles": [
+   "admin"
+  ]
+ },
+ {
+  "method": "POST",
+  "path": "/api/admin/class-groups",
+  "auth": "required",
+  "roles": [
+   "admin"
+  ]
+ },
+ {
+  "method": "GET",
+  "path": "/api/agent/daily-report",
+  "auth": "required",
+  "roles": []
+ },
+ {
+  "method": "GET",
+  "path": "/api/care-center/events",
+  "auth": "required",
+  "roles": [
+   "admin"
+  ]
+ },
+ {
+  "method": "POST",
+  "path": "/api/care-center/events",
+  "auth": "required",
+  "roles": [
+   "admin"
+  ]
+ },
+ {
+  "method": "GET",
+  "path": "/api/care-center/visits",
+  "auth": "required",
+  "roles": [
+   "admin"
+  ]
+ },
+ {
+  "method": "POST",
+  "path": "/api/care-center/visits",
+  "auth": "required",
+  "roles": [
+   "admin"
+  ]
+ },
+ {
+  "method": "GET",
+  "path": "/api/guardians/overview",
+  "auth": "required",
+  "roles": [
+   "admin"
+  ]
+ },
+ {
+  "method": "GET",
+  "path": "/api/help-requests/mine",
+  "auth": "required",
+  "roles": [
+   "student"
+  ]
+ },
+ {
+  "method": "GET",
+  "path": "/api/leave/{id}/analyze",
+  "auth": "required",
+  "roles": [
+   "admin"
+  ]
+ },
+ {
+  "method": "PUT",
+  "path": "/api/notifications/read",
+  "auth": "required",
+  "roles": []
+ },
+ {
+  "method": "GET",
+  "path": "/api/plan/weekly-report",
+  "auth": "required",
+  "roles": []
+ },
+ {
+  "method": "POST",
+  "path": "/api/platforms/validate",
+  "auth": "required",
+  "roles": []
+ },
+ {
+  "method": "GET",
+  "path": "/api/social/suggestions",
+  "auth": "required",
+  "roles": []
+ },
+ {
+  "method": "GET",
+  "path": "/api/campus/impression",
+  "auth": "none",
+  "roles": []
+ },
+ {
+  "method": "GET",
+  "path": "/api/community/circles",
+  "auth": "required",
+  "roles": []
+ },
+ {
+  "method": "POST",
+  "path": "/api/community/circles",
+  "auth": "required",
+  "roles": []
+ },
+ {
+  "method": "GET",
+  "path": "/api/lost-found/search",
+  "auth": "required",
+  "roles": []
+ },
+ {
+  "method": "PUT",
+  "path": "/api/messages/read-all",
+  "auth": "required",
+  "roles": []
+ },
+ {
+  "method": "GET",
+  "path": "/api/peer-surveys/mine",
+  "auth": "required",
+  "roles": [
+   "admin"
+  ]
+ },
+ {
+  "method": "GET",
+  "path": "/api/platforms/catalog",
+  "auth": "required",
+  "roles": []
+ },
+ {
+  "method": "GET",
+  "path": "/api/portfolio/resumes",
+  "auth": "required",
+  "roles": []
+ },
+ {
+  "method": "POST",
+  "path": "/api/portfolio/resumes",
+  "auth": "required",
+  "roles": []
+ },
+ {
+  "method": "GET",
+  "path": "/api/proactive/actions",
+  "auth": "required",
+  "roles": []
+ },
+ {
+  "method": "GET",
+  "path": "/api/resources/history",
+  "auth": "required",
+  "roles": []
+ },
+ {
+  "method": "GET",
+  "path": "/api/teacher/schedules",
+  "auth": "required",
+  "roles": []
+ },
+ {
+  "method": "POST",
+  "path": "/api/teacher/schedules",
+  "auth": "required",
+  "roles": []
+ },
+ {
+  "method": "GET",
+  "path": "/api/academic/courses",
+  "auth": "required",
+  "roles": []
+ },
+ {
+  "method": "GET",
+  "path": "/api/admin/agent-runs",
+  "auth": "required",
+  "roles": [
+   "admin"
+  ]
+ },
+ {
+  "method": "GET",
+  "path": "/api/approval/pending",
+  "auth": "required",
+  "roles": [
+   "admin"
+  ]
+ },
+ {
+  "method": "POST",
+  "path": "/api/auth/phone-login",
+  "auth": "none",
+  "roles": []
+ },
+ {
+  "method": "POST",
+  "path": "/api/auth/quick-login",
+  "auth": "none",
+  "roles": []
+ },
+ {
+  "method": "PUT",
+  "path": "/api/badges/signature",
+  "auth": "required",
+  "roles": []
+ },
+ {
+  "method": "POST",
+  "path": "/api/butler/summarize",
+  "auth": "required",
+  "roles": []
+ },
+ {
+  "method": "GET",
+  "path": "/api/campus/sceneries",
+  "auth": "none",
+  "roles": []
+ },
+ {
+  "method": "GET",
+  "path": "/api/crisis/analytics",
+  "auth": "required",
+  "roles": [
+   "admin"
+  ]
+ },
+ {
+  "method": "GET",
+  "path": "/api/emotions/history",
+  "auth": "required",
+  "roles": []
+ },
+ {
+  "method": "GET",
+  "path": "/api/knowledge/search",
+  "auth": "required",
+  "roles": []
+ },
+ {
+  "method": "GET",
+  "path": "/api/lost-found/items",
+  "auth": "required",
+  "roles": []
+ },
+ {
+  "method": "POST",
+  "path": "/api/lost-found/items",
+  "auth": "required",
+  "roles": []
+ },
+ {
+  "method": "POST",
+  "path": "/api/upload/chat-file",
+  "auth": "required",
+  "roles": []
+ },
+ {
+  "method": "GET",
+  "path": "/api/academic/grades",
+  "auth": "required",
+  "roles": []
+ },
+ {
+  "method": "GET",
+  "path": "/api/admin/dashboard",
+  "auth": "required",
+  "roles": [
+   "admin"
+  ]
+ },
+ {
+  "method": "GET",
+  "path": "/api/admin/knowledge",
+  "auth": "required",
+  "roles": [
+   "admin"
+  ]
+ },
+ {
+  "method": "POST",
+  "path": "/api/admin/knowledge",
+  "auth": "required",
+  "roles": [
+   "admin"
+  ]
+ },
+ {
+  "method": "GET",
+  "path": "/api/admin/org-scope",
+  "auth": "required",
+  "roles": [
+   "admin"
+  ]
+ },
+ {
+  "method": "GET",
+  "path": "/api/admin/platforms",
+  "auth": "required",
+  "roles": [
+   "admin"
+  ]
+ },
+ {
+  "method": "POST",
+  "path": "/api/admin/platforms",
+  "auth": "required",
+  "roles": [
+   "admin"
+  ]
+ },
+ {
+  "method": "GET",
+  "path": "/api/admin/semesters",
+  "auth": "required",
+  "roles": [
+   "admin"
+  ]
+ },
+ {
+  "method": "POST",
+  "path": "/api/admin/semesters",
+  "auth": "required",
+  "roles": [
+   "admin"
+  ]
+ },
+ {
+  "method": "GET",
+  "path": "/api/agent/proactive",
+  "auth": "required",
+  "roles": []
+ },
+ {
+  "method": "GET",
+  "path": "/api/butler/briefing",
+  "auth": "required",
+  "roles": []
+ },
+ {
+  "method": "GET",
+  "path": "/api/community/posts",
+  "auth": "required",
+  "roles": []
+ },
+ {
+  "method": "POST",
+  "path": "/api/community/posts",
+  "auth": "required",
+  "roles": []
+ },
+ {
+  "method": "POST",
+  "path": "/api/emotions/record",
+  "auth": "required",
+  "roles": []
+ },
+ {
+  "method": "GET",
+  "path": "/api/feedbacks/stats",
+  "auth": "required",
+  "roles": []
+ },
+ {
+  "method": "GET",
+  "path": "/api/growth/projects",
+  "auth": "required",
+  "roles": []
+ },
+ {
+  "method": "POST",
+  "path": "/api/growth/projects",
+  "auth": "required",
+  "roles": []
+ },
+ {
+  "method": "POST",
+  "path": "/api/plan/ai-suggest",
+  "auth": "required",
+  "roles": []
+ },
+ {
+  "method": "POST",
+  "path": "/api/plan/quick-task",
+  "auth": "required",
+  "roles": []
+ },
+ {
+  "method": "POST",
+  "path": "/api/profile/refresh",
+  "auth": "required",
+  "roles": [
+   "admin"
+  ]
+ },
+ {
+  "method": "GET",
+  "path": "/api/realtime/stream",
+  "auth": "none",
+  "roles": []
+ },
+ {
+  "method": "GET",
+  "path": "/api/resources/items",
+  "auth": "required",
+  "roles": []
+ },
+ {
+  "method": "GET",
+  "path": "/api/resources/study",
+  "auth": "required",
+  "roles": []
+ },
+ {
+  "method": "POST",
+  "path": "/api/resources/track",
+  "auth": "required",
+  "roles": []
+ },
+ {
+  "method": "GET",
+  "path": "/api/service/tickets",
+  "auth": "required",
+  "roles": []
+ },
+ {
+  "method": "POST",
+  "path": "/api/service/tickets",
+  "auth": "required",
+  "roles": []
+ },
+ {
+  "method": "GET",
+  "path": "/api/settings/public",
+  "auth": "none",
+  "roles": []
+ },
+ {
+  "method": "GET",
+  "path": "/api/social/contacts",
+  "auth": "required",
+  "roles": []
+ },
+ {
+  "method": "GET",
+  "path": "/api/academic/exams",
+  "auth": "required",
+  "roles": []
+ },
+ {
+  "method": "GET",
+  "path": "/api/admin/colleges",
+  "auth": "required",
+  "roles": [
+   "admin"
+  ]
+ },
+ {
+  "method": "POST",
+  "path": "/api/admin/colleges",
+  "auth": "required",
+  "roles": [
+   "admin"
+  ]
+ },
+ {
+  "method": "GET",
+  "path": "/api/admin/contents",
+  "auth": "required",
+  "roles": [
+   "admin"
+  ]
+ },
+ {
+  "method": "GET",
+  "path": "/api/admin/messages",
+  "auth": "required",
+  "roles": [
+   "admin"
+  ]
+ },
+ {
+  "method": "GET",
+  "path": "/api/admin/students",
+  "auth": "required",
+  "roles": [
+   "admin"
+  ]
+ },
+ {
+  "method": "GET",
+  "path": "/api/approval/flows",
+  "auth": "required",
+  "roles": [
+   "admin"
+  ]
+ },
+ {
+  "method": "GET",
+  "path": "/api/approval/stats",
+  "auth": "required",
+  "roles": [
+   "admin"
+  ]
+ },
+ {
+  "method": "GET",
+  "path": "/api/campus/gallery",
+  "auth": "none",
+  "roles": []
+ },
+ {
+  "method": "DELETE",
+  "path": "/api/emotions/clear",
+  "auth": "required",
+  "roles": []
+ },
+ {
+  "method": "GET",
+  "path": "/api/emotions/stats",
+  "auth": "required",
+  "roles": []
+ },
+ {
+  "method": "GET",
+  "path": "/api/feedbacks/page",
+  "auth": "required",
+  "roles": []
+ },
+ {
+  "method": "GET",
+  "path": "/api/feeds/accounts",
+  "auth": "required",
+  "roles": []
+ },
+ {
+  "method": "GET",
+  "path": "/api/growth/profile",
+  "auth": "required",
+  "roles": []
+ },
+ {
+  "method": "GET",
+  "path": "/api/growth/records",
+  "auth": "required",
+  "roles": []
+ },
+ {
+  "method": "POST",
+  "path": "/api/growth/records",
+  "auth": "required",
+  "roles": []
+ },
+ {
+  "method": "GET",
+  "path": "/api/guardians/logs",
+  "auth": "required",
+  "roles": [
+   "admin"
+  ]
+ },
+ {
+  "method": "POST",
+  "path": "/api/guardians/logs",
+  "auth": "required",
+  "roles": [
+   "admin"
+  ]
+ },
+ {
+  "method": "GET",
+  "path": "/api/messages/files",
+  "auth": "required",
+  "roles": []
+ },
+ {
+  "method": "GET",
+  "path": "/api/plan/reminders",
+  "auth": "required",
+  "roles": []
+ },
+ {
+  "method": "GET",
+  "path": "/api/admin/courses",
+  "auth": "required",
+  "roles": [
+   "admin"
+  ]
+ },
+ {
+  "method": "POST",
+  "path": "/api/admin/courses",
+  "auth": "required",
+  "roles": [
+   "admin"
+  ]
+ },
+ {
+  "method": "POST",
+  "path": "/api/agent/analyze",
+  "auth": "required",
+  "roles": []
+ },
+ {
+  "method": "POST",
+  "path": "/api/auth/register",
+  "auth": "none",
+  "roles": []
+ },
+ {
+  "method": "GET",
+  "path": "/api/auth/teachers",
+  "auth": "required",
+  "roles": []
+ },
+ {
+  "method": "GET",
+  "path": "/api/campus/reader",
+  "auth": "required",
+  "roles": []
+ },
+ {
+  "method": "GET",
+  "path": "/api/community/hot",
+  "auth": "required",
+  "roles": []
+ },
+ {
+  "method": "GET",
+  "path": "/api/crisis/alerts",
+  "auth": "required",
+  "roles": []
+ },
+ {
+  "method": "GET",
+  "path": "/api/crisis/config",
+  "auth": "required",
+  "roles": []
+ },
+ {
+  "method": "PUT",
+  "path": "/api/crisis/config",
+  "auth": "required",
+  "roles": []
+ },
+ {
+  "method": "POST",
+  "path": "/api/feeds/refresh",
+  "auth": "required",
+  "roles": [
+   "admin"
+  ]
+ },
+ {
+  "method": "GET",
+  "path": "/api/feeds/sources",
+  "auth": "required",
+  "roles": [
+   "admin"
+  ]
+ },
+ {
+  "method": "POST",
+  "path": "/api/feeds/sources",
+  "auth": "required",
+  "roles": [
+   "admin"
+  ]
+ },
+ {
+  "method": "POST",
+  "path": "/api/groups/create",
+  "auth": "required",
+  "roles": []
+ },
+ {
+  "method": "PUT",
+  "path": "/api/growth/skills",
+  "auth": "required",
+  "roles": []
+ },
+ {
+  "method": "GET",
+  "path": "/api/leave/pending",
+  "auth": "required",
+  "roles": [
+   "admin"
+  ]
+ },
+ {
+  "method": "GET",
+  "path": "/api/mentor/scenes",
+  "auth": "required",
+  "roles": []
+ },
+ {
+  "method": "GET",
+  "path": "/api/messages/pins",
+  "auth": "required",
+  "roles": []
+ },
+ {
+  "method": "PUT",
+  "path": "/api/messages/pins",
+  "auth": "required",
+  "roles": []
+ },
+ {
+  "method": "POST",
+  "path": "/api/messages/send",
+  "auth": "required",
+  "roles": []
+ },
+ {
+  "method": "GET",
+  "path": "/api/plan/checkins",
+  "auth": "required",
+  "roles": []
+ },
+ {
+  "method": "POST",
+  "path": "/api/plan/generate",
+  "auth": "required",
+  "roles": []
+ },
+ {
+  "method": "GET",
+  "path": "/api/plan/insights",
+  "auth": "required",
+  "roles": []
+ },
+ {
+  "method": "GET",
+  "path": "/api/admin/agents",
+  "auth": "required",
+  "roles": [
+   "admin"
+  ]
+ },
+ {
+  "method": "POST",
+  "path": "/api/admin/agents",
+  "auth": "required",
+  "roles": [
+   "admin"
+  ]
+ },
+ {
+  "method": "GET",
+  "path": "/api/admin/export",
+  "auth": "required",
+  "roles": [
+   "admin"
+  ]
+ },
+ {
+  "method": "GET",
+  "path": "/api/admin/grades",
+  "auth": "required",
+  "roles": [
+   "admin"
+  ]
+ },
+ {
+  "method": "POST",
+  "path": "/api/admin/import",
+  "auth": "required",
+  "roles": [
+   "admin"
+  ]
+ },
+ {
+  "method": "GET",
+  "path": "/api/admin/majors",
+  "auth": "required",
+  "roles": [
+   "admin"
+  ]
+ },
+ {
+  "method": "POST",
+  "path": "/api/admin/majors",
+  "auth": "required",
+  "roles": [
+   "admin"
+  ]
+ },
+ {
+  "method": "GET",
+  "path": "/api/auth/captcha",
+  "auth": "none",
+  "roles": []
+ },
+ {
+  "method": "PUT",
+  "path": "/api/auth/profile",
+  "auth": "required",
+  "roles": []
+ },
+ {
+  "method": "GET",
+  "path": "/api/campus/embed",
+  "auth": "none",
+  "roles": []
+ },
+ {
+  "method": "POST",
+  "path": "/api/leave/create",
+  "auth": "required",
+  "roles": []
+ },
+ {
+  "method": "POST",
+  "path": "/api/plan/checkin",
+  "auth": "required",
+  "roles": []
+ },
+ {
+  "method": "GET",
+  "path": "/api/admin/exams",
+  "auth": "required",
+  "roles": [
+   "admin"
+  ]
+ },
+ {
+  "method": "POST",
+  "path": "/api/admin/exams",
+  "auth": "required",
+  "roles": [
+   "admin"
+  ]
+ },
+ {
+  "method": "POST",
+  "path": "/api/auth/logout",
+  "auth": "none",
+  "roles": []
+ },
+ {
+  "method": "POST",
+  "path": "/api/badges/seen",
+  "auth": "required",
+  "roles": []
+ },
+ {
+  "method": "POST",
+  "path": "/api/badges/sync",
+  "auth": "required",
+  "roles": []
+ },
+ {
+  "method": "POST",
+  "path": "/api/butler/chat",
+  "auth": "required",
+  "roles": []
+ },
+ {
+  "method": "POST",
+  "path": "/api/groups/join",
+  "auth": "required",
+  "roles": []
+ },
+ {
+  "method": "GET",
+  "path": "/api/leave/stats",
+  "auth": "required",
+  "roles": [
+   "admin"
+  ]
+ },
+ {
+  "method": "WS",
+  "path": "/api/messages/ws",
+  "auth": "none",
+  "roles": []
+ },
+ {
+  "method": "GET",
+  "path": "/api/plan/streak",
+  "auth": "required",
+  "roles": []
+ },
+ {
+  "method": "POST",
+  "path": "/api/agent/chat",
+  "auth": "required",
+  "roles": []
+ },
+ {
+  "method": "POST",
+  "path": "/api/auth/login",
+  "auth": "none",
+  "roles": []
+ },
+ {
+  "method": "GET",
+  "path": "/api/plan/goals",
+  "auth": "required",
+  "roles": []
+ },
+ {
+  "method": "POST",
+  "path": "/api/plan/goals",
+  "auth": "required",
+  "roles": []
+ },
+ {
+  "method": "GET",
+  "path": "/api/plan/plans",
+  "auth": "required",
+  "roles": []
+ },
+ {
+  "method": "POST",
+  "path": "/api/plan/plans",
+  "auth": "required",
+  "roles": []
+ },
+ {
+  "method": "GET",
+  "path": "/api/plan/tasks",
+  "auth": "required",
+  "roles": []
+ },
+ {
+  "method": "POST",
+  "path": "/api/plan/tasks",
+  "auth": "required",
+  "roles": []
+ },
+ {
+  "method": "GET",
+  "path": "/api/plan/today",
+  "auth": "required",
+  "roles": []
+ },
+ {
+  "method": "GET",
+  "path": "/api/profile/me",
+  "auth": "required",
+  "roles": []
+ },
+ {
+  "method": "GET",
+  "path": "/api/badges/me",
+  "auth": "required",
+  "roles": []
+ },
+ {
+  "method": "GET",
+  "path": "/api/leave/all",
+  "auth": "required",
+  "roles": [
+   "admin"
+  ]
+ },
+ {
+  "method": "GET",
+  "path": "/api/leave/my",
+  "auth": "required",
+  "roles": []
+ },
+ {
+  "method": "GET",
+  "path": "/api/auth/me",
+  "auth": "required",
+  "roles": []
+ },
+ {
+  "method": "DELETE",
+  "path": "/api/notifications/{notification_id}",
+  "auth": "required",
+  "roles": []
+ },
+ {
+  "method": "GET",
+  "path": "/api/files/{category}/{filename}",
+  "auth": "optional",
+  "roles": []
+ },
+ {
+  "method": "DELETE",
+  "path": "/api/care-records/{record_id}",
+  "auth": "required",
+  "roles": [
+   "admin"
+  ]
+ },
+ {
+  "method": "PATCH",
+  "path": "/api/care-records/{record_id}",
+  "auth": "required",
+  "roles": [
+   "admin"
+  ]
+ },
+ {
+  "method": "DELETE",
+  "path": "/api/peer-surveys/{survey_id}",
+  "auth": "required",
+  "roles": [
+   "admin"
+  ]
+ },
+ {
+  "method": "PUT",
+  "path": "/api/peer-surveys/{survey_id}",
+  "auth": "required",
+  "roles": [
+   "admin"
+  ]
+ },
+ {
+  "method": "GET",
+  "path": "/api/feedbacks/{feedback_id}",
+  "auth": "required",
+  "roles": []
+ },
+ {
+  "method": "DELETE",
+  "path": "/api/guardians/{guardian_id}",
+  "auth": "required",
+  "roles": [
+   "admin"
+  ]
+ },
+ {
+  "method": "PATCH",
+  "path": "/api/guardians/{guardian_id}",
+  "auth": "required",
+  "roles": [
+   "admin"
+  ]
+ },
+ {
+  "method": "DELETE",
+  "path": "/api/materials/{material_id}",
+  "auth": "required",
+  "roles": []
+ },
+ {
+  "method": "GET",
+  "path": "/api/materials/{material_id}",
+  "auth": "required",
+  "roles": []
+ },
+ {
+  "method": "DELETE",
+  "path": "/api/platforms/{platform_id}",
+  "auth": "required",
+  "roles": []
+ },
+ {
+  "method": "DELETE",
+  "path": "/api/teacher-tasks/{task_id}",
+  "auth": "required",
+  "roles": [
+   "admin"
+  ]
+ },
+ {
+  "method": "PATCH",
+  "path": "/api/teacher-tasks/{task_id}",
+  "auth": "required",
+  "roles": [
+   "admin"
+  ]
+ },
+ {
+  "method": "GET",
+  "path": "/api/messages/{user_id}",
+  "auth": "required",
+  "roles": []
+ },
+ {
+  "method": "DELETE",
+  "path": "/api/groups/{group_id}",
+  "auth": "required",
+  "roles": []
+ },
+ {
+  "method": "GET",
+  "path": "/api/groups/{group_id}",
+  "auth": "required",
+  "roles": []
+ },
+ {
+  "method": "DELETE",
+  "path": "/api/leave/{leave_id}",
+  "auth": "required",
+  "roles": []
+ },
+ {
+  "method": "GET",
+  "path": "/api/settings/{key}",
+  "auth": "required",
+  "roles": [
+   "admin"
+  ]
+ },
+ {
+  "method": "PUT",
+  "path": "/api/settings/{key}",
+  "auth": "required",
+  "roles": [
+   "admin"
+  ]
+ },
+ {
+  "method": "GET",
+  "path": "/api/help-requests",
+  "auth": "required",
+  "roles": [
+   "admin"
+  ]
+ },
+ {
+  "method": "POST",
+  "path": "/api/help-requests",
+  "auth": "required",
+  "roles": [
+   "student"
+  ]
+ },
+ {
+  "method": "GET",
+  "path": "/api/notifications",
+  "auth": "required",
+  "roles": []
+ },
+ {
+  "method": "GET",
+  "path": "/api/teacher-tasks",
+  "auth": "required",
+  "roles": [
+   "admin"
+  ]
+ },
+ {
+  "method": "POST",
+  "path": "/api/teacher-tasks",
+  "auth": "required",
+  "roles": [
+   "admin"
+  ]
+ },
+ {
+  "method": "GET",
+  "path": "/api/care-records",
+  "auth": "required",
+  "roles": [
+   "admin"
+  ]
+ },
+ {
+  "method": "POST",
+  "path": "/api/care-records",
+  "auth": "required",
+  "roles": [
+   "admin"
+  ]
+ },
+ {
+  "method": "GET",
+  "path": "/api/peer-surveys",
+  "auth": "required",
+  "roles": []
+ },
+ {
+  "method": "POST",
+  "path": "/api/peer-surveys",
+  "auth": "required",
+  "roles": [
+   "admin"
+  ]
+ },
+ {
+  "method": "GET",
+  "path": "/api/feedbacks",
+  "auth": "required",
+  "roles": []
+ },
+ {
+  "method": "POST",
+  "path": "/api/feedbacks",
+  "auth": "required",
+  "roles": []
+ },
+ {
+  "method": "GET",
+  "path": "/api/guardians",
+  "auth": "required",
+  "roles": [
+   "admin"
+  ]
+ },
+ {
+  "method": "POST",
+  "path": "/api/guardians",
+  "auth": "required",
+  "roles": [
+   "admin"
+  ]
+ },
+ {
+  "method": "GET",
+  "path": "/api/materials",
+  "auth": "required",
+  "roles": []
+ },
+ {
+  "method": "POST",
+  "path": "/api/materials",
+  "auth": "required",
+  "roles": []
+ },
+ {
+  "method": "GET",
+  "path": "/api/platforms",
+  "auth": "required",
+  "roles": []
+ },
+ {
+  "method": "POST",
+  "path": "/api/platforms",
+  "auth": "required",
+  "roles": []
+ },
+ {
+  "method": "GET",
+  "path": "/api/settings",
+  "auth": "required",
+  "roles": [
+   "admin"
+  ]
+ },
+ {
+  "method": "PUT",
+  "path": "/api/settings",
+  "auth": "required",
+  "roles": [
+   "admin"
+  ]
+ },
+ {
+  "method": "GET",
+  "path": "/api/groups",
+  "auth": "required",
+  "roles": []
+ },
+ {
+  "method": "GET",
+  "path": "/api/health",
+  "auth": "none",
+  "roles": []
+ },
+ {
+  "method": "POST",
+  "path": "/api/upload",
+  "auth": "required",
+  "roles": []
+ },
+ {
+  "method": "GET",
+  "path": "/api/feeds",
+  "auth": "required",
+  "roles": []
+ },
+ {
+  "method": "GET",
+  "path": "/uploads/{*path}",
+  "auth": "required",
+  "roles": []
+ }
+]

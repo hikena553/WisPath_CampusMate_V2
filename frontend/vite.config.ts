@@ -1,4 +1,4 @@
-import { defineConfig, type Plugin, type ViteDevServer, type PreviewServer } from 'vite'
+import { defineConfig, type Plugin, type ProxyOptions, type ViteDevServer, type PreviewServer } from 'vite'
 import vue from '@vitejs/plugin-vue'
 import { fileURLToPath, URL } from 'node:url'
 import { createReadStream, existsSync, readFileSync } from 'node:fs'
@@ -87,6 +87,35 @@ if (HTTPS_ENABLED && !httpsOptions) {
   console.warn('[vite] VITE_HTTPS=1 但未找到 frontend/certs/dev-server.*，本次仍以 HTTP 启动')
 }
 
+/**
+ * 绞杀式分流代理（由 contract/strangler-routes.json 驱动，tools/contract/gen_routes.py 生成）。
+ * 已切换到 Java 的前缀 → Java 后端（默认 127.0.0.1:8081），其余 /api、/uploads 仍走 Python（8000）。
+ * 规则文件不存在时与旧行为完全一致。
+ */
+function buildStranglerProxy(): Record<string, ProxyOptions> {
+  const pythonTarget = process.env.VITE_API_TARGET || 'http://127.0.0.1:8000'
+  const javaTarget = process.env.VITE_JAVA_TARGET || 'http://127.0.0.1:8081'
+  const proxy: Record<string, ProxyOptions> = {}
+  const routeFile = fileURLToPath(new URL('../contract/strangler-routes.json', import.meta.url))
+  if (existsSync(routeFile)) {
+    try {
+      const data = JSON.parse(readFileSync(routeFile, 'utf8')) as { routes?: Array<{ prefix: string; backend: string }> }
+      for (const r of data.routes || []) {
+        if (r.backend !== 'java') continue
+        const key = r.prefix.includes('{')
+          ? '^' + r.prefix.split('/').map((s) => (s.startsWith('{') && s.endsWith('}') ? '[^/]+' : s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))).join('/') + '(/|$)'
+          : r.prefix
+        proxy[key] = { target: javaTarget, changeOrigin: true, ws: true }
+      }
+    } catch (e) {
+      console.warn('[vite] 读取 strangler-routes.json 失败，回退纯 Python 代理:', e)
+    }
+  }
+  proxy['/api'] = { target: pythonTarget, changeOrigin: true, ws: true }
+  proxy['/uploads'] = { target: pythonTarget, changeOrigin: true }
+  return proxy
+}
+
 export default defineConfig({
   plugins: [vue(), ortStaticPlugin(), devCertDownloadPlugin()],
   optimizeDeps: {
@@ -102,9 +131,6 @@ export default defineConfig({
     port: 5173,
     strictPort: true,
     https: httpsOptions,
-    proxy: {
-      '/api': { target: process.env.VITE_API_TARGET || 'http://127.0.0.1:8000', changeOrigin: true, ws: true },
-      '/uploads': { target: process.env.VITE_API_TARGET || 'http://127.0.0.1:8000', changeOrigin: true }
-    }
+    proxy: buildStranglerProxy()
   }
 })

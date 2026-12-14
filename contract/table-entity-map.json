@@ -1,0 +1,779 @@
+[
+ {
+  "module": "academic",
+  "table": "academic_warnings",
+  "entity": "AcademicWarning",
+  "model": "academic_warning.py",
+  "columns": 21
+ },
+ {
+  "module": "academic",
+  "table": "attendances",
+  "entity": "Attendance",
+  "model": "teaching.py",
+  "columns": 15
+ },
+ {
+  "module": "academic",
+  "table": "class_groups",
+  "entity": "ClassGroup",
+  "model": "academic.py",
+  "columns": 6
+ },
+ {
+  "module": "academic",
+  "table": "colleges",
+  "entity": "College",
+  "model": "academic.py",
+  "columns": 5
+ },
+ {
+  "module": "academic",
+  "table": "courses",
+  "entity": "Course",
+  "model": "academic.py",
+  "columns": 17
+ },
+ {
+  "module": "academic",
+  "table": "curriculum_plan_items",
+  "entity": "CurriculumPlanItem",
+  "model": "curriculum.py",
+  "columns": 11
+ },
+ {
+  "module": "academic",
+  "table": "curriculum_plans",
+  "entity": "CurriculumPlan",
+  "model": "curriculum.py",
+  "columns": 14
+ },
+ {
+  "module": "academic",
+  "table": "exams",
+  "entity": "Exam",
+  "model": "academic.py",
+  "columns": 7
+ },
+ {
+  "module": "academic",
+  "table": "grades",
+  "entity": "Grade",
+  "model": "academic.py",
+  "columns": 7
+ },
+ {
+  "module": "academic",
+  "table": "homework_submissions",
+  "entity": "HomeworkSubmission",
+  "model": "teaching.py",
+  "columns": 13
+ },
+ {
+  "module": "academic",
+  "table": "homeworks",
+  "entity": "Homework",
+  "model": "teaching.py",
+  "columns": 13
+ },
+ {
+  "module": "academic",
+  "table": "majors",
+  "entity": "Major",
+  "model": "academic.py",
+  "columns": 6
+ },
+ {
+  "module": "academic",
+  "table": "retake_intents",
+  "entity": "RetakeIntent",
+  "model": "retake.py",
+  "columns": 10
+ },
+ {
+  "module": "academic",
+  "table": "semesters",
+  "entity": "Semester",
+  "model": "academic.py",
+  "columns": 4
+ },
+ {
+  "module": "academic",
+  "table": "student_semester_goals",
+  "entity": "StudentSemesterGoal",
+  "model": "academic.py",
+  "columns": 6
+ },
+ {
+  "module": "ai",
+  "table": "agent_definitions",
+  "entity": "AgentDefinition",
+  "model": "agent.py",
+  "columns": 16
+ },
+ {
+  "module": "ai",
+  "table": "agent_prompt_versions",
+  "entity": "AgentPromptVersion",
+  "model": "agent.py",
+  "columns": 6
+ },
+ {
+  "module": "ai",
+  "table": "agent_runs",
+  "entity": "AgentRun",
+  "model": "agent.py",
+  "columns": 10
+ },
+ {
+  "module": "ai",
+  "table": "agent_tool_calls",
+  "entity": "AgentToolCall",
+  "model": "agent_audit.py",
+  "columns": 9
+ },
+ {
+  "module": "ai",
+  "table": "mentor_prompt_versions",
+  "entity": "MentorPromptVersion",
+  "model": "mentor.py",
+  "columns": 6
+ },
+ {
+  "module": "ai",
+  "table": "mentor_scenes",
+  "entity": "MentorScene",
+  "model": "mentor.py",
+  "columns": 14
+ },
+ {
+  "module": "ai",
+  "table": "message_citations",
+  "entity": "MessageCitation",
+  "model": "agent_audit.py",
+  "columns": 8
+ },
+ {
+  "module": "auth",
+  "table": "password_reset_requests",
+  "entity": "PasswordResetRequest",
+  "model": "password_reset.py",
+  "columns": 11
+ },
+ {
+  "module": "auth",
+  "table": "sms_logs",
+  "entity": "SmsLog",
+  "model": "sms.py",
+  "columns": 9
+ },
+ {
+  "module": "care",
+  "table": "ai_dialog_summaries",
+  "entity": "AIDialogSummary",
+  "model": "crisis.py",
+  "columns": 16
+ },
+ {
+  "module": "care",
+  "table": "care_events",
+  "entity": "CareEvent",
+  "model": "care_center.py",
+  "columns": 12
+ },
+ {
+  "module": "care",
+  "table": "care_records",
+  "entity": "CareRecord",
+  "model": "care_record.py",
+  "columns": 10
+ },
+ {
+  "module": "care",
+  "table": "crisis_interventions",
+  "entity": "CrisisIntervention",
+  "model": "crisis.py",
+  "columns": 7
+ },
+ {
+  "module": "care",
+  "table": "emotion_records",
+  "entity": "EmotionRecord",
+  "model": "emotion.py",
+  "columns": 9
+ },
+ {
+  "module": "care",
+  "table": "guardian_contact_logs",
+  "entity": "GuardianContactLog",
+  "model": "guardian.py",
+  "columns": 10
+ },
+ {
+  "module": "care",
+  "table": "guardian_share_links",
+  "entity": "GuardianShareLink",
+  "model": "guardian.py",
+  "columns": 8
+ },
+ {
+  "module": "care",
+  "table": "guardians",
+  "entity": "Guardian",
+  "model": "guardian.py",
+  "columns": 9
+ },
+ {
+  "module": "care",
+  "table": "home_visit_records",
+  "entity": "HomeVisitRecord",
+  "model": "care_center.py",
+  "columns": 11
+ },
+ {
+  "module": "care",
+  "table": "praise_records",
+  "entity": "PraiseRecord",
+  "model": "care_center.py",
+  "columns": 10
+ },
+ {
+  "module": "care",
+  "table": "proactive_actions",
+  "entity": "ProactiveAction",
+  "model": "proactive.py",
+  "columns": 9
+ },
+ {
+  "module": "community",
+  "table": "community_circle_members",
+  "entity": "CommunityCircleMember",
+  "model": "community.py",
+  "columns": 5
+ },
+ {
+  "module": "community",
+  "table": "community_circles",
+  "entity": "CommunityCircle",
+  "model": "community.py",
+  "columns": 6
+ },
+ {
+  "module": "community",
+  "table": "community_comments",
+  "entity": "CommunityComment",
+  "model": "community.py",
+  "columns": 5
+ },
+ {
+  "module": "community",
+  "table": "community_likes",
+  "entity": "CommunityLike",
+  "model": "community.py",
+  "columns": 4
+ },
+ {
+  "module": "community",
+  "table": "community_posts",
+  "entity": "CommunityPost",
+  "model": "community.py",
+  "columns": 16
+ },
+ {
+  "module": "community",
+  "table": "forum_messages",
+  "entity": "ForumMessage",
+  "model": "social.py",
+  "columns": 9
+ },
+ {
+  "module": "community",
+  "table": "user_follows",
+  "entity": "Follow",
+  "model": "social.py",
+  "columns": 4
+ },
+ {
+  "module": "community",
+  "table": "user_friend_settings",
+  "entity": "FriendSetting",
+  "model": "social.py",
+  "columns": 11
+ },
+ {
+  "module": "content",
+  "table": "announcement_reads",
+  "entity": "AnnouncementRead",
+  "model": "announcement.py",
+  "columns": 4
+ },
+ {
+  "module": "content",
+  "table": "campus_article_comments",
+  "entity": "CampusArticleComment",
+  "model": "campus_social.py",
+  "columns": 5
+ },
+ {
+  "module": "content",
+  "table": "campus_article_favorites",
+  "entity": "CampusArticleFavorite",
+  "model": "campus_social.py",
+  "columns": 4
+ },
+ {
+  "module": "content",
+  "table": "campus_article_likes",
+  "entity": "CampusArticleLike",
+  "model": "campus_social.py",
+  "columns": 4
+ },
+ {
+  "module": "content",
+  "table": "campus_article_reposts",
+  "entity": "CampusArticleRepost",
+  "model": "campus_social.py",
+  "columns": 6
+ },
+ {
+  "module": "content",
+  "table": "campus_article_socials",
+  "entity": "CampusArticleSocial",
+  "model": "campus_social.py",
+  "columns": 12
+ },
+ {
+  "module": "content",
+  "table": "campus_impression_items",
+  "entity": "CampusImpressionItem",
+  "model": "campus.py",
+  "columns": 8
+ },
+ {
+  "module": "content",
+  "table": "campus_sceneries",
+  "entity": "CampusScenery",
+  "model": "campus.py",
+  "columns": 6
+ },
+ {
+  "module": "content",
+  "table": "external_feed_items",
+  "entity": "ExternalFeedItem",
+  "model": "feed.py",
+  "columns": 15
+ },
+ {
+  "module": "content",
+  "table": "feed_sources",
+  "entity": "FeedSource",
+  "model": "feed.py",
+  "columns": 16
+ },
+ {
+  "module": "content",
+  "table": "feedbacks",
+  "entity": "Feedback",
+  "model": "feedback.py",
+  "columns": 11
+ },
+ {
+  "module": "content",
+  "table": "lost_found_comments",
+  "entity": "LostFoundComment",
+  "model": "lost_found.py",
+  "columns": 5
+ },
+ {
+  "module": "content",
+  "table": "lost_found_items",
+  "entity": "LostFoundItem",
+  "model": "lost_found.py",
+  "columns": 15
+ },
+ {
+  "module": "content",
+  "table": "media_accounts",
+  "entity": "MediaAccount",
+  "model": "media.py",
+  "columns": 8
+ },
+ {
+  "module": "content",
+  "table": "media_posts",
+  "entity": "MediaPost",
+  "model": "media.py",
+  "columns": 7
+ },
+ {
+  "module": "content",
+  "table": "media_source_links",
+  "entity": "MediaSourceLink",
+  "model": "media.py",
+  "columns": 8
+ },
+ {
+  "module": "content",
+  "table": "media_station_config",
+  "entity": "MediaStationConfig",
+  "model": "media.py",
+  "columns": 10
+ },
+ {
+  "module": "content",
+  "table": "teacher_announcements",
+  "entity": "TeacherAnnouncement",
+  "model": "announcement.py",
+  "columns": 10
+ },
+ {
+  "module": "content",
+  "table": "teacher_schedules",
+  "entity": "TeacherSchedule",
+  "model": "announcement.py",
+  "columns": 8
+ },
+ {
+  "module": "growth",
+  "table": "certificates",
+  "entity": "Certificate",
+  "model": "certificate.py",
+  "columns": 10
+ },
+ {
+  "module": "growth",
+  "table": "growth_records",
+  "entity": "GrowthRecord",
+  "model": "growth.py",
+  "columns": 19
+ },
+ {
+  "module": "growth",
+  "table": "student_projects",
+  "entity": "StudentProject",
+  "model": "growth.py",
+  "columns": 13
+ },
+ {
+  "module": "growth",
+  "table": "student_resumes",
+  "entity": "StudentResume",
+  "model": "portfolio.py",
+  "columns": 7
+ },
+ {
+  "module": "growth",
+  "table": "user_badges",
+  "entity": "UserBadge",
+  "model": "badge.py",
+  "columns": 5
+ },
+ {
+  "module": "knowledge",
+  "table": "document_chunks",
+  "entity": "DocumentChunk",
+  "model": "document.py",
+  "columns": 7
+ },
+ {
+  "module": "knowledge",
+  "table": "documents",
+  "entity": "Document",
+  "model": "document.py",
+  "columns": 10
+ },
+ {
+  "module": "knowledge",
+  "table": "knowledge_base",
+  "entity": "KnowledgeItem",
+  "model": "knowledge.py",
+  "columns": 5
+ },
+ {
+  "module": "message",
+  "table": "conversation_messages",
+  "entity": "ConversationMessage",
+  "model": "conversation.py",
+  "columns": 6
+ },
+ {
+  "module": "message",
+  "table": "conversations",
+  "entity": "Conversation",
+  "model": "conversation.py",
+  "columns": 12
+ },
+ {
+  "module": "message",
+  "table": "group_members",
+  "entity": "GroupMember",
+  "model": "group.py",
+  "columns": 7
+ },
+ {
+  "module": "message",
+  "table": "group_messages",
+  "entity": "GroupMessage",
+  "model": "group.py",
+  "columns": 5
+ },
+ {
+  "module": "message",
+  "table": "groups",
+  "entity": "Group",
+  "model": "group.py",
+  "columns": 8
+ },
+ {
+  "module": "message",
+  "table": "message_session_hidden",
+  "entity": "MessageSessionHidden",
+  "model": "message.py",
+  "columns": 5
+ },
+ {
+  "module": "message",
+  "table": "message_session_pins",
+  "entity": "MessageSessionPin",
+  "model": "message.py",
+  "columns": 4
+ },
+ {
+  "module": "message",
+  "table": "messages",
+  "entity": "Message",
+  "model": "message.py",
+  "columns": 6
+ },
+ {
+  "module": "message",
+  "table": "notifications",
+  "entity": "Notification",
+  "model": "notification.py",
+  "columns": 11
+ },
+ {
+  "module": "plan",
+  "table": "daily_presences",
+  "entity": "DailyPresence",
+  "model": "plan.py",
+  "columns": 5
+ },
+ {
+  "module": "plan",
+  "table": "external_platforms",
+  "entity": "ExternalPlatform",
+  "model": "external_platform.py",
+  "columns": 17
+ },
+ {
+  "module": "plan",
+  "table": "growth_goals",
+  "entity": "GrowthGoal",
+  "model": "plan.py",
+  "columns": 10
+ },
+ {
+  "module": "plan",
+  "table": "learning_events",
+  "entity": "LearningEvent",
+  "model": "learning_event.py",
+  "columns": 8
+ },
+ {
+  "module": "plan",
+  "table": "plan_checkins",
+  "entity": "PlanCheckin",
+  "model": "plan.py",
+  "columns": 10
+ },
+ {
+  "module": "plan",
+  "table": "plan_stages",
+  "entity": "PlanStage",
+  "model": "plan.py",
+  "columns": 14
+ },
+ {
+  "module": "plan",
+  "table": "plan_task_records",
+  "entity": "PlanTaskRecord",
+  "model": "plan.py",
+  "columns": 11
+ },
+ {
+  "module": "plan",
+  "table": "plan_tasks",
+  "entity": "PlanTask",
+  "model": "plan.py",
+  "columns": 17
+ },
+ {
+  "module": "plan",
+  "table": "study_plans",
+  "entity": "StudyPlan",
+  "model": "plan.py",
+  "columns": 10
+ },
+ {
+  "module": "plan",
+  "table": "study_sessions",
+  "entity": "StudySession",
+  "model": "study_session.py",
+  "columns": 20
+ },
+ {
+  "module": "resource",
+  "table": "material_archives",
+  "entity": "MaterialArchive",
+  "model": "material.py",
+  "columns": 13
+ },
+ {
+  "module": "resource",
+  "table": "resource_favorites",
+  "entity": "ResourceFavorite",
+  "model": "favorite.py",
+  "columns": 9
+ },
+ {
+  "module": "resource",
+  "table": "resource_views",
+  "entity": "ResourceView",
+  "model": "study_resource.py",
+  "columns": 7
+ },
+ {
+  "module": "resource",
+  "table": "study_resources",
+  "entity": "StudyResource",
+  "model": "study_resource.py",
+  "columns": 15
+ },
+ {
+  "module": "service",
+  "table": "approval_flow_nodes",
+  "entity": "ApprovalFlowNode",
+  "model": "approval.py",
+  "columns": 10
+ },
+ {
+  "module": "service",
+  "table": "approval_flows",
+  "entity": "ApprovalFlow",
+  "model": "approval.py",
+  "columns": 5
+ },
+ {
+  "module": "service",
+  "table": "approval_instances",
+  "entity": "ApprovalInstance",
+  "model": "approval.py",
+  "columns": 9
+ },
+ {
+  "module": "service",
+  "table": "approval_steps",
+  "entity": "ApprovalStep",
+  "model": "approval.py",
+  "columns": 7
+ },
+ {
+  "module": "service",
+  "table": "help_requests",
+  "entity": "HelpRequest",
+  "model": "help_request.py",
+  "columns": 14
+ },
+ {
+  "module": "service",
+  "table": "leave_requests",
+  "entity": "LeaveRequest",
+  "model": "leave.py",
+  "columns": 13
+ },
+ {
+  "module": "service",
+  "table": "peer_survey_responses",
+  "entity": "PeerSurveyResponse",
+  "model": "peer_survey.py",
+  "columns": 7
+ },
+ {
+  "module": "service",
+  "table": "peer_surveys",
+  "entity": "PeerSurvey",
+  "model": "peer_survey.py",
+  "columns": 13
+ },
+ {
+  "module": "service",
+  "table": "schedule_change_requests",
+  "entity": "ScheduleChangeRequest",
+  "model": "schedule_change.py",
+  "columns": 35
+ },
+ {
+  "module": "service",
+  "table": "service_tickets",
+  "entity": "ServiceTicket",
+  "model": "service.py",
+  "columns": 17
+ },
+ {
+  "module": "service",
+  "table": "teacher_tasks",
+  "entity": "TeacherTask",
+  "model": "teacher_task.py",
+  "columns": 15
+ },
+ {
+  "module": "system",
+  "table": "admin_audit_logs",
+  "entity": "AdminAuditLog",
+  "model": "admin_audit.py",
+  "columns": 6
+ },
+ {
+  "module": "system",
+  "table": "rate_limit_hits",
+  "entity": "RateLimitHit",
+  "model": "rate_limit.py",
+  "columns": 3
+ },
+ {
+  "module": "system",
+  "table": "system_settings",
+  "entity": "SystemSetting",
+  "model": "setting.py",
+  "columns": 5
+ },
+ {
+  "module": "system",
+  "table": "teacher_portfolio_items",
+  "entity": "TeacherPortfolioItem",
+  "model": "teacher_portfolio.py",
+  "columns": 13
+ },
+ {
+  "module": "user",
+  "table": "conversation_summaries",
+  "entity": "ConversationSummary",
+  "model": "profile.py",
+  "columns": 9
+ },
+ {
+  "module": "user",
+  "table": "student_profile_snapshots",
+  "entity": "StudentProfileSnapshot",
+  "model": "profile.py",
+  "columns": 11
+ },
+ {
+  "module": "user",
+  "table": "users",
+  "entity": "User",
+  "model": "user.py",
+  "columns": 28
+ }
+]

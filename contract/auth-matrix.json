@@ -1,0 +1,5091 @@
+{
+ "generated_by": "tools/contract/extract_auth.py",
+ "routes": [
+  {
+   "method": "GET",
+   "path": "/api/academic/analysis/class/{class_id}",
+   "auth": "required",
+   "roles": [],
+   "module": "app.api.grade_analysis",
+   "endpoint": "get_class_grade_analysis"
+  },
+  {
+   "method": "GET",
+   "path": "/api/academic/analysis/{student_id}",
+   "auth": "required",
+   "roles": [],
+   "module": "app.api.grade_analysis",
+   "endpoint": "get_grade_analysis"
+  },
+  {
+   "method": "GET",
+   "path": "/api/academic/course-progress",
+   "auth": "required",
+   "roles": [],
+   "module": "app.api.academic",
+   "endpoint": "course_progress"
+  },
+  {
+   "method": "GET",
+   "path": "/api/academic/courses",
+   "auth": "required",
+   "roles": [],
+   "module": "app.api.academic",
+   "endpoint": "list_courses"
+  },
+  {
+   "method": "GET",
+   "path": "/api/academic/credit-audit",
+   "auth": "required",
+   "roles": [],
+   "module": "app.api.curriculum",
+   "endpoint": "my_credit_audit"
+  },
+  {
+   "method": "GET",
+   "path": "/api/academic/curriculum",
+   "auth": "required",
+   "roles": [],
+   "module": "app.api.curriculum",
+   "endpoint": "my_curriculum"
+  },
+  {
+   "method": "GET",
+   "path": "/api/academic/exams",
+   "auth": "required",
+   "roles": [],
+   "module": "app.api.academic",
+   "endpoint": "list_exams"
+  },
+  {
+   "method": "GET",
+   "path": "/api/academic/grades",
+   "auth": "required",
+   "roles": [],
+   "module": "app.api.academic",
+   "endpoint": "list_grades"
+  },
+  {
+   "method": "GET",
+   "path": "/api/academic/retake-intents",
+   "auth": "required",
+   "roles": [],
+   "module": "app.api.retake",
+   "endpoint": "my_retake_intents"
+  },
+  {
+   "method": "POST",
+   "path": "/api/academic/retake-intents",
+   "auth": "required",
+   "roles": [],
+   "module": "app.api.retake",
+   "endpoint": "create_retake_intent"
+  },
+  {
+   "method": "DELETE",
+   "path": "/api/academic/retake-intents/{intent_id}",
+   "auth": "required",
+   "roles": [],
+   "module": "app.api.retake",
+   "endpoint": "cancel_retake_intent"
+  },
+  {
+   "method": "GET",
+   "path": "/api/academic/semester-goals",
+   "auth": "required",
+   "roles": [],
+   "module": "app.api.academic",
+   "endpoint": "list_semester_goals"
+  },
+  {
+   "method": "PUT",
+   "path": "/api/academic/semester-goals/{semester}",
+   "auth": "required",
+   "roles": [],
+   "module": "app.api.academic",
+   "endpoint": "save_semester_goal"
+  },
+  {
+   "method": "GET",
+   "path": "/api/academic/semesters",
+   "auth": "required",
+   "roles": [],
+   "module": "app.api.academic",
+   "endpoint": "list_semesters"
+  },
+  {
+   "method": "GET",
+   "path": "/api/admin/academic-warnings",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "module": "app.api.academic_warning",
+   "endpoint": "admin_list_warnings"
+  },
+  {
+   "method": "GET",
+   "path": "/api/admin/academic-warnings/rules",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "module": "app.api.academic_warning",
+   "endpoint": "admin_warning_rules"
+  },
+  {
+   "method": "PUT",
+   "path": "/api/admin/academic-warnings/rules",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "module": "app.api.academic_warning",
+   "endpoint": "admin_save_warning_rules"
+  },
+  {
+   "method": "POST",
+   "path": "/api/admin/academic-warnings/scan",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "module": "app.api.academic_warning",
+   "endpoint": "admin_scan_warnings"
+  },
+  {
+   "method": "GET",
+   "path": "/api/admin/academic-warnings/summary",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "module": "app.api.academic_warning",
+   "endpoint": "admin_warning_summary"
+  },
+  {
+   "method": "PATCH",
+   "path": "/api/admin/academic-warnings/{warning_id}",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "module": "app.api.academic_warning",
+   "endpoint": "admin_patch_warning"
+  },
+  {
+   "method": "POST",
+   "path": "/api/admin/academic-warnings/{warning_id}/notify",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "module": "app.api.academic_warning",
+   "endpoint": "admin_notify_warning"
+  },
+  {
+   "method": "POST",
+   "path": "/api/admin/academic-warnings/{warning_id}/task",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "module": "app.api.academic_warning",
+   "endpoint": "admin_create_warning_task"
+  },
+  {
+   "method": "GET",
+   "path": "/api/admin/agent-runs",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "module": "app.api.admin.agents",
+   "endpoint": "list_runs"
+  },
+  {
+   "method": "GET",
+   "path": "/api/admin/agent-runs/page",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "module": "app.api.admin.agents",
+   "endpoint": "list_runs_page"
+  },
+  {
+   "method": "GET",
+   "path": "/api/admin/agents",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "module": "app.api.admin.agents",
+   "endpoint": "list_agents"
+  },
+  {
+   "method": "POST",
+   "path": "/api/admin/agents",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "module": "app.api.admin.agents",
+   "endpoint": "create_agent"
+  },
+  {
+   "method": "DELETE",
+   "path": "/api/admin/agents/{code}",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "module": "app.api.admin.agents",
+   "endpoint": "delete_agent"
+  },
+  {
+   "method": "PUT",
+   "path": "/api/admin/agents/{code}",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "module": "app.api.admin.agents",
+   "endpoint": "update_agent"
+  },
+  {
+   "method": "POST",
+   "path": "/api/admin/agents/{code}/rollback/{version}",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "module": "app.api.admin.agents",
+   "endpoint": "rollback"
+  },
+  {
+   "method": "GET",
+   "path": "/api/admin/agents/{code}/versions",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "module": "app.api.admin.agents",
+   "endpoint": "list_versions"
+  },
+  {
+   "method": "GET",
+   "path": "/api/admin/class-groups",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "module": "app.api.organization",
+   "endpoint": "list_class_groups"
+  },
+  {
+   "method": "POST",
+   "path": "/api/admin/class-groups",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "module": "app.api.organization",
+   "endpoint": "create_class_group"
+  },
+  {
+   "method": "DELETE",
+   "path": "/api/admin/class-groups/{cg_id}",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "module": "app.api.organization",
+   "endpoint": "delete_class_group"
+  },
+  {
+   "method": "PUT",
+   "path": "/api/admin/class-groups/{cg_id}",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "module": "app.api.organization",
+   "endpoint": "update_class_group"
+  },
+  {
+   "method": "GET",
+   "path": "/api/admin/class-groups/{class_group_id}/teaching",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "module": "app.api.admin.grades",
+   "endpoint": "admin_class_teaching"
+  },
+  {
+   "method": "GET",
+   "path": "/api/admin/colleges",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "module": "app.api.organization",
+   "endpoint": "list_colleges"
+  },
+  {
+   "method": "POST",
+   "path": "/api/admin/colleges",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "module": "app.api.organization",
+   "endpoint": "create_college"
+  },
+  {
+   "method": "DELETE",
+   "path": "/api/admin/colleges/{college_id}",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "module": "app.api.organization",
+   "endpoint": "delete_college"
+  },
+  {
+   "method": "PUT",
+   "path": "/api/admin/colleges/{college_id}",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "module": "app.api.organization",
+   "endpoint": "update_college"
+  },
+  {
+   "method": "GET",
+   "path": "/api/admin/contents",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "module": "app.api.admin.contents",
+   "endpoint": "list_contents"
+  },
+  {
+   "method": "POST",
+   "path": "/api/admin/contents/{content_type}/{item_id}/summary",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "module": "app.api.admin.contents",
+   "endpoint": "generate_content_summary"
+  },
+  {
+   "method": "GET",
+   "path": "/api/admin/courses",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "module": "app.api.admin.courses",
+   "endpoint": "admin_list_courses"
+  },
+  {
+   "method": "POST",
+   "path": "/api/admin/courses",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "module": "app.api.admin.courses",
+   "endpoint": "admin_create_course"
+  },
+  {
+   "method": "DELETE",
+   "path": "/api/admin/courses/batch",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "module": "app.api.admin.courses",
+   "endpoint": "admin_batch_delete_courses"
+  },
+  {
+   "method": "POST",
+   "path": "/api/admin/courses/import",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "module": "app.api.admin.courses",
+   "endpoint": "admin_import_courses"
+  },
+  {
+   "method": "GET",
+   "path": "/api/admin/courses/summary",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "module": "app.api.admin.courses",
+   "endpoint": "admin_courses_summary"
+  },
+  {
+   "method": "POST",
+   "path": "/api/admin/courses/sync/xique",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "module": "app.api.admin.xique",
+   "endpoint": "xique_sync_courses"
+  },
+  {
+   "method": "GET",
+   "path": "/api/admin/courses/xique/config",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "module": "app.api.admin.xique",
+   "endpoint": "xique_get_config"
+  },
+  {
+   "method": "POST",
+   "path": "/api/admin/courses/xique/config",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "module": "app.api.admin.xique",
+   "endpoint": "xique_save_config"
+  },
+  {
+   "method": "DELETE",
+   "path": "/api/admin/courses/{course_id}",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "module": "app.api.admin.courses",
+   "endpoint": "admin_delete_course"
+  },
+  {
+   "method": "PUT",
+   "path": "/api/admin/courses/{course_id}",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "module": "app.api.admin.courses",
+   "endpoint": "admin_update_course"
+  },
+  {
+   "method": "GET",
+   "path": "/api/admin/curriculum/audit",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "module": "app.api.admin.curriculum",
+   "endpoint": "audit"
+  },
+  {
+   "method": "DELETE",
+   "path": "/api/admin/curriculum/items/{item_id}",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "module": "app.api.admin.curriculum",
+   "endpoint": "delete_item"
+  },
+  {
+   "method": "PUT",
+   "path": "/api/admin/curriculum/items/{item_id}",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "module": "app.api.admin.curriculum",
+   "endpoint": "update_item"
+  },
+  {
+   "method": "GET",
+   "path": "/api/admin/curriculum/plans",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "module": "app.api.admin.curriculum",
+   "endpoint": "list_plans"
+  },
+  {
+   "method": "POST",
+   "path": "/api/admin/curriculum/plans",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "module": "app.api.admin.curriculum",
+   "endpoint": "create_plan"
+  },
+  {
+   "method": "DELETE",
+   "path": "/api/admin/curriculum/plans/{plan_id}",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "module": "app.api.admin.curriculum",
+   "endpoint": "delete_plan"
+  },
+  {
+   "method": "GET",
+   "path": "/api/admin/curriculum/plans/{plan_id}",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "module": "app.api.admin.curriculum",
+   "endpoint": "get_plan"
+  },
+  {
+   "method": "PUT",
+   "path": "/api/admin/curriculum/plans/{plan_id}",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "module": "app.api.admin.curriculum",
+   "endpoint": "update_plan"
+  },
+  {
+   "method": "POST",
+   "path": "/api/admin/curriculum/plans/{plan_id}/items",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "module": "app.api.admin.curriculum",
+   "endpoint": "create_item"
+  },
+  {
+   "method": "POST",
+   "path": "/api/admin/curriculum/plans/{plan_id}/items/import",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "module": "app.api.admin.curriculum",
+   "endpoint": "import_items"
+  },
+  {
+   "method": "POST",
+   "path": "/api/admin/curriculum/plans/{plan_id}/publish",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "module": "app.api.admin.curriculum",
+   "endpoint": "publish_plan"
+  },
+  {
+   "method": "GET",
+   "path": "/api/admin/dashboard",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "module": "app.api.admin.dashboard",
+   "endpoint": "dashboard_stats"
+  },
+  {
+   "method": "GET",
+   "path": "/api/admin/dashboard/trends",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "module": "app.api.admin.dashboard",
+   "endpoint": "dashboard_trends"
+  },
+  {
+   "method": "GET",
+   "path": "/api/admin/exams",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "module": "app.api.admin.grades",
+   "endpoint": "admin_list_exams"
+  },
+  {
+   "method": "POST",
+   "path": "/api/admin/exams",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "module": "app.api.admin.grades",
+   "endpoint": "admin_create_exam"
+  },
+  {
+   "method": "POST",
+   "path": "/api/admin/exams/import",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "module": "app.api.admin.grades",
+   "endpoint": "admin_import_exams"
+  },
+  {
+   "method": "DELETE",
+   "path": "/api/admin/exams/{exam_id}",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "module": "app.api.admin.grades",
+   "endpoint": "admin_delete_exam"
+  },
+  {
+   "method": "PUT",
+   "path": "/api/admin/exams/{exam_id}",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "module": "app.api.admin.grades",
+   "endpoint": "admin_update_exam"
+  },
+  {
+   "method": "GET",
+   "path": "/api/admin/export",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "module": "app.api.admin.users",
+   "endpoint": "export_data"
+  },
+  {
+   "method": "GET",
+   "path": "/api/admin/feeds/items",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "module": "app.api.admin.feeds",
+   "endpoint": "list_feed_items"
+  },
+  {
+   "method": "DELETE",
+   "path": "/api/admin/feeds/items/{item_id}",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "module": "app.api.admin.feeds",
+   "endpoint": "delete_feed_item"
+  },
+  {
+   "method": "PATCH",
+   "path": "/api/admin/feeds/items/{item_id}",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "module": "app.api.admin.feeds",
+   "endpoint": "update_feed_item"
+  },
+  {
+   "method": "POST",
+   "path": "/api/admin/feeds/refresh",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "module": "app.api.admin.feeds",
+   "endpoint": "refresh_feed_items"
+  },
+  {
+   "method": "GET",
+   "path": "/api/admin/feeds/sources",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "module": "app.api.admin.feeds",
+   "endpoint": "list_feed_sources"
+  },
+  {
+   "method": "POST",
+   "path": "/api/admin/feeds/sources",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "module": "app.api.admin.feeds",
+   "endpoint": "create_feed_source"
+  },
+  {
+   "method": "DELETE",
+   "path": "/api/admin/feeds/sources/{source_id}",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "module": "app.api.admin.feeds",
+   "endpoint": "delete_feed_source"
+  },
+  {
+   "method": "PATCH",
+   "path": "/api/admin/feeds/sources/{source_id}",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "module": "app.api.admin.feeds",
+   "endpoint": "update_feed_source"
+  },
+  {
+   "method": "GET",
+   "path": "/api/admin/grades",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "module": "app.api.admin.grades",
+   "endpoint": "admin_list_grades"
+  },
+  {
+   "method": "POST",
+   "path": "/api/admin/grades/import",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "module": "app.api.admin.grades",
+   "endpoint": "admin_import_grades"
+  },
+  {
+   "method": "POST",
+   "path": "/api/admin/grades/notify",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "module": "app.api.admin.grades",
+   "endpoint": "admin_notify_grades"
+  },
+  {
+   "method": "DELETE",
+   "path": "/api/admin/grades/{grade_id}",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "module": "app.api.admin.grades",
+   "endpoint": "admin_delete_grade"
+  },
+  {
+   "method": "PUT",
+   "path": "/api/admin/grades/{grade_id}",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "module": "app.api.admin.grades",
+   "endpoint": "admin_update_grade"
+  },
+  {
+   "method": "POST",
+   "path": "/api/admin/import",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "module": "app.api.admin.users",
+   "endpoint": "import_data"
+  },
+  {
+   "method": "GET",
+   "path": "/api/admin/knowledge",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "module": "app.api.admin.knowledge",
+   "endpoint": "list_knowledge"
+  },
+  {
+   "method": "POST",
+   "path": "/api/admin/knowledge",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "module": "app.api.admin.knowledge",
+   "endpoint": "create_knowledge"
+  },
+  {
+   "method": "DELETE",
+   "path": "/api/admin/knowledge/chunks/{chunk_id}",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "module": "app.api.admin.knowledge",
+   "endpoint": "delete_chunk"
+  },
+  {
+   "method": "PUT",
+   "path": "/api/admin/knowledge/chunks/{chunk_id}",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "module": "app.api.admin.knowledge",
+   "endpoint": "update_chunk"
+  },
+  {
+   "method": "GET",
+   "path": "/api/admin/knowledge/documents",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "module": "app.api.admin.knowledge",
+   "endpoint": "list_documents"
+  },
+  {
+   "method": "DELETE",
+   "path": "/api/admin/knowledge/documents/{doc_id}",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "module": "app.api.admin.knowledge",
+   "endpoint": "delete_document"
+  },
+  {
+   "method": "GET",
+   "path": "/api/admin/knowledge/documents/{doc_id}/chunks",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "module": "app.api.admin.knowledge",
+   "endpoint": "list_document_chunks"
+  },
+  {
+   "method": "POST",
+   "path": "/api/admin/knowledge/documents/{doc_id}/refetch",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "module": "app.api.admin.knowledge",
+   "endpoint": "refetch_url_source"
+  },
+  {
+   "method": "GET",
+   "path": "/api/admin/knowledge/embedding-config",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "module": "app.api.admin.knowledge",
+   "endpoint": "embedding_get_config"
+  },
+  {
+   "method": "POST",
+   "path": "/api/admin/knowledge/embedding-config",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "module": "app.api.admin.knowledge",
+   "endpoint": "embedding_save_config"
+  },
+  {
+   "method": "GET",
+   "path": "/api/admin/knowledge/index-status",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "module": "app.api.admin.knowledge",
+   "endpoint": "knowledge_index_status"
+  },
+  {
+   "method": "POST",
+   "path": "/api/admin/knowledge/reindex",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "module": "app.api.admin.knowledge",
+   "endpoint": "reindex_knowledge"
+  },
+  {
+   "method": "GET",
+   "path": "/api/admin/knowledge/source-stats",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "module": "app.api.admin.knowledge",
+   "endpoint": "source_stats"
+  },
+  {
+   "method": "POST",
+   "path": "/api/admin/knowledge/sources/url",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "module": "app.api.admin.knowledge",
+   "endpoint": "create_url_source"
+  },
+  {
+   "method": "POST",
+   "path": "/api/admin/knowledge/upload",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "module": "app.api.admin.knowledge",
+   "endpoint": "upload_document"
+  },
+  {
+   "method": "DELETE",
+   "path": "/api/admin/knowledge/{item_id}",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "module": "app.api.admin.knowledge",
+   "endpoint": "delete_knowledge"
+  },
+  {
+   "method": "PUT",
+   "path": "/api/admin/knowledge/{item_id}",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "module": "app.api.admin.knowledge",
+   "endpoint": "update_knowledge"
+  },
+  {
+   "method": "GET",
+   "path": "/api/admin/majors",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "module": "app.api.organization",
+   "endpoint": "list_majors"
+  },
+  {
+   "method": "POST",
+   "path": "/api/admin/majors",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "module": "app.api.organization",
+   "endpoint": "create_major"
+  },
+  {
+   "method": "DELETE",
+   "path": "/api/admin/majors/{major_id}",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "module": "app.api.organization",
+   "endpoint": "delete_major"
+  },
+  {
+   "method": "PUT",
+   "path": "/api/admin/majors/{major_id}",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "module": "app.api.organization",
+   "endpoint": "update_major"
+  },
+  {
+   "method": "GET",
+   "path": "/api/admin/media/accounts",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "module": "app.api.admin.media_accounts",
+   "endpoint": "list_media_accounts"
+  },
+  {
+   "method": "POST",
+   "path": "/api/admin/media/accounts",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "module": "app.api.admin.media_accounts",
+   "endpoint": "create_media_account"
+  },
+  {
+   "method": "DELETE",
+   "path": "/api/admin/media/accounts/{account_id}",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "module": "app.api.admin.media_accounts",
+   "endpoint": "delete_media_account"
+  },
+  {
+   "method": "PATCH",
+   "path": "/api/admin/media/accounts/{account_id}",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "module": "app.api.admin.media_accounts",
+   "endpoint": "update_media_account"
+  },
+  {
+   "method": "POST",
+   "path": "/api/admin/media/accounts/{account_id}/publish",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "module": "app.api.admin.media_accounts",
+   "endpoint": "publish_media_digest"
+  },
+  {
+   "method": "POST",
+   "path": "/api/admin/media/accounts/{account_id}/source-links",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "module": "app.api.admin.media_station",
+   "endpoint": "create_source_link"
+  },
+  {
+   "method": "PATCH",
+   "path": "/api/admin/media/accounts/{account_id}/station-link",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "module": "app.api.admin.media_station",
+   "endpoint": "toggle_station_link"
+  },
+  {
+   "method": "GET",
+   "path": "/api/admin/media/graph",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "module": "app.api.admin.media_station",
+   "endpoint": "get_media_graph"
+  },
+  {
+   "method": "DELETE",
+   "path": "/api/admin/media/source-links/{link_id}",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "module": "app.api.admin.media_station",
+   "endpoint": "delete_source_link"
+  },
+  {
+   "method": "PATCH",
+   "path": "/api/admin/media/source-links/{link_id}",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "module": "app.api.admin.media_station",
+   "endpoint": "update_source_link"
+  },
+  {
+   "method": "GET",
+   "path": "/api/admin/media/station",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "module": "app.api.admin.media_station",
+   "endpoint": "get_media_station"
+  },
+  {
+   "method": "PATCH",
+   "path": "/api/admin/media/station",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "module": "app.api.admin.media_station",
+   "endpoint": "update_media_station"
+  },
+  {
+   "method": "GET",
+   "path": "/api/admin/mentor/scenes",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "module": "app.api.mentor",
+   "endpoint": "admin_list_scenes"
+  },
+  {
+   "method": "POST",
+   "path": "/api/admin/mentor/scenes",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "module": "app.api.mentor",
+   "endpoint": "admin_create_scene"
+  },
+  {
+   "method": "DELETE",
+   "path": "/api/admin/mentor/scenes/{scene_id}",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "module": "app.api.mentor",
+   "endpoint": "admin_delete_scene"
+  },
+  {
+   "method": "PUT",
+   "path": "/api/admin/mentor/scenes/{scene_id}",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "module": "app.api.mentor",
+   "endpoint": "admin_update_scene"
+  },
+  {
+   "method": "GET",
+   "path": "/api/admin/mentor/scenes/{scene_id}/versions",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "module": "app.api.mentor",
+   "endpoint": "admin_scene_versions"
+  },
+  {
+   "method": "GET",
+   "path": "/api/admin/messages",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "module": "app.api.admin.messages",
+   "endpoint": "admin_messages"
+  },
+  {
+   "method": "GET",
+   "path": "/api/admin/org-scope",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "module": "app.api.organization",
+   "endpoint": "get_org_scope"
+  },
+  {
+   "method": "GET",
+   "path": "/api/admin/password-reset-requests",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "module": "app.api.admin.password_reset",
+   "endpoint": "list_password_reset_requests"
+  },
+  {
+   "method": "POST",
+   "path": "/api/admin/password-reset-requests/{request_id}/approve",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "module": "app.api.admin.password_reset",
+   "endpoint": "approve_password_reset"
+  },
+  {
+   "method": "POST",
+   "path": "/api/admin/password-reset-requests/{request_id}/reject",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "module": "app.api.admin.password_reset",
+   "endpoint": "reject_password_reset"
+  },
+  {
+   "method": "GET",
+   "path": "/api/admin/platforms",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "module": "app.api.external_platform",
+   "endpoint": "admin_list_platforms"
+  },
+  {
+   "method": "POST",
+   "path": "/api/admin/platforms",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "module": "app.api.external_platform",
+   "endpoint": "admin_create_platform"
+  },
+  {
+   "method": "DELETE",
+   "path": "/api/admin/platforms/{platform_id}",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "module": "app.api.external_platform",
+   "endpoint": "admin_delete_platform"
+  },
+  {
+   "method": "PUT",
+   "path": "/api/admin/platforms/{platform_id}",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "module": "app.api.external_platform",
+   "endpoint": "admin_update_platform"
+  },
+  {
+   "method": "POST",
+   "path": "/api/admin/reset-password/{user_id}",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "module": "app.api.admin.users",
+   "endpoint": "reset_password"
+  },
+  {
+   "method": "GET",
+   "path": "/api/admin/retake-intents",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "module": "app.api.retake",
+   "endpoint": "admin_list_retake_intents"
+  },
+  {
+   "method": "PUT",
+   "path": "/api/admin/retake-intents/{intent_id}",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "module": "app.api.retake",
+   "endpoint": "review_retake_intent"
+  },
+  {
+   "method": "GET",
+   "path": "/api/admin/semesters",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "module": "app.api.admin.courses",
+   "endpoint": "admin_list_semesters"
+  },
+  {
+   "method": "POST",
+   "path": "/api/admin/semesters",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "module": "app.api.admin.courses",
+   "endpoint": "admin_create_semester"
+  },
+  {
+   "method": "GET",
+   "path": "/api/admin/semesters/managed",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "module": "app.api.admin.courses",
+   "endpoint": "admin_list_managed_semesters"
+  },
+  {
+   "method": "DELETE",
+   "path": "/api/admin/semesters/{semester_id}",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "module": "app.api.admin.courses",
+   "endpoint": "admin_delete_semester"
+  },
+  {
+   "method": "PUT",
+   "path": "/api/admin/semesters/{semester_id}",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "module": "app.api.admin.courses",
+   "endpoint": "admin_update_semester"
+  },
+  {
+   "method": "GET",
+   "path": "/api/admin/students",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "module": "app.api.admin.users",
+   "endpoint": "list_students"
+  },
+  {
+   "method": "GET",
+   "path": "/api/admin/students/stats",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "module": "app.api.admin.users",
+   "endpoint": "student_stats"
+  },
+  {
+   "method": "GET",
+   "path": "/api/admin/students/{student_id}",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "module": "app.api.admin.users",
+   "endpoint": "get_student_detail"
+  },
+  {
+   "method": "PUT",
+   "path": "/api/admin/students/{student_id}",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "module": "app.api.admin.users",
+   "endpoint": "update_student"
+  },
+  {
+   "method": "GET",
+   "path": "/api/admin/study-resources",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "module": "app.api.study_resource",
+   "endpoint": "admin_list_study_resources"
+  },
+  {
+   "method": "POST",
+   "path": "/api/admin/study-resources",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "module": "app.api.study_resource",
+   "endpoint": "admin_create_study_resource"
+  },
+  {
+   "method": "DELETE",
+   "path": "/api/admin/study-resources/{resource_id}",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "module": "app.api.study_resource",
+   "endpoint": "admin_delete_study_resource"
+  },
+  {
+   "method": "PUT",
+   "path": "/api/admin/study-resources/{resource_id}",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "module": "app.api.study_resource",
+   "endpoint": "admin_update_study_resource"
+  },
+  {
+   "method": "POST",
+   "path": "/api/admin/system/backup",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "module": "app.api.admin.system",
+   "endpoint": "create_backup"
+  },
+  {
+   "method": "GET",
+   "path": "/api/admin/system/backups",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "module": "app.api.admin.system",
+   "endpoint": "list_backups"
+  },
+  {
+   "method": "DELETE",
+   "path": "/api/admin/system/backups/{name}",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "module": "app.api.admin.system",
+   "endpoint": "delete_backup"
+  },
+  {
+   "method": "GET",
+   "path": "/api/admin/system/backups/{name}",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "module": "app.api.admin.system",
+   "endpoint": "download_backup"
+  },
+  {
+   "method": "GET",
+   "path": "/api/admin/system/logs",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "module": "app.api.admin.system",
+   "endpoint": "read_logs"
+  },
+  {
+   "method": "POST",
+   "path": "/api/admin/system/maintenance",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "module": "app.api.admin.system",
+   "endpoint": "run_maintenance"
+  },
+  {
+   "method": "GET",
+   "path": "/api/admin/system/overview",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "module": "app.api.admin.system",
+   "endpoint": "system_overview"
+  },
+  {
+   "method": "PUT",
+   "path": "/api/admin/users/{user_id}/status",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "module": "app.api.admin.users",
+   "endpoint": "set_user_status"
+  },
+  {
+   "method": "POST",
+   "path": "/api/agent/analyze",
+   "auth": "required",
+   "roles": [],
+   "module": "app.api.agent",
+   "endpoint": "analyze_api"
+  },
+  {
+   "method": "POST",
+   "path": "/api/agent/chat",
+   "auth": "required",
+   "roles": [],
+   "module": "app.api.agent",
+   "endpoint": "chat_api"
+  },
+  {
+   "method": "GET",
+   "path": "/api/agent/conversations",
+   "auth": "required",
+   "roles": [],
+   "module": "app.api.conversations",
+   "endpoint": "list_conversations"
+  },
+  {
+   "method": "POST",
+   "path": "/api/agent/conversations",
+   "auth": "required",
+   "roles": [],
+   "module": "app.api.conversations",
+   "endpoint": "create_conversation"
+  },
+  {
+   "method": "POST",
+   "path": "/api/agent/conversations/batch",
+   "auth": "required",
+   "roles": [],
+   "module": "app.api.conversations",
+   "endpoint": "batch_conversations"
+  },
+  {
+   "method": "DELETE",
+   "path": "/api/agent/conversations/{conv_id}",
+   "auth": "required",
+   "roles": [],
+   "module": "app.api.conversations",
+   "endpoint": "delete_conversation"
+  },
+  {
+   "method": "PUT",
+   "path": "/api/agent/conversations/{conv_id}",
+   "auth": "required",
+   "roles": [],
+   "module": "app.api.conversations",
+   "endpoint": "update_conversation"
+  },
+  {
+   "method": "GET",
+   "path": "/api/agent/conversations/{conv_id}/messages",
+   "auth": "required",
+   "roles": [],
+   "module": "app.api.conversations",
+   "endpoint": "get_messages"
+  },
+  {
+   "method": "POST",
+   "path": "/api/agent/conversations/{conv_id}/messages",
+   "auth": "required",
+   "roles": [],
+   "module": "app.api.conversations",
+   "endpoint": "add_message"
+  },
+  {
+   "method": "POST",
+   "path": "/api/agent/conversations/{conv_id}/restore",
+   "auth": "required",
+   "roles": [],
+   "module": "app.api.conversations",
+   "endpoint": "restore_conversation"
+  },
+  {
+   "method": "GET",
+   "path": "/api/agent/daily-report",
+   "auth": "required",
+   "roles": [],
+   "module": "app.api.agent",
+   "endpoint": "get_daily_report"
+  },
+  {
+   "method": "GET",
+   "path": "/api/agent/proactive",
+   "auth": "required",
+   "roles": [],
+   "module": "app.api.agent",
+   "endpoint": "get_proactive_actions"
+  },
+  {
+   "method": "GET",
+   "path": "/api/agent/proactive/insight",
+   "auth": "required",
+   "roles": [],
+   "module": "app.api.agent",
+   "endpoint": "get_proactive_insight"
+  },
+  {
+   "method": "GET",
+   "path": "/api/agent/recommendations",
+   "auth": "required",
+   "roles": [],
+   "module": "app.api.agent",
+   "endpoint": "get_recommendations"
+  },
+  {
+   "method": "POST",
+   "path": "/api/agent/speech-to-text",
+   "auth": "required",
+   "roles": [],
+   "module": "app.api.agent",
+   "endpoint": "speech_to_text_api"
+  },
+  {
+   "method": "GET",
+   "path": "/api/agent/teacher-daily-report",
+   "auth": "required",
+   "roles": [],
+   "module": "app.api.agent",
+   "endpoint": "get_teacher_daily_report"
+  },
+  {
+   "method": "GET",
+   "path": "/api/approval/flows",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "module": "app.api.approval",
+   "endpoint": "list_flows"
+  },
+  {
+   "method": "PUT",
+   "path": "/api/approval/flows/{business_type}",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "module": "app.api.approval",
+   "endpoint": "upsert_flow"
+  },
+  {
+   "method": "GET",
+   "path": "/api/approval/pending",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "module": "app.api.approval",
+   "endpoint": "pending_list"
+  },
+  {
+   "method": "GET",
+   "path": "/api/approval/stats",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "module": "app.api.approval",
+   "endpoint": "approval_stats"
+  },
+  {
+   "method": "POST",
+   "path": "/api/approval/{kind}/{item_id}/review",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "module": "app.api.approval",
+   "endpoint": "review_item"
+  },
+  {
+   "method": "GET",
+   "path": "/api/auth/captcha",
+   "auth": "none",
+   "roles": [],
+   "module": "app.api.auth",
+   "endpoint": "create_captcha"
+  },
+  {
+   "method": "PUT",
+   "path": "/api/auth/change-password",
+   "auth": "required",
+   "roles": [],
+   "module": "app.api.auth",
+   "endpoint": "change_password"
+  },
+  {
+   "method": "POST",
+   "path": "/api/auth/forgot-password",
+   "auth": "none",
+   "roles": [],
+   "module": "app.api.auth",
+   "endpoint": "forgot_password"
+  },
+  {
+   "method": "GET",
+   "path": "/api/auth/forgot-password/{request_id}",
+   "auth": "none",
+   "roles": [],
+   "module": "app.api.auth",
+   "endpoint": "forgot_password_status"
+  },
+  {
+   "method": "POST",
+   "path": "/api/auth/login",
+   "auth": "none",
+   "roles": [],
+   "module": "app.api.auth",
+   "endpoint": "login"
+  },
+  {
+   "method": "POST",
+   "path": "/api/auth/logout",
+   "auth": "none",
+   "roles": [],
+   "module": "app.api.auth",
+   "endpoint": "logout"
+  },
+  {
+   "method": "GET",
+   "path": "/api/auth/me",
+   "auth": "required",
+   "roles": [],
+   "module": "app.api.auth",
+   "endpoint": "current_identity"
+  },
+  {
+   "method": "POST",
+   "path": "/api/auth/phone-login",
+   "auth": "none",
+   "roles": [],
+   "module": "app.api.auth",
+   "endpoint": "phone_login"
+  },
+  {
+   "method": "POST",
+   "path": "/api/auth/phone/bind",
+   "auth": "required",
+   "roles": [],
+   "module": "app.api.auth",
+   "endpoint": "bind_phone"
+  },
+  {
+   "method": "PUT",
+   "path": "/api/auth/profile",
+   "auth": "required",
+   "roles": [],
+   "module": "app.api.auth",
+   "endpoint": "update_profile"
+  },
+  {
+   "method": "GET",
+   "path": "/api/auth/qq/authorize",
+   "auth": "optional",
+   "roles": [],
+   "module": "app.api.auth",
+   "endpoint": "qq_authorize"
+  },
+  {
+   "method": "GET",
+   "path": "/api/auth/qq/callback",
+   "auth": "none",
+   "roles": [],
+   "module": "app.api.auth",
+   "endpoint": "qq_callback"
+  },
+  {
+   "method": "POST",
+   "path": "/api/auth/qq/exchange",
+   "auth": "none",
+   "roles": [],
+   "module": "app.api.auth",
+   "endpoint": "qq_exchange"
+  },
+  {
+   "method": "POST",
+   "path": "/api/auth/qq/unbind",
+   "auth": "required",
+   "roles": [],
+   "module": "app.api.auth",
+   "endpoint": "unbind_qq"
+  },
+  {
+   "method": "POST",
+   "path": "/api/auth/quick-credential",
+   "auth": "required",
+   "roles": [],
+   "module": "app.api.auth",
+   "endpoint": "quick_credential"
+  },
+  {
+   "method": "POST",
+   "path": "/api/auth/quick-login",
+   "auth": "none",
+   "roles": [],
+   "module": "app.api.auth",
+   "endpoint": "quick_login"
+  },
+  {
+   "method": "POST",
+   "path": "/api/auth/register",
+   "auth": "none",
+   "roles": [],
+   "module": "app.api.auth",
+   "endpoint": "register_student"
+  },
+  {
+   "method": "GET",
+   "path": "/api/auth/register/options",
+   "auth": "none",
+   "roles": [],
+   "module": "app.api.auth",
+   "endpoint": "register_options"
+  },
+  {
+   "method": "POST",
+   "path": "/api/auth/register/phone/verify",
+   "auth": "none",
+   "roles": [],
+   "module": "app.api.auth",
+   "endpoint": "verify_register_phone"
+  },
+  {
+   "method": "POST",
+   "path": "/api/auth/register/sms/send",
+   "auth": "none",
+   "roles": [],
+   "module": "app.api.auth",
+   "endpoint": "send_register_sms"
+  },
+  {
+   "method": "POST",
+   "path": "/api/auth/sms/send",
+   "auth": "optional",
+   "roles": [],
+   "module": "app.api.auth",
+   "endpoint": "send_login_sms"
+  },
+  {
+   "method": "GET",
+   "path": "/api/auth/teachers",
+   "auth": "required",
+   "roles": [],
+   "module": "app.api.auth",
+   "endpoint": "list_teachers"
+  },
+  {
+   "method": "GET",
+   "path": "/api/badges/me",
+   "auth": "required",
+   "roles": [],
+   "module": "app.api.badge",
+   "endpoint": "my_badge_wall"
+  },
+  {
+   "method": "POST",
+   "path": "/api/badges/seen",
+   "auth": "required",
+   "roles": [],
+   "module": "app.api.badge",
+   "endpoint": "mark_seen"
+  },
+  {
+   "method": "PUT",
+   "path": "/api/badges/signature",
+   "auth": "required",
+   "roles": [],
+   "module": "app.api.badge",
+   "endpoint": "update_signature"
+  },
+  {
+   "method": "POST",
+   "path": "/api/badges/sync",
+   "auth": "required",
+   "roles": [],
+   "module": "app.api.badge",
+   "endpoint": "sync_badges"
+  },
+  {
+   "method": "GET",
+   "path": "/api/badges/user/{user_id}",
+   "auth": "required",
+   "roles": [],
+   "module": "app.api.badge",
+   "endpoint": "user_badge_wall"
+  },
+  {
+   "method": "GET",
+   "path": "/api/badges/user/{user_id}/homepage",
+   "auth": "required",
+   "roles": [],
+   "module": "app.api.badge",
+   "endpoint": "user_homepage"
+  },
+  {
+   "method": "GET",
+   "path": "/api/butler/briefing",
+   "auth": "required",
+   "roles": [],
+   "module": "app.api.butler",
+   "endpoint": "briefing"
+  },
+  {
+   "method": "POST",
+   "path": "/api/butler/chat",
+   "auth": "required",
+   "roles": [],
+   "module": "app.api.butler",
+   "endpoint": "chat"
+  },
+  {
+   "method": "POST",
+   "path": "/api/butler/summarize",
+   "auth": "required",
+   "roles": [],
+   "module": "app.api.butler",
+   "endpoint": "summarize"
+  },
+  {
+   "method": "GET",
+   "path": "/api/campus/announcements",
+   "auth": "none",
+   "roles": [],
+   "module": "app.api.campus",
+   "endpoint": "list_announcements"
+  },
+  {
+   "method": "GET",
+   "path": "/api/campus/articles/comments",
+   "auth": "required",
+   "roles": [],
+   "module": "app.api.campus",
+   "endpoint": "list_article_comments"
+  },
+  {
+   "method": "POST",
+   "path": "/api/campus/articles/comments",
+   "auth": "required",
+   "roles": [],
+   "module": "app.api.campus",
+   "endpoint": "create_article_comment"
+  },
+  {
+   "method": "DELETE",
+   "path": "/api/campus/articles/comments/{comment_id}",
+   "auth": "required",
+   "roles": [],
+   "module": "app.api.campus",
+   "endpoint": "delete_article_comment"
+  },
+  {
+   "method": "GET",
+   "path": "/api/campus/articles/detail",
+   "auth": "required",
+   "roles": [],
+   "module": "app.api.campus",
+   "endpoint": "get_article_detail"
+  },
+  {
+   "method": "POST",
+   "path": "/api/campus/articles/favorite",
+   "auth": "required",
+   "roles": [],
+   "module": "app.api.campus",
+   "endpoint": "toggle_article_favorite"
+  },
+  {
+   "method": "GET",
+   "path": "/api/campus/articles/favorites",
+   "auth": "required",
+   "roles": [],
+   "module": "app.api.campus",
+   "endpoint": "list_article_favorites"
+  },
+  {
+   "method": "POST",
+   "path": "/api/campus/articles/like",
+   "auth": "required",
+   "roles": [],
+   "module": "app.api.campus",
+   "endpoint": "toggle_article_like"
+  },
+  {
+   "method": "POST",
+   "path": "/api/campus/articles/repost",
+   "auth": "required",
+   "roles": [],
+   "module": "app.api.campus",
+   "endpoint": "repost_article"
+  },
+  {
+   "method": "GET",
+   "path": "/api/campus/embed",
+   "auth": "none",
+   "roles": [],
+   "module": "app.api.campus",
+   "endpoint": "embed_campus_page"
+  },
+  {
+   "method": "GET",
+   "path": "/api/campus/gallery",
+   "auth": "none",
+   "roles": [],
+   "module": "app.api.campus",
+   "endpoint": "list_gallery"
+  },
+  {
+   "method": "GET",
+   "path": "/api/campus/impression",
+   "auth": "none",
+   "roles": [],
+   "module": "app.api.campus",
+   "endpoint": "get_impression"
+  },
+  {
+   "method": "GET",
+   "path": "/api/campus/interactions",
+   "auth": "required",
+   "roles": [],
+   "module": "app.api.campus",
+   "endpoint": "get_interactions"
+  },
+  {
+   "method": "GET",
+   "path": "/api/campus/reader",
+   "auth": "required",
+   "roles": [],
+   "module": "app.api.campus",
+   "endpoint": "read_campus_article"
+  },
+  {
+   "method": "GET",
+   "path": "/api/campus/sceneries",
+   "auth": "none",
+   "roles": [],
+   "module": "app.api.campus",
+   "endpoint": "list_sceneries"
+  },
+  {
+   "method": "POST",
+   "path": "/api/care-center/ai/care-events",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "module": "app.api.care_ai",
+   "endpoint": "suggest_care_events"
+  },
+  {
+   "method": "GET",
+   "path": "/api/care-center/ai/praise-suggestion/{student_id}",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "module": "app.api.care_ai",
+   "endpoint": "praise_suggestion"
+  },
+  {
+   "method": "GET",
+   "path": "/api/care-center/ai/visit-suggestion/{student_id}",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "module": "app.api.care_ai",
+   "endpoint": "visit_suggestion"
+  },
+  {
+   "method": "GET",
+   "path": "/api/care-center/events",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "module": "app.api.care_center",
+   "endpoint": "list_events"
+  },
+  {
+   "method": "POST",
+   "path": "/api/care-center/events",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "module": "app.api.care_center",
+   "endpoint": "create_event"
+  },
+  {
+   "method": "POST",
+   "path": "/api/care-center/events/generate",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "module": "app.api.care_center",
+   "endpoint": "generate_events"
+  },
+  {
+   "method": "DELETE",
+   "path": "/api/care-center/events/{event_id}",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "module": "app.api.care_center",
+   "endpoint": "delete_event"
+  },
+  {
+   "method": "PATCH",
+   "path": "/api/care-center/events/{event_id}",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "module": "app.api.care_center",
+   "endpoint": "update_event"
+  },
+  {
+   "method": "GET",
+   "path": "/api/care-center/export/events.csv",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "module": "app.api.care_export",
+   "endpoint": "export_events"
+  },
+  {
+   "method": "GET",
+   "path": "/api/care-center/export/help.csv",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "module": "app.api.care_export",
+   "endpoint": "export_help_requests"
+  },
+  {
+   "method": "GET",
+   "path": "/api/care-center/export/praises.csv",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "module": "app.api.care_export",
+   "endpoint": "export_praises"
+  },
+  {
+   "method": "GET",
+   "path": "/api/care-center/export/psychology.csv",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "module": "app.api.care_export",
+   "endpoint": "export_psychology"
+  },
+  {
+   "method": "GET",
+   "path": "/api/care-center/export/visits.csv",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "module": "app.api.care_export",
+   "endpoint": "export_visits"
+  },
+  {
+   "method": "GET",
+   "path": "/api/care-center/overview",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "module": "app.api.care_center",
+   "endpoint": "get_overview"
+  },
+  {
+   "method": "GET",
+   "path": "/api/care-center/praises",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "module": "app.api.care_center",
+   "endpoint": "list_praises"
+  },
+  {
+   "method": "POST",
+   "path": "/api/care-center/praises",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "module": "app.api.care_center",
+   "endpoint": "create_praise"
+  },
+  {
+   "method": "DELETE",
+   "path": "/api/care-center/praises/{praise_id}",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "module": "app.api.care_center",
+   "endpoint": "delete_praise"
+  },
+  {
+   "method": "GET",
+   "path": "/api/care-center/psychology/overview",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "module": "app.api.care_psychology",
+   "endpoint": "psychology_overview"
+  },
+  {
+   "method": "GET",
+   "path": "/api/care-center/psychology/students/{student_id}",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "module": "app.api.care_psychology",
+   "endpoint": "psychology_student_detail"
+  },
+  {
+   "method": "POST",
+   "path": "/api/care-center/psychology/students/{student_id}/ai-care",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "module": "app.api.care_psychology",
+   "endpoint": "send_ai_care"
+  },
+  {
+   "method": "GET",
+   "path": "/api/care-center/visits",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "module": "app.api.care_center",
+   "endpoint": "list_visits"
+  },
+  {
+   "method": "POST",
+   "path": "/api/care-center/visits",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "module": "app.api.care_center",
+   "endpoint": "create_visit"
+  },
+  {
+   "method": "DELETE",
+   "path": "/api/care-center/visits/{visit_id}",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "module": "app.api.care_center",
+   "endpoint": "delete_visit"
+  },
+  {
+   "method": "PATCH",
+   "path": "/api/care-center/visits/{visit_id}",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "module": "app.api.care_center",
+   "endpoint": "update_visit"
+  },
+  {
+   "method": "GET",
+   "path": "/api/care-records",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "module": "app.api.care_record",
+   "endpoint": "list_records"
+  },
+  {
+   "method": "POST",
+   "path": "/api/care-records",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "module": "app.api.care_record",
+   "endpoint": "create_record"
+  },
+  {
+   "method": "GET",
+   "path": "/api/care-records/workload",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "module": "app.api.care_record",
+   "endpoint": "get_workload"
+  },
+  {
+   "method": "DELETE",
+   "path": "/api/care-records/{record_id}",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "module": "app.api.care_record",
+   "endpoint": "delete_record"
+  },
+  {
+   "method": "PATCH",
+   "path": "/api/care-records/{record_id}",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "module": "app.api.care_record",
+   "endpoint": "update_record"
+  },
+  {
+   "method": "GET",
+   "path": "/api/community/circles",
+   "auth": "required",
+   "roles": [],
+   "module": "app.api.community",
+   "endpoint": "list_circles"
+  },
+  {
+   "method": "POST",
+   "path": "/api/community/circles",
+   "auth": "required",
+   "roles": [],
+   "module": "app.api.community",
+   "endpoint": "create_circle"
+  },
+  {
+   "method": "DELETE",
+   "path": "/api/community/circles/{circle_id}/join",
+   "auth": "required",
+   "roles": [],
+   "module": "app.api.community",
+   "endpoint": "leave_circle"
+  },
+  {
+   "method": "POST",
+   "path": "/api/community/circles/{circle_id}/join",
+   "auth": "required",
+   "roles": [],
+   "module": "app.api.community",
+   "endpoint": "join_circle"
+  },
+  {
+   "method": "DELETE",
+   "path": "/api/community/comments/{comment_id}",
+   "auth": "required",
+   "roles": [],
+   "module": "app.api.community",
+   "endpoint": "delete_comment"
+  },
+  {
+   "method": "GET",
+   "path": "/api/community/following",
+   "auth": "required",
+   "roles": [],
+   "module": "app.api.community",
+   "endpoint": "list_following_posts"
+  },
+  {
+   "method": "GET",
+   "path": "/api/community/hot",
+   "auth": "required",
+   "roles": [],
+   "module": "app.api.community",
+   "endpoint": "hot_posts"
+  },
+  {
+   "method": "GET",
+   "path": "/api/community/posts",
+   "auth": "required",
+   "roles": [],
+   "module": "app.api.community",
+   "endpoint": "list_posts"
+  },
+  {
+   "method": "POST",
+   "path": "/api/community/posts",
+   "auth": "required",
+   "roles": [],
+   "module": "app.api.community",
+   "endpoint": "create_post"
+  },
+  {
+   "method": "GET",
+   "path": "/api/community/posts/mine",
+   "auth": "required",
+   "roles": [],
+   "module": "app.api.community",
+   "endpoint": "list_my_posts"
+  },
+  {
+   "method": "DELETE",
+   "path": "/api/community/posts/{post_id}",
+   "auth": "required",
+   "roles": [],
+   "module": "app.api.community",
+   "endpoint": "delete_post"
+  },
+  {
+   "method": "GET",
+   "path": "/api/community/posts/{post_id}",
+   "auth": "required",
+   "roles": [],
+   "module": "app.api.community",
+   "endpoint": "get_post"
+  },
+  {
+   "method": "PUT",
+   "path": "/api/community/posts/{post_id}",
+   "auth": "required",
+   "roles": [],
+   "module": "app.api.community",
+   "endpoint": "update_post"
+  },
+  {
+   "method": "GET",
+   "path": "/api/community/posts/{post_id}/comments",
+   "auth": "required",
+   "roles": [],
+   "module": "app.api.community",
+   "endpoint": "list_comments"
+  },
+  {
+   "method": "POST",
+   "path": "/api/community/posts/{post_id}/comments",
+   "auth": "required",
+   "roles": [],
+   "module": "app.api.community",
+   "endpoint": "create_comment"
+  },
+  {
+   "method": "POST",
+   "path": "/api/community/posts/{post_id}/like",
+   "auth": "required",
+   "roles": [],
+   "module": "app.api.community",
+   "endpoint": "toggle_like"
+  },
+  {
+   "method": "GET",
+   "path": "/api/community/posts/{post_id}/summary",
+   "auth": "required",
+   "roles": [],
+   "module": "app.api.community",
+   "endpoint": "get_post_summary"
+  },
+  {
+   "method": "GET",
+   "path": "/api/community/recommend",
+   "auth": "required",
+   "roles": [],
+   "module": "app.api.community",
+   "endpoint": "recommend_posts"
+  },
+  {
+   "method": "POST",
+   "path": "/api/community/translate",
+   "auth": "required",
+   "roles": [],
+   "module": "app.api.community",
+   "endpoint": "translate_selection"
+  },
+  {
+   "method": "POST",
+   "path": "/api/community/translate/batch",
+   "auth": "required",
+   "roles": [],
+   "module": "app.api.community",
+   "endpoint": "translate_page_batch"
+  },
+  {
+   "method": "GET",
+   "path": "/api/community/users/{user_id}/posts",
+   "auth": "required",
+   "roles": [],
+   "module": "app.api.community",
+   "endpoint": "list_user_posts"
+  },
+  {
+   "method": "GET",
+   "path": "/api/crisis/alerts",
+   "auth": "required",
+   "roles": [],
+   "module": "app.api.crisis",
+   "endpoint": "list_alerts"
+  },
+  {
+   "method": "GET",
+   "path": "/api/crisis/analytics",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "module": "app.api.crisis",
+   "endpoint": "get_crisis_analytics"
+  },
+  {
+   "method": "GET",
+   "path": "/api/crisis/analytics/insight",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "module": "app.api.crisis",
+   "endpoint": "get_crisis_insight"
+  },
+  {
+   "method": "GET",
+   "path": "/api/crisis/config",
+   "auth": "required",
+   "roles": [],
+   "module": "app.api.crisis",
+   "endpoint": "get_crisis_config"
+  },
+  {
+   "method": "PUT",
+   "path": "/api/crisis/config",
+   "auth": "required",
+   "roles": [],
+   "module": "app.api.crisis",
+   "endpoint": "update_crisis_config"
+  },
+  {
+   "method": "GET",
+   "path": "/api/crisis/follow-up-due",
+   "auth": "required",
+   "roles": [],
+   "module": "app.api.crisis",
+   "endpoint": "list_follow_up_due"
+  },
+  {
+   "method": "GET",
+   "path": "/api/crisis/monthly-report",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "module": "app.api.crisis",
+   "endpoint": "get_monthly_report"
+  },
+  {
+   "method": "GET",
+   "path": "/api/crisis/students/{student_id}/alerts",
+   "auth": "required",
+   "roles": [],
+   "module": "app.api.crisis",
+   "endpoint": "list_student_alerts"
+  },
+  {
+   "method": "GET",
+   "path": "/api/crisis/students/{student_id}/export",
+   "auth": "required",
+   "roles": [],
+   "module": "app.api.crisis",
+   "endpoint": "export_student_crisis_archive"
+  },
+  {
+   "method": "GET",
+   "path": "/api/crisis/{alert_id}/advice",
+   "auth": "required",
+   "roles": [],
+   "module": "app.api.crisis",
+   "endpoint": "get_alert_advice"
+  },
+  {
+   "method": "POST",
+   "path": "/api/crisis/{alert_id}/intervene",
+   "auth": "required",
+   "roles": [],
+   "module": "app.api.crisis",
+   "endpoint": "intervene_alert"
+  },
+  {
+   "method": "GET",
+   "path": "/api/crisis/{alert_id}/interventions",
+   "auth": "required",
+   "roles": [],
+   "module": "app.api.crisis",
+   "endpoint": "list_interventions"
+  },
+  {
+   "method": "POST",
+   "path": "/api/crisis/{alert_id}/resolve",
+   "auth": "required",
+   "roles": [],
+   "module": "app.api.crisis",
+   "endpoint": "resolve_alert"
+  },
+  {
+   "method": "DELETE",
+   "path": "/api/emotions/clear",
+   "auth": "required",
+   "roles": [],
+   "module": "app.api.emotions",
+   "endpoint": "clear_emotions"
+  },
+  {
+   "method": "GET",
+   "path": "/api/emotions/history",
+   "auth": "required",
+   "roles": [],
+   "module": "app.api.emotions",
+   "endpoint": "emotion_history"
+  },
+  {
+   "method": "POST",
+   "path": "/api/emotions/record",
+   "auth": "required",
+   "roles": [],
+   "module": "app.api.emotions",
+   "endpoint": "record_emotion"
+  },
+  {
+   "method": "POST",
+   "path": "/api/emotions/record/batch",
+   "auth": "required",
+   "roles": [],
+   "module": "app.api.emotions",
+   "endpoint": "record_emotion_batch"
+  },
+  {
+   "method": "GET",
+   "path": "/api/emotions/stats",
+   "auth": "required",
+   "roles": [],
+   "module": "app.api.emotions",
+   "endpoint": "emotion_stats"
+  },
+  {
+   "method": "PUT",
+   "path": "/api/emotions/{record_id}/resolve",
+   "auth": "required",
+   "roles": [],
+   "module": "app.api.emotions",
+   "endpoint": "resolve_emotion"
+  },
+  {
+   "method": "GET",
+   "path": "/api/feedbacks",
+   "auth": "required",
+   "roles": [],
+   "module": "app.api.feedback",
+   "endpoint": "get_feedbacks"
+  },
+  {
+   "method": "POST",
+   "path": "/api/feedbacks",
+   "auth": "required",
+   "roles": [],
+   "module": "app.api.feedback",
+   "endpoint": "create_feedback"
+  },
+  {
+   "method": "GET",
+   "path": "/api/feedbacks/page",
+   "auth": "required",
+   "roles": [],
+   "module": "app.api.feedback",
+   "endpoint": "get_feedbacks_page"
+  },
+  {
+   "method": "GET",
+   "path": "/api/feedbacks/stats",
+   "auth": "required",
+   "roles": [],
+   "module": "app.api.feedback",
+   "endpoint": "get_feedback_stats"
+  },
+  {
+   "method": "GET",
+   "path": "/api/feedbacks/word-cloud",
+   "auth": "required",
+   "roles": [],
+   "module": "app.api.feedback",
+   "endpoint": "get_feedback_word_cloud"
+  },
+  {
+   "method": "GET",
+   "path": "/api/feedbacks/{feedback_id}",
+   "auth": "required",
+   "roles": [],
+   "module": "app.api.feedback",
+   "endpoint": "get_feedback"
+  },
+  {
+   "method": "PUT",
+   "path": "/api/feedbacks/{feedback_id}/processing",
+   "auth": "required",
+   "roles": [],
+   "module": "app.api.feedback",
+   "endpoint": "mark_processing"
+  },
+  {
+   "method": "PUT",
+   "path": "/api/feedbacks/{feedback_id}/reply",
+   "auth": "required",
+   "roles": [],
+   "module": "app.api.feedback",
+   "endpoint": "reply_feedback"
+  },
+  {
+   "method": "GET",
+   "path": "/api/feeds",
+   "auth": "required",
+   "roles": [],
+   "module": "app.api.feeds",
+   "endpoint": "list_feeds"
+  },
+  {
+   "method": "GET",
+   "path": "/api/feeds/accounts",
+   "auth": "required",
+   "roles": [],
+   "module": "app.api.feeds",
+   "endpoint": "list_feed_accounts"
+  },
+  {
+   "method": "POST",
+   "path": "/api/feeds/refresh",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "module": "app.api.feeds",
+   "endpoint": "refresh_feeds"
+  },
+  {
+   "method": "GET",
+   "path": "/api/feeds/sources",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "module": "app.api.feeds",
+   "endpoint": "list_sources"
+  },
+  {
+   "method": "POST",
+   "path": "/api/feeds/sources",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "module": "app.api.feeds",
+   "endpoint": "create_source"
+  },
+  {
+   "method": "DELETE",
+   "path": "/api/feeds/sources/{source_id}",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "module": "app.api.feeds",
+   "endpoint": "delete_source"
+  },
+  {
+   "method": "PATCH",
+   "path": "/api/feeds/sources/{source_id}",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "module": "app.api.feeds",
+   "endpoint": "update_source"
+  },
+  {
+   "method": "GET",
+   "path": "/api/files/{category}/{filename}",
+   "auth": "optional",
+   "roles": [],
+   "module": "app.api.files",
+   "endpoint": "download_file"
+  },
+  {
+   "method": "GET",
+   "path": "/api/groups",
+   "auth": "required",
+   "roles": [],
+   "module": "app.api.groups",
+   "endpoint": "get_groups"
+  },
+  {
+   "method": "POST",
+   "path": "/api/groups/create",
+   "auth": "required",
+   "roles": [],
+   "module": "app.api.groups",
+   "endpoint": "create_group"
+  },
+  {
+   "method": "POST",
+   "path": "/api/groups/join",
+   "auth": "required",
+   "roles": [],
+   "module": "app.api.groups",
+   "endpoint": "join_group"
+  },
+  {
+   "method": "GET",
+   "path": "/api/groups/search/users",
+   "auth": "required",
+   "roles": [],
+   "module": "app.api.groups",
+   "endpoint": "search_users"
+  },
+  {
+   "method": "DELETE",
+   "path": "/api/groups/{group_id}",
+   "auth": "required",
+   "roles": [],
+   "module": "app.api.groups",
+   "endpoint": "disband_group"
+  },
+  {
+   "method": "GET",
+   "path": "/api/groups/{group_id}",
+   "auth": "required",
+   "roles": [],
+   "module": "app.api.groups",
+   "endpoint": "get_group"
+  },
+  {
+   "method": "PUT",
+   "path": "/api/groups/{group_id}/announcement",
+   "auth": "required",
+   "roles": [],
+   "module": "app.api.groups",
+   "endpoint": "update_group_announcement"
+  },
+  {
+   "method": "PATCH",
+   "path": "/api/groups/{group_id}/avatar",
+   "auth": "required",
+   "roles": [],
+   "module": "app.api.groups",
+   "endpoint": "update_group_avatar"
+  },
+  {
+   "method": "GET",
+   "path": "/api/groups/{group_id}/invite",
+   "auth": "required",
+   "roles": [],
+   "module": "app.api.groups",
+   "endpoint": "get_group_invite"
+  },
+  {
+   "method": "POST",
+   "path": "/api/groups/{group_id}/invite/reset",
+   "auth": "required",
+   "roles": [],
+   "module": "app.api.groups",
+   "endpoint": "reset_group_invite"
+  },
+  {
+   "method": "POST",
+   "path": "/api/groups/{group_id}/leave",
+   "auth": "required",
+   "roles": [],
+   "module": "app.api.groups",
+   "endpoint": "leave_group"
+  },
+  {
+   "method": "GET",
+   "path": "/api/groups/{group_id}/members",
+   "auth": "required",
+   "roles": [],
+   "module": "app.api.groups",
+   "endpoint": "get_group_members"
+  },
+  {
+   "method": "POST",
+   "path": "/api/groups/{group_id}/members",
+   "auth": "required",
+   "roles": [],
+   "module": "app.api.groups",
+   "endpoint": "add_group_members"
+  },
+  {
+   "method": "DELETE",
+   "path": "/api/groups/{group_id}/members/{target_user_id}",
+   "auth": "required",
+   "roles": [],
+   "module": "app.api.groups",
+   "endpoint": "remove_group_member"
+  },
+  {
+   "method": "GET",
+   "path": "/api/groups/{group_id}/messages",
+   "auth": "required",
+   "roles": [],
+   "module": "app.api.groups",
+   "endpoint": "get_group_messages"
+  },
+  {
+   "method": "PATCH",
+   "path": "/api/groups/{group_id}/mute",
+   "auth": "required",
+   "roles": [],
+   "module": "app.api.groups",
+   "endpoint": "set_group_mute"
+  },
+  {
+   "method": "PATCH",
+   "path": "/api/groups/{group_id}/name",
+   "auth": "required",
+   "roles": [],
+   "module": "app.api.groups",
+   "endpoint": "update_group_name"
+  },
+  {
+   "method": "POST",
+   "path": "/api/groups/{group_id}/read",
+   "auth": "required",
+   "roles": [],
+   "module": "app.api.groups",
+   "endpoint": "mark_group_read"
+  },
+  {
+   "method": "POST",
+   "path": "/api/groups/{group_id}/send",
+   "auth": "required",
+   "roles": [],
+   "module": "app.api.groups",
+   "endpoint": "send_group_message"
+  },
+  {
+   "method": "GET",
+   "path": "/api/growth/plan-overview",
+   "auth": "required",
+   "roles": [],
+   "module": "app.api.growth",
+   "endpoint": "plan_overview"
+  },
+  {
+   "method": "GET",
+   "path": "/api/growth/profile",
+   "auth": "required",
+   "roles": [],
+   "module": "app.api.growth",
+   "endpoint": "get_growth_profile"
+  },
+  {
+   "method": "GET",
+   "path": "/api/growth/projects",
+   "auth": "required",
+   "roles": [],
+   "module": "app.api.growth",
+   "endpoint": "list_projects"
+  },
+  {
+   "method": "POST",
+   "path": "/api/growth/projects",
+   "auth": "required",
+   "roles": [],
+   "module": "app.api.growth",
+   "endpoint": "create_project"
+  },
+  {
+   "method": "DELETE",
+   "path": "/api/growth/projects/{project_id}",
+   "auth": "required",
+   "roles": [],
+   "module": "app.api.growth",
+   "endpoint": "delete_project"
+  },
+  {
+   "method": "PUT",
+   "path": "/api/growth/projects/{project_id}",
+   "auth": "required",
+   "roles": [],
+   "module": "app.api.growth",
+   "endpoint": "update_project"
+  },
+  {
+   "method": "GET",
+   "path": "/api/growth/records",
+   "auth": "required",
+   "roles": [],
+   "module": "app.api.growth",
+   "endpoint": "list_records"
+  },
+  {
+   "method": "POST",
+   "path": "/api/growth/records",
+   "auth": "required",
+   "roles": [],
+   "module": "app.api.growth",
+   "endpoint": "create_record"
+  },
+  {
+   "method": "DELETE",
+   "path": "/api/growth/records/{record_id}",
+   "auth": "required",
+   "roles": [],
+   "module": "app.api.growth",
+   "endpoint": "delete_record"
+  },
+  {
+   "method": "PUT",
+   "path": "/api/growth/records/{record_id}",
+   "auth": "required",
+   "roles": [],
+   "module": "app.api.growth",
+   "endpoint": "update_record"
+  },
+  {
+   "method": "PUT",
+   "path": "/api/growth/skills",
+   "auth": "required",
+   "roles": [],
+   "module": "app.api.growth",
+   "endpoint": "update_skills"
+  },
+  {
+   "method": "GET",
+   "path": "/api/growth/users/{user_id}/projects",
+   "auth": "required",
+   "roles": [],
+   "module": "app.api.growth",
+   "endpoint": "list_user_projects"
+  },
+  {
+   "method": "GET",
+   "path": "/api/guardians",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "module": "app.api.guardian",
+   "endpoint": "list_guardians"
+  },
+  {
+   "method": "POST",
+   "path": "/api/guardians",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "module": "app.api.guardian",
+   "endpoint": "create_guardian"
+  },
+  {
+   "method": "GET",
+   "path": "/api/guardians/logs",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "module": "app.api.guardian",
+   "endpoint": "list_logs"
+  },
+  {
+   "method": "POST",
+   "path": "/api/guardians/logs",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "module": "app.api.guardian",
+   "endpoint": "create_log"
+  },
+  {
+   "method": "GET",
+   "path": "/api/guardians/logs/export",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "module": "app.api.guardian",
+   "endpoint": "export_logs"
+  },
+  {
+   "method": "POST",
+   "path": "/api/guardians/logs/import",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "module": "app.api.guardian",
+   "endpoint": "import_logs"
+  },
+  {
+   "method": "GET",
+   "path": "/api/guardians/logs/import-template",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "module": "app.api.guardian",
+   "endpoint": "download_import_template"
+  },
+  {
+   "method": "GET",
+   "path": "/api/guardians/logs/page",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "module": "app.api.guardian",
+   "endpoint": "list_logs_page"
+  },
+  {
+   "method": "DELETE",
+   "path": "/api/guardians/logs/{log_id}",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "module": "app.api.guardian",
+   "endpoint": "delete_log"
+  },
+  {
+   "method": "GET",
+   "path": "/api/guardians/logs/{log_id}/share-link",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "module": "app.api.guardian",
+   "endpoint": "get_log_share_link"
+  },
+  {
+   "method": "POST",
+   "path": "/api/guardians/logs/{log_id}/share-link",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "module": "app.api.guardian",
+   "endpoint": "create_share_link"
+  },
+  {
+   "method": "GET",
+   "path": "/api/guardians/overview",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "module": "app.api.guardian",
+   "endpoint": "overview"
+  },
+  {
+   "method": "POST",
+   "path": "/api/guardians/share-links/{link_id}/revoke",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "module": "app.api.guardian",
+   "endpoint": "revoke_share_link"
+  },
+  {
+   "method": "GET",
+   "path": "/api/guardians/share/{token}",
+   "auth": "none",
+   "roles": [],
+   "module": "app.api.guardian",
+   "endpoint": "view_shared_log"
+  },
+  {
+   "method": "DELETE",
+   "path": "/api/guardians/{guardian_id}",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "module": "app.api.guardian",
+   "endpoint": "delete_guardian"
+  },
+  {
+   "method": "PATCH",
+   "path": "/api/guardians/{guardian_id}",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "module": "app.api.guardian",
+   "endpoint": "update_guardian"
+  },
+  {
+   "method": "GET",
+   "path": "/api/health",
+   "auth": "none",
+   "roles": [],
+   "module": "app.main",
+   "endpoint": "health_check"
+  },
+  {
+   "method": "GET",
+   "path": "/api/help-requests",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "module": "app.api.help_request",
+   "endpoint": "list_for_teacher"
+  },
+  {
+   "method": "POST",
+   "path": "/api/help-requests",
+   "auth": "required",
+   "roles": [
+    "student"
+   ],
+   "module": "app.api.help_request",
+   "endpoint": "create_request"
+  },
+  {
+   "method": "GET",
+   "path": "/api/help-requests/mine",
+   "auth": "required",
+   "roles": [
+    "student"
+   ],
+   "module": "app.api.help_request",
+   "endpoint": "list_mine"
+  },
+  {
+   "method": "GET",
+   "path": "/api/help-requests/overview",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "module": "app.api.help_request",
+   "endpoint": "get_overview"
+  },
+  {
+   "method": "POST",
+   "path": "/api/help-requests/{request_id}/ai-handle",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "module": "app.api.help_request",
+   "endpoint": "ai_handle_request"
+  },
+  {
+   "method": "PUT",
+   "path": "/api/help-requests/{request_id}/reply",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "module": "app.api.help_request",
+   "endpoint": "reply_request"
+  },
+  {
+   "method": "GET",
+   "path": "/api/knowledge/search",
+   "auth": "required",
+   "roles": [],
+   "module": "app.api.knowledge",
+   "endpoint": "search_items"
+  },
+  {
+   "method": "GET",
+   "path": "/api/leave/all",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "module": "app.api.leave",
+   "endpoint": "list_all_requests"
+  },
+  {
+   "method": "POST",
+   "path": "/api/leave/create",
+   "auth": "required",
+   "roles": [],
+   "module": "app.api.leave",
+   "endpoint": "create_leave"
+  },
+  {
+   "method": "GET",
+   "path": "/api/leave/my",
+   "auth": "required",
+   "roles": [],
+   "module": "app.api.leave",
+   "endpoint": "list_my_requests"
+  },
+  {
+   "method": "GET",
+   "path": "/api/leave/pending",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "module": "app.api.leave",
+   "endpoint": "list_pending"
+  },
+  {
+   "method": "GET",
+   "path": "/api/leave/stats",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "module": "app.api.leave",
+   "endpoint": "leave_stats"
+  },
+  {
+   "method": "GET",
+   "path": "/api/leave/{id}/analyze",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "module": "app.api.leave",
+   "endpoint": "analyze_leave"
+  },
+  {
+   "method": "DELETE",
+   "path": "/api/leave/{leave_id}",
+   "auth": "required",
+   "roles": [],
+   "module": "app.api.leave",
+   "endpoint": "delete_leave"
+  },
+  {
+   "method": "POST",
+   "path": "/api/leave/{leave_id}/return",
+   "auth": "required",
+   "roles": [],
+   "module": "app.api.leave",
+   "endpoint": "confirm_return"
+  },
+  {
+   "method": "POST",
+   "path": "/api/leave/{leave_id}/review",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "module": "app.api.leave",
+   "endpoint": "review_leave"
+  },
+  {
+   "method": "GET",
+   "path": "/api/leave/{leave_id}/suggest",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "module": "app.api.leave",
+   "endpoint": "suggest_leave"
+  },
+  {
+   "method": "GET",
+   "path": "/api/lost-found/items",
+   "auth": "required",
+   "roles": [],
+   "module": "app.api.lost_found",
+   "endpoint": "list_items"
+  },
+  {
+   "method": "POST",
+   "path": "/api/lost-found/items",
+   "auth": "required",
+   "roles": [],
+   "module": "app.api.lost_found",
+   "endpoint": "create_item"
+  },
+  {
+   "method": "DELETE",
+   "path": "/api/lost-found/items/{item_id}",
+   "auth": "required",
+   "roles": [],
+   "module": "app.api.lost_found",
+   "endpoint": "delete_item"
+  },
+  {
+   "method": "GET",
+   "path": "/api/lost-found/items/{item_id}",
+   "auth": "required",
+   "roles": [],
+   "module": "app.api.lost_found",
+   "endpoint": "get_item"
+  },
+  {
+   "method": "POST",
+   "path": "/api/lost-found/items/{item_id}/comments",
+   "auth": "required",
+   "roles": [],
+   "module": "app.api.lost_found",
+   "endpoint": "create_comment"
+  },
+  {
+   "method": "PUT",
+   "path": "/api/lost-found/items/{item_id}/status",
+   "auth": "required",
+   "roles": [],
+   "module": "app.api.lost_found",
+   "endpoint": "update_status"
+  },
+  {
+   "method": "GET",
+   "path": "/api/lost-found/search",
+   "auth": "required",
+   "roles": [],
+   "module": "app.api.lost_found",
+   "endpoint": "search_items"
+  },
+  {
+   "method": "GET",
+   "path": "/api/materials",
+   "auth": "required",
+   "roles": [],
+   "module": "app.api.material",
+   "endpoint": "list_materials"
+  },
+  {
+   "method": "POST",
+   "path": "/api/materials",
+   "auth": "required",
+   "roles": [],
+   "module": "app.api.material",
+   "endpoint": "create_material"
+  },
+  {
+   "method": "DELETE",
+   "path": "/api/materials/{material_id}",
+   "auth": "required",
+   "roles": [],
+   "module": "app.api.material",
+   "endpoint": "delete_material"
+  },
+  {
+   "method": "GET",
+   "path": "/api/materials/{material_id}",
+   "auth": "required",
+   "roles": [],
+   "module": "app.api.material",
+   "endpoint": "get_material"
+  },
+  {
+   "method": "GET",
+   "path": "/api/mentor/scenes",
+   "auth": "required",
+   "roles": [],
+   "module": "app.api.mentor",
+   "endpoint": "list_enabled_scenes"
+  },
+  {
+   "method": "GET",
+   "path": "/api/messages/conversations",
+   "auth": "required",
+   "roles": [],
+   "module": "app.api.messages",
+   "endpoint": "get_conversations"
+  },
+  {
+   "method": "GET",
+   "path": "/api/messages/files",
+   "auth": "required",
+   "roles": [],
+   "module": "app.api.messages",
+   "endpoint": "list_shared_files"
+  },
+  {
+   "method": "GET",
+   "path": "/api/messages/pins",
+   "auth": "required",
+   "roles": [],
+   "module": "app.api.messages",
+   "endpoint": "list_session_pins"
+  },
+  {
+   "method": "PUT",
+   "path": "/api/messages/pins",
+   "auth": "required",
+   "roles": [],
+   "module": "app.api.messages",
+   "endpoint": "set_session_pin"
+  },
+  {
+   "method": "PUT",
+   "path": "/api/messages/read-all",
+   "auth": "required",
+   "roles": [],
+   "module": "app.api.messages",
+   "endpoint": "mark_all_read"
+  },
+  {
+   "method": "PUT",
+   "path": "/api/messages/read/{user_id}",
+   "auth": "required",
+   "roles": [],
+   "module": "app.api.messages",
+   "endpoint": "mark_read"
+  },
+  {
+   "method": "POST",
+   "path": "/api/messages/send",
+   "auth": "required",
+   "roles": [],
+   "module": "app.api.messages",
+   "endpoint": "send_message"
+  },
+  {
+   "method": "DELETE",
+   "path": "/api/messages/sessions/{session_key}",
+   "auth": "required",
+   "roles": [],
+   "module": "app.api.messages",
+   "endpoint": "delete_session"
+  },
+  {
+   "method": "GET",
+   "path": "/api/messages/unread-summary",
+   "auth": "required",
+   "roles": [],
+   "module": "app.api.messages",
+   "endpoint": "get_unread_summary"
+  },
+  {
+   "method": "WS",
+   "path": "/api/messages/ws",
+   "auth": "none",
+   "roles": [],
+   "module": "app.api.messages",
+   "endpoint": "websocket_chat"
+  },
+  {
+   "method": "GET",
+   "path": "/api/messages/{user_id}",
+   "auth": "required",
+   "roles": [],
+   "module": "app.api.messages",
+   "endpoint": "get_messages"
+  },
+  {
+   "method": "GET",
+   "path": "/api/ml/jobs/{job_id}",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "module": "app.api.ml_training",
+   "endpoint": "get_job"
+  },
+  {
+   "method": "GET",
+   "path": "/api/ml/runs",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "module": "app.api.ml_training",
+   "endpoint": "list_runs"
+  },
+  {
+   "method": "GET",
+   "path": "/api/ml/runs/{run_id}",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "module": "app.api.ml_training",
+   "endpoint": "get_run"
+  },
+  {
+   "method": "GET",
+   "path": "/api/ml/runs/{run_id}/file/{name}",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "module": "app.api.ml_training",
+   "endpoint": "get_run_file"
+  },
+  {
+   "method": "POST",
+   "path": "/api/ml/train",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "module": "app.api.ml_training",
+   "endpoint": "start_training"
+  },
+  {
+   "method": "GET",
+   "path": "/api/notifications",
+   "auth": "required",
+   "roles": [],
+   "module": "app.api.notification",
+   "endpoint": "get_notifications"
+  },
+  {
+   "method": "GET",
+   "path": "/api/notifications/count",
+   "auth": "required",
+   "roles": [],
+   "module": "app.api.notification",
+   "endpoint": "get_notification_count"
+  },
+  {
+   "method": "PUT",
+   "path": "/api/notifications/read",
+   "auth": "required",
+   "roles": [],
+   "module": "app.api.notification",
+   "endpoint": "mark_notifications_read"
+  },
+  {
+   "method": "PUT",
+   "path": "/api/notifications/read-all",
+   "auth": "required",
+   "roles": [],
+   "module": "app.api.notification",
+   "endpoint": "mark_all_notifications_read"
+  },
+  {
+   "method": "DELETE",
+   "path": "/api/notifications/{notification_id}",
+   "auth": "required",
+   "roles": [],
+   "module": "app.api.notification",
+   "endpoint": "delete_notification"
+  },
+  {
+   "method": "GET",
+   "path": "/api/peer-surveys",
+   "auth": "required",
+   "roles": [],
+   "module": "app.api.peer_survey",
+   "endpoint": "list_surveys"
+  },
+  {
+   "method": "POST",
+   "path": "/api/peer-surveys",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "module": "app.api.peer_survey",
+   "endpoint": "create_survey"
+  },
+  {
+   "method": "POST",
+   "path": "/api/peer-surveys/ai-draft",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "module": "app.api.peer_survey",
+   "endpoint": "ai_draft"
+  },
+  {
+   "method": "POST",
+   "path": "/api/peer-surveys/ai-suggestion",
+   "auth": "required",
+   "roles": [],
+   "module": "app.api.peer_survey",
+   "endpoint": "student_ai_suggestion"
+  },
+  {
+   "method": "GET",
+   "path": "/api/peer-surveys/mine",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "module": "app.api.peer_survey",
+   "endpoint": "my_results"
+  },
+  {
+   "method": "GET",
+   "path": "/api/peer-surveys/overview",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "module": "app.api.peer_survey",
+   "endpoint": "survey_overview"
+  },
+  {
+   "method": "DELETE",
+   "path": "/api/peer-surveys/{survey_id}",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "module": "app.api.peer_survey",
+   "endpoint": "delete_survey"
+  },
+  {
+   "method": "PUT",
+   "path": "/api/peer-surveys/{survey_id}",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "module": "app.api.peer_survey",
+   "endpoint": "update_survey"
+  },
+  {
+   "method": "GET",
+   "path": "/api/peer-surveys/{survey_id}/analysis",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "module": "app.api.peer_survey",
+   "endpoint": "survey_analysis"
+  },
+  {
+   "method": "POST",
+   "path": "/api/peer-surveys/{survey_id}/duplicate",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "module": "app.api.peer_survey",
+   "endpoint": "duplicate_survey"
+  },
+  {
+   "method": "POST",
+   "path": "/api/peer-surveys/{survey_id}/responses",
+   "auth": "required",
+   "roles": [],
+   "module": "app.api.peer_survey",
+   "endpoint": "submit_response"
+  },
+  {
+   "method": "GET",
+   "path": "/api/peer-surveys/{survey_id}/result",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "module": "app.api.peer_survey",
+   "endpoint": "survey_result"
+  },
+  {
+   "method": "PATCH",
+   "path": "/api/peer-surveys/{survey_id}/status",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "module": "app.api.peer_survey",
+   "endpoint": "update_status"
+  },
+  {
+   "method": "POST",
+   "path": "/api/plan/ai-suggest",
+   "auth": "required",
+   "roles": [],
+   "module": "app.api.plan",
+   "endpoint": "ai_suggest"
+  },
+  {
+   "method": "POST",
+   "path": "/api/plan/checkin",
+   "auth": "required",
+   "roles": [],
+   "module": "app.api.plan",
+   "endpoint": "create_checkin"
+  },
+  {
+   "method": "GET",
+   "path": "/api/plan/checkins",
+   "auth": "required",
+   "roles": [],
+   "module": "app.api.plan",
+   "endpoint": "list_checkins"
+  },
+  {
+   "method": "DELETE",
+   "path": "/api/plan/checkins/{checkin_id}",
+   "auth": "required",
+   "roles": [],
+   "module": "app.api.plan",
+   "endpoint": "delete_checkin"
+  },
+  {
+   "method": "POST",
+   "path": "/api/plan/checkins/{checkin_id}/share",
+   "auth": "required",
+   "roles": [],
+   "module": "app.api.plan",
+   "endpoint": "share_checkin"
+  },
+  {
+   "method": "POST",
+   "path": "/api/plan/generate",
+   "auth": "required",
+   "roles": [],
+   "module": "app.api.plan",
+   "endpoint": "generate_plan"
+  },
+  {
+   "method": "GET",
+   "path": "/api/plan/goals",
+   "auth": "required",
+   "roles": [],
+   "module": "app.api.plan",
+   "endpoint": "list_goals"
+  },
+  {
+   "method": "POST",
+   "path": "/api/plan/goals",
+   "auth": "required",
+   "roles": [],
+   "module": "app.api.plan",
+   "endpoint": "create_goal"
+  },
+  {
+   "method": "DELETE",
+   "path": "/api/plan/goals/{goal_id}",
+   "auth": "required",
+   "roles": [],
+   "module": "app.api.plan",
+   "endpoint": "delete_goal"
+  },
+  {
+   "method": "PUT",
+   "path": "/api/plan/goals/{goal_id}",
+   "auth": "required",
+   "roles": [],
+   "module": "app.api.plan",
+   "endpoint": "update_goal"
+  },
+  {
+   "method": "GET",
+   "path": "/api/plan/insights",
+   "auth": "required",
+   "roles": [],
+   "module": "app.api.plan",
+   "endpoint": "plan_insights"
+  },
+  {
+   "method": "GET",
+   "path": "/api/plan/plans",
+   "auth": "required",
+   "roles": [],
+   "module": "app.api.plan",
+   "endpoint": "list_plans"
+  },
+  {
+   "method": "POST",
+   "path": "/api/plan/plans",
+   "auth": "required",
+   "roles": [],
+   "module": "app.api.plan",
+   "endpoint": "create_plan"
+  },
+  {
+   "method": "DELETE",
+   "path": "/api/plan/plans/{plan_id}",
+   "auth": "required",
+   "roles": [],
+   "module": "app.api.plan",
+   "endpoint": "delete_plan"
+  },
+  {
+   "method": "PUT",
+   "path": "/api/plan/plans/{plan_id}",
+   "auth": "required",
+   "roles": [],
+   "module": "app.api.plan",
+   "endpoint": "update_plan"
+  },
+  {
+   "method": "POST",
+   "path": "/api/plan/plans/{plan_id}/rebalance",
+   "auth": "required",
+   "roles": [],
+   "module": "app.api.plan",
+   "endpoint": "rebalance_plan"
+  },
+  {
+   "method": "GET",
+   "path": "/api/plan/plans/{plan_id}/stages",
+   "auth": "required",
+   "roles": [],
+   "module": "app.api.plan",
+   "endpoint": "list_stages"
+  },
+  {
+   "method": "POST",
+   "path": "/api/plan/plans/{plan_id}/stages",
+   "auth": "required",
+   "roles": [],
+   "module": "app.api.plan",
+   "endpoint": "create_stage"
+  },
+  {
+   "method": "POST",
+   "path": "/api/plan/plans/{plan_id}/stages/ai-generate",
+   "auth": "required",
+   "roles": [],
+   "module": "app.api.plan",
+   "endpoint": "ai_generate_plan_stages"
+  },
+  {
+   "method": "POST",
+   "path": "/api/plan/quick-task",
+   "auth": "required",
+   "roles": [],
+   "module": "app.api.plan",
+   "endpoint": "create_quick_task"
+  },
+  {
+   "method": "GET",
+   "path": "/api/plan/reminders",
+   "auth": "required",
+   "roles": [],
+   "module": "app.api.plan",
+   "endpoint": "plan_reminders"
+  },
+  {
+   "method": "DELETE",
+   "path": "/api/plan/stages/{stage_id}",
+   "auth": "required",
+   "roles": [],
+   "module": "app.api.plan",
+   "endpoint": "delete_stage"
+  },
+  {
+   "method": "PUT",
+   "path": "/api/plan/stages/{stage_id}",
+   "auth": "required",
+   "roles": [],
+   "module": "app.api.plan",
+   "endpoint": "update_stage"
+  },
+  {
+   "method": "POST",
+   "path": "/api/plan/stages/{stage_id}/submit",
+   "auth": "required",
+   "roles": [],
+   "module": "app.api.plan",
+   "endpoint": "submit_stage"
+  },
+  {
+   "method": "GET",
+   "path": "/api/plan/streak",
+   "auth": "required",
+   "roles": [],
+   "module": "app.api.plan",
+   "endpoint": "get_streak"
+  },
+  {
+   "method": "GET",
+   "path": "/api/plan/tasks",
+   "auth": "required",
+   "roles": [],
+   "module": "app.api.plan",
+   "endpoint": "list_tasks"
+  },
+  {
+   "method": "POST",
+   "path": "/api/plan/tasks",
+   "auth": "required",
+   "roles": [],
+   "module": "app.api.plan",
+   "endpoint": "create_task"
+  },
+  {
+   "method": "DELETE",
+   "path": "/api/plan/tasks/{task_id}",
+   "auth": "required",
+   "roles": [],
+   "module": "app.api.plan",
+   "endpoint": "delete_task"
+  },
+  {
+   "method": "PUT",
+   "path": "/api/plan/tasks/{task_id}",
+   "auth": "required",
+   "roles": [],
+   "module": "app.api.plan",
+   "endpoint": "update_task"
+  },
+  {
+   "method": "POST",
+   "path": "/api/plan/tasks/{task_id}/records",
+   "auth": "required",
+   "roles": [],
+   "module": "app.api.plan",
+   "endpoint": "create_task_record"
+  },
+  {
+   "method": "GET",
+   "path": "/api/plan/today",
+   "auth": "required",
+   "roles": [],
+   "module": "app.api.plan",
+   "endpoint": "get_today"
+  },
+  {
+   "method": "GET",
+   "path": "/api/plan/weekly-report",
+   "auth": "required",
+   "roles": [],
+   "module": "app.api.plan",
+   "endpoint": "weekly_report"
+  },
+  {
+   "method": "GET",
+   "path": "/api/platforms",
+   "auth": "required",
+   "roles": [],
+   "module": "app.api.external_platform",
+   "endpoint": "list_platforms"
+  },
+  {
+   "method": "POST",
+   "path": "/api/platforms",
+   "auth": "required",
+   "roles": [],
+   "module": "app.api.external_platform",
+   "endpoint": "add_my_platform"
+  },
+  {
+   "method": "GET",
+   "path": "/api/platforms/catalog",
+   "auth": "required",
+   "roles": [],
+   "module": "app.api.external_platform",
+   "endpoint": "catalog"
+  },
+  {
+   "method": "POST",
+   "path": "/api/platforms/validate",
+   "auth": "required",
+   "roles": [],
+   "module": "app.api.external_platform",
+   "endpoint": "validate_platform_url"
+  },
+  {
+   "method": "DELETE",
+   "path": "/api/platforms/{platform_id}",
+   "auth": "required",
+   "roles": [],
+   "module": "app.api.external_platform",
+   "endpoint": "delete_my_platform"
+  },
+  {
+   "method": "GET",
+   "path": "/api/portfolio/certificates",
+   "auth": "required",
+   "roles": [],
+   "module": "app.api.portfolio",
+   "endpoint": "list_certificates"
+  },
+  {
+   "method": "POST",
+   "path": "/api/portfolio/certificates",
+   "auth": "required",
+   "roles": [],
+   "module": "app.api.portfolio",
+   "endpoint": "create_certificate"
+  },
+  {
+   "method": "GET",
+   "path": "/api/portfolio/certificates/admin/list",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "module": "app.api.portfolio",
+   "endpoint": "list_certificates_for_admin"
+  },
+  {
+   "method": "DELETE",
+   "path": "/api/portfolio/certificates/{cert_id}",
+   "auth": "required",
+   "roles": [],
+   "module": "app.api.portfolio",
+   "endpoint": "delete_certificate"
+  },
+  {
+   "method": "PUT",
+   "path": "/api/portfolio/certificates/{cert_id}",
+   "auth": "required",
+   "roles": [],
+   "module": "app.api.portfolio",
+   "endpoint": "update_certificate"
+  },
+  {
+   "method": "POST",
+   "path": "/api/portfolio/certificates/{cert_id}/review",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "module": "app.api.portfolio",
+   "endpoint": "review_certificate"
+  },
+  {
+   "method": "POST",
+   "path": "/api/portfolio/resume/generate",
+   "auth": "required",
+   "roles": [],
+   "module": "app.api.portfolio",
+   "endpoint": "resume_generate"
+  },
+  {
+   "method": "POST",
+   "path": "/api/portfolio/resume/match",
+   "auth": "required",
+   "roles": [],
+   "module": "app.api.portfolio",
+   "endpoint": "resume_match"
+  },
+  {
+   "method": "GET",
+   "path": "/api/portfolio/resume/options",
+   "auth": "none",
+   "roles": [],
+   "module": "app.api.portfolio",
+   "endpoint": "resume_options"
+  },
+  {
+   "method": "GET",
+   "path": "/api/portfolio/resume/template-preview",
+   "auth": "required",
+   "roles": [],
+   "module": "app.api.portfolio",
+   "endpoint": "resume_template_preview"
+  },
+  {
+   "method": "GET",
+   "path": "/api/portfolio/resumes",
+   "auth": "required",
+   "roles": [],
+   "module": "app.api.portfolio",
+   "endpoint": "list_resumes"
+  },
+  {
+   "method": "POST",
+   "path": "/api/portfolio/resumes",
+   "auth": "required",
+   "roles": [],
+   "module": "app.api.portfolio",
+   "endpoint": "create_resume"
+  },
+  {
+   "method": "DELETE",
+   "path": "/api/portfolio/resumes/{resume_id}",
+   "auth": "required",
+   "roles": [],
+   "module": "app.api.portfolio",
+   "endpoint": "delete_resume"
+  },
+  {
+   "method": "PUT",
+   "path": "/api/portfolio/resumes/{resume_id}/current",
+   "auth": "required",
+   "roles": [],
+   "module": "app.api.portfolio",
+   "endpoint": "set_current_resume"
+  },
+  {
+   "method": "GET",
+   "path": "/api/proactive/actions",
+   "auth": "required",
+   "roles": [],
+   "module": "app.api.proactive",
+   "endpoint": "list_actions"
+  },
+  {
+   "method": "GET",
+   "path": "/api/proactive/actions/count",
+   "auth": "required",
+   "roles": [],
+   "module": "app.api.proactive",
+   "endpoint": "action_count"
+  },
+  {
+   "method": "POST",
+   "path": "/api/proactive/actions/{action_id}/acted",
+   "auth": "required",
+   "roles": [],
+   "module": "app.api.proactive",
+   "endpoint": "mark_acted"
+  },
+  {
+   "method": "POST",
+   "path": "/api/proactive/actions/{action_id}/dismiss",
+   "auth": "required",
+   "roles": [],
+   "module": "app.api.proactive",
+   "endpoint": "dismiss"
+  },
+  {
+   "method": "POST",
+   "path": "/api/proactive/actions/{action_id}/read",
+   "auth": "required",
+   "roles": [],
+   "module": "app.api.proactive",
+   "endpoint": "mark_read"
+  },
+  {
+   "method": "GET",
+   "path": "/api/profile/cohort/{student_id}",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "module": "app.api.profile",
+   "endpoint": "get_student_cohort"
+  },
+  {
+   "method": "GET",
+   "path": "/api/profile/me",
+   "auth": "required",
+   "roles": [],
+   "module": "app.api.profile",
+   "endpoint": "get_my_profile"
+  },
+  {
+   "method": "GET",
+   "path": "/api/profile/me/trajectory",
+   "auth": "required",
+   "roles": [],
+   "module": "app.api.profile",
+   "endpoint": "get_my_trajectory"
+  },
+  {
+   "method": "POST",
+   "path": "/api/profile/refresh",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "module": "app.api.profile",
+   "endpoint": "refresh_profiles"
+  },
+  {
+   "method": "GET",
+   "path": "/api/profile/student/{student_id}",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "module": "app.api.profile",
+   "endpoint": "get_student_profile"
+  },
+  {
+   "method": "GET",
+   "path": "/api/profile/student/{student_id}/risk-indicators",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "module": "app.api.profile",
+   "endpoint": "get_student_risk_indicators"
+  },
+  {
+   "method": "GET",
+   "path": "/api/profile/student/{student_id}/trajectory",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "module": "app.api.profile",
+   "endpoint": "get_student_trajectory"
+  },
+  {
+   "method": "GET",
+   "path": "/api/profile/student/{student_id}/trends",
+   "auth": "required",
+   "roles": [],
+   "module": "app.api.profile",
+   "endpoint": "get_student_trends"
+  },
+  {
+   "method": "GET",
+   "path": "/api/realtime/stream",
+   "auth": "none",
+   "roles": [],
+   "module": "app.api.realtime",
+   "endpoint": "realtime_stream"
+  },
+  {
+   "method": "GET",
+   "path": "/api/resources/favorites",
+   "auth": "required",
+   "roles": [],
+   "module": "app.api.resources",
+   "endpoint": "list_favorites"
+  },
+  {
+   "method": "POST",
+   "path": "/api/resources/favorites",
+   "auth": "required",
+   "roles": [],
+   "module": "app.api.resources",
+   "endpoint": "create_favorite"
+  },
+  {
+   "method": "DELETE",
+   "path": "/api/resources/favorites/{fav_id}",
+   "auth": "required",
+   "roles": [],
+   "module": "app.api.resources",
+   "endpoint": "delete_favorite"
+  },
+  {
+   "method": "GET",
+   "path": "/api/resources/history",
+   "auth": "required",
+   "roles": [],
+   "module": "app.api.resources",
+   "endpoint": "list_learning_history"
+  },
+  {
+   "method": "GET",
+   "path": "/api/resources/items",
+   "auth": "required",
+   "roles": [],
+   "module": "app.api.resources",
+   "endpoint": "list_items"
+  },
+  {
+   "method": "GET",
+   "path": "/api/resources/recommend",
+   "auth": "required",
+   "roles": [],
+   "module": "app.api.resources",
+   "endpoint": "recommend"
+  },
+  {
+   "method": "GET",
+   "path": "/api/resources/study",
+   "auth": "required",
+   "roles": [],
+   "module": "app.api.study_resource",
+   "endpoint": "list_study_resources"
+  },
+  {
+   "method": "POST",
+   "path": "/api/resources/track",
+   "auth": "required",
+   "roles": [],
+   "module": "app.api.resources",
+   "endpoint": "track_resource"
+  },
+  {
+   "method": "GET",
+   "path": "/api/service/tickets",
+   "auth": "required",
+   "roles": [],
+   "module": "app.api.service",
+   "endpoint": "list_tickets"
+  },
+  {
+   "method": "POST",
+   "path": "/api/service/tickets",
+   "auth": "required",
+   "roles": [],
+   "module": "app.api.service",
+   "endpoint": "create_ticket"
+  },
+  {
+   "method": "PUT",
+   "path": "/api/service/tickets/{ticket_id}/approve",
+   "auth": "required",
+   "roles": [],
+   "module": "app.api.service",
+   "endpoint": "approve_ticket"
+  },
+  {
+   "method": "PUT",
+   "path": "/api/service/tickets/{ticket_id}/cancel",
+   "auth": "required",
+   "roles": [],
+   "module": "app.api.service",
+   "endpoint": "cancel_ticket"
+  },
+  {
+   "method": "PUT",
+   "path": "/api/service/tickets/{ticket_id}/claim",
+   "auth": "required",
+   "roles": [],
+   "module": "app.api.service",
+   "endpoint": "claim_ticket"
+  },
+  {
+   "method": "GET",
+   "path": "/api/settings",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "module": "app.api.setting",
+   "endpoint": "get_settings"
+  },
+  {
+   "method": "PUT",
+   "path": "/api/settings",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "module": "app.api.setting",
+   "endpoint": "batch_update_settings"
+  },
+  {
+   "method": "POST",
+   "path": "/api/settings/branding/generate",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "module": "app.api.branding",
+   "endpoint": "generate_design_images"
+  },
+  {
+   "method": "POST",
+   "path": "/api/settings/branding/upload",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "module": "app.api.branding",
+   "endpoint": "upload_branding_image"
+  },
+  {
+   "method": "GET",
+   "path": "/api/settings/public",
+   "auth": "none",
+   "roles": [],
+   "module": "app.api.setting",
+   "endpoint": "read_public_settings"
+  },
+  {
+   "method": "POST",
+   "path": "/api/settings/tts/test",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "module": "app.api.setting",
+   "endpoint": "test_tts_synthesis"
+  },
+  {
+   "method": "GET",
+   "path": "/api/settings/voice/info",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "module": "app.api.setting",
+   "endpoint": "get_voice_pipeline_info"
+  },
+  {
+   "method": "POST",
+   "path": "/api/settings/wechat-mp/deploy",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "module": "app.api.wechat_mp",
+   "endpoint": "deploy"
+  },
+  {
+   "method": "GET",
+   "path": "/api/settings/wechat-mp/info",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "module": "app.api.wechat_mp",
+   "endpoint": "get_info"
+  },
+  {
+   "method": "POST",
+   "path": "/api/settings/wechat-mp/verify",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "module": "app.api.wechat_mp",
+   "endpoint": "verify"
+  },
+  {
+   "method": "GET",
+   "path": "/api/settings/{key}",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "module": "app.api.setting",
+   "endpoint": "get_setting"
+  },
+  {
+   "method": "PUT",
+   "path": "/api/settings/{key}",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "module": "app.api.setting",
+   "endpoint": "update_setting"
+  },
+  {
+   "method": "GET",
+   "path": "/api/social/contacts",
+   "auth": "required",
+   "roles": [],
+   "module": "app.api.social",
+   "endpoint": "list_contacts"
+  },
+  {
+   "method": "DELETE",
+   "path": "/api/social/follow/{user_id}",
+   "auth": "required",
+   "roles": [],
+   "module": "app.api.social",
+   "endpoint": "unfollow_user"
+  },
+  {
+   "method": "POST",
+   "path": "/api/social/follow/{user_id}",
+   "auth": "required",
+   "roles": [],
+   "module": "app.api.social",
+   "endpoint": "follow_user"
+  },
+  {
+   "method": "GET",
+   "path": "/api/social/forum-messages",
+   "auth": "required",
+   "roles": [],
+   "module": "app.api.social",
+   "endpoint": "list_forum_messages"
+  },
+  {
+   "method": "PUT",
+   "path": "/api/social/forum-messages/read",
+   "auth": "required",
+   "roles": [],
+   "module": "app.api.social",
+   "endpoint": "mark_forum_read"
+  },
+  {
+   "method": "GET",
+   "path": "/api/social/forum-messages/unread-count",
+   "auth": "required",
+   "roles": [],
+   "module": "app.api.social",
+   "endpoint": "forum_unread_count"
+  },
+  {
+   "method": "GET",
+   "path": "/api/social/friend-settings",
+   "auth": "required",
+   "roles": [],
+   "module": "app.api.social",
+   "endpoint": "list_friend_settings"
+  },
+  {
+   "method": "GET",
+   "path": "/api/social/friend-settings/{peer_id}",
+   "auth": "required",
+   "roles": [],
+   "module": "app.api.social",
+   "endpoint": "get_friend_setting"
+  },
+  {
+   "method": "PUT",
+   "path": "/api/social/friend-settings/{peer_id}",
+   "auth": "required",
+   "roles": [],
+   "module": "app.api.social",
+   "endpoint": "update_friend_setting"
+  },
+  {
+   "method": "GET",
+   "path": "/api/social/relation/{user_id}",
+   "auth": "required",
+   "roles": [],
+   "module": "app.api.social",
+   "endpoint": "get_relation"
+  },
+  {
+   "method": "GET",
+   "path": "/api/social/suggestions",
+   "auth": "required",
+   "roles": [],
+   "module": "app.api.social",
+   "endpoint": "list_suggestions"
+  },
+  {
+   "method": "GET",
+   "path": "/api/student/academic-warnings",
+   "auth": "required",
+   "roles": [],
+   "module": "app.api.academic_warning",
+   "endpoint": "student_warnings"
+  },
+  {
+   "method": "POST",
+   "path": "/api/student/academic-warnings/{warning_id}/ack",
+   "auth": "required",
+   "roles": [],
+   "module": "app.api.academic_warning",
+   "endpoint": "ack_warning"
+  },
+  {
+   "method": "GET",
+   "path": "/api/student/announcements",
+   "auth": "required",
+   "roles": [],
+   "module": "app.api.announcement",
+   "endpoint": "list_student_announcements"
+  },
+  {
+   "method": "GET",
+   "path": "/api/student/announcements/unread-count",
+   "auth": "required",
+   "roles": [],
+   "module": "app.api.announcement",
+   "endpoint": "unread_count"
+  },
+  {
+   "method": "POST",
+   "path": "/api/student/announcements/{announcement_id}/read",
+   "auth": "required",
+   "roles": [],
+   "module": "app.api.announcement",
+   "endpoint": "mark_read"
+  },
+  {
+   "method": "GET",
+   "path": "/api/student/care/events",
+   "auth": "required",
+   "roles": [
+    "student"
+   ],
+   "module": "app.api.care_student",
+   "endpoint": "my_events"
+  },
+  {
+   "method": "GET",
+   "path": "/api/student/care/praises",
+   "auth": "required",
+   "roles": [
+    "student"
+   ],
+   "module": "app.api.care_student",
+   "endpoint": "my_praises"
+  },
+  {
+   "method": "POST",
+   "path": "/api/student/care/praises/{praise_id}/ack",
+   "auth": "required",
+   "roles": [
+    "student"
+   ],
+   "module": "app.api.care_student",
+   "endpoint": "acknowledge_praise"
+  },
+  {
+   "method": "GET",
+   "path": "/api/student/care/records",
+   "auth": "required",
+   "roles": [
+    "student"
+   ],
+   "module": "app.api.care_student",
+   "endpoint": "my_records"
+  },
+  {
+   "method": "GET",
+   "path": "/api/student/care/summary",
+   "auth": "required",
+   "roles": [
+    "student"
+   ],
+   "module": "app.api.care_student",
+   "endpoint": "my_summary"
+  },
+  {
+   "method": "GET",
+   "path": "/api/student/care/visits",
+   "auth": "required",
+   "roles": [
+    "student"
+   ],
+   "module": "app.api.care_student",
+   "endpoint": "my_visits"
+  },
+  {
+   "method": "GET",
+   "path": "/api/study-room/overview",
+   "auth": "required",
+   "roles": [],
+   "module": "app.api.study_room",
+   "endpoint": "overview"
+  },
+  {
+   "method": "POST",
+   "path": "/api/study-room/sessions",
+   "auth": "required",
+   "roles": [],
+   "module": "app.api.study_room",
+   "endpoint": "create_session"
+  },
+  {
+   "method": "POST",
+   "path": "/api/teacher-ai/draft",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "module": "app.api.teacher_ai",
+   "endpoint": "draft"
+  },
+  {
+   "method": "GET",
+   "path": "/api/teacher-tasks",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "module": "app.api.teacher_task",
+   "endpoint": "list_tasks"
+  },
+  {
+   "method": "POST",
+   "path": "/api/teacher-tasks",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "module": "app.api.teacher_task",
+   "endpoint": "create_task"
+  },
+  {
+   "method": "POST",
+   "path": "/api/teacher-tasks/auto-generate",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "module": "app.api.teacher_task",
+   "endpoint": "auto_generate"
+  },
+  {
+   "method": "GET",
+   "path": "/api/teacher-tasks/summary",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "module": "app.api.teacher_task",
+   "endpoint": "get_summary"
+  },
+  {
+   "method": "DELETE",
+   "path": "/api/teacher-tasks/{task_id}",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "module": "app.api.teacher_task",
+   "endpoint": "delete_task"
+  },
+  {
+   "method": "PATCH",
+   "path": "/api/teacher-tasks/{task_id}",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "module": "app.api.teacher_task",
+   "endpoint": "update_task"
+  },
+  {
+   "method": "GET",
+   "path": "/api/teacher/announcement-classes",
+   "auth": "required",
+   "roles": [],
+   "module": "app.api.announcement",
+   "endpoint": "list_announcement_classes"
+  },
+  {
+   "method": "GET",
+   "path": "/api/teacher/announcements",
+   "auth": "required",
+   "roles": [],
+   "module": "app.api.announcement",
+   "endpoint": "list_teacher_announcements"
+  },
+  {
+   "method": "POST",
+   "path": "/api/teacher/announcements",
+   "auth": "required",
+   "roles": [],
+   "module": "app.api.announcement",
+   "endpoint": "create_announcement"
+  },
+  {
+   "method": "GET",
+   "path": "/api/teacher/announcements/page",
+   "auth": "required",
+   "roles": [],
+   "module": "app.api.announcement",
+   "endpoint": "list_teacher_announcements_page"
+  },
+  {
+   "method": "GET",
+   "path": "/api/teacher/announcements/reach",
+   "auth": "required",
+   "roles": [],
+   "module": "app.api.announcement",
+   "endpoint": "announcement_reach"
+  },
+  {
+   "method": "POST",
+   "path": "/api/teacher/announcements/remind",
+   "auth": "required",
+   "roles": [],
+   "module": "app.api.announcement",
+   "endpoint": "remind_unread_announcements"
+  },
+  {
+   "method": "DELETE",
+   "path": "/api/teacher/announcements/{announcement_id}",
+   "auth": "required",
+   "roles": [],
+   "module": "app.api.announcement",
+   "endpoint": "delete_announcement"
+  },
+  {
+   "method": "PUT",
+   "path": "/api/teacher/announcements/{announcement_id}",
+   "auth": "required",
+   "roles": [],
+   "module": "app.api.announcement",
+   "endpoint": "update_announcement"
+  },
+  {
+   "method": "POST",
+   "path": "/api/teacher/announcements/{announcement_id}/republish",
+   "auth": "required",
+   "roles": [],
+   "module": "app.api.announcement",
+   "endpoint": "republish_announcement"
+  },
+  {
+   "method": "POST",
+   "path": "/api/teacher/announcements/{announcement_id}/withdraw",
+   "auth": "required",
+   "roles": [],
+   "module": "app.api.announcement",
+   "endpoint": "withdraw_announcement"
+  },
+  {
+   "method": "GET",
+   "path": "/api/teacher/class-evaluation",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "module": "app.api.teacher",
+   "endpoint": "class_evaluation"
+  },
+  {
+   "method": "GET",
+   "path": "/api/teacher/class-stats",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "module": "app.api.teacher",
+   "endpoint": "class_stats"
+  },
+  {
+   "method": "GET",
+   "path": "/api/teacher/dashboard",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "module": "app.api.teacher",
+   "endpoint": "dashboard_stats"
+  },
+  {
+   "method": "GET",
+   "path": "/api/teacher/growth-stats",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "module": "app.api.teacher",
+   "endpoint": "growth_stats"
+  },
+  {
+   "method": "GET",
+   "path": "/api/teacher/schedules",
+   "auth": "required",
+   "roles": [],
+   "module": "app.api.announcement",
+   "endpoint": "list_schedules"
+  },
+  {
+   "method": "POST",
+   "path": "/api/teacher/schedules",
+   "auth": "required",
+   "roles": [],
+   "module": "app.api.announcement",
+   "endpoint": "create_schedule"
+  },
+  {
+   "method": "GET",
+   "path": "/api/teacher/schedules/overdue",
+   "auth": "required",
+   "roles": [],
+   "module": "app.api.announcement",
+   "endpoint": "list_overdue_schedules"
+  },
+  {
+   "method": "DELETE",
+   "path": "/api/teacher/schedules/{schedule_id}",
+   "auth": "required",
+   "roles": [],
+   "module": "app.api.announcement",
+   "endpoint": "delete_schedule"
+  },
+  {
+   "method": "PATCH",
+   "path": "/api/teacher/schedules/{schedule_id}",
+   "auth": "required",
+   "roles": [],
+   "module": "app.api.announcement",
+   "endpoint": "update_schedule_status"
+  },
+  {
+   "method": "GET",
+   "path": "/api/teacher/students",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "module": "app.api.teacher",
+   "endpoint": "list_students"
+  },
+  {
+   "method": "POST",
+   "path": "/api/teacher/students/import",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "module": "app.api.teacher",
+   "endpoint": "import_students"
+  },
+  {
+   "method": "GET",
+   "path": "/api/teacher/students/{student_id}",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "module": "app.api.teacher",
+   "endpoint": "get_student_detail"
+  },
+  {
+   "method": "GET",
+   "path": "/api/teacher/students/{student_id}/insight",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "module": "app.api.teacher",
+   "endpoint": "student_insight"
+  },
+  {
+   "method": "POST",
+   "path": "/api/teacher/students/{student_id}/insight/task",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "module": "app.api.teacher",
+   "endpoint": "student_insight_to_task"
+  },
+  {
+   "method": "GET",
+   "path": "/api/teacher/suggest-contacts",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "module": "app.api.teacher",
+   "endpoint": "suggest_contacts"
+  },
+  {
+   "method": "POST",
+   "path": "/api/teacher/suggest-contacts/persist",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "module": "app.api.teacher",
+   "endpoint": "persist_contact_suggestions"
+  },
+  {
+   "method": "POST",
+   "path": "/api/upload",
+   "auth": "required",
+   "roles": [],
+   "module": "app.api.upload",
+   "endpoint": "upload_file"
+  },
+  {
+   "method": "POST",
+   "path": "/api/upload/chat-file",
+   "auth": "required",
+   "roles": [],
+   "module": "app.api.upload",
+   "endpoint": "upload_chat_file"
+  },
+  {
+   "method": "WS",
+   "path": "/api/voice/ws",
+   "auth": "none",
+   "roles": [],
+   "module": "app.api.voice",
+   "endpoint": "voice_websocket"
+  },
+  {
+   "method": "GET",
+   "path": "/uploads/{path:path}",
+   "auth": "required",
+   "roles": [],
+   "module": "app.api.files",
+   "endpoint": "download_file_legacy"
+  }
+ ]
+}

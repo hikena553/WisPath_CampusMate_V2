@@ -1,0 +1,645 @@
+{
+ "generated_by": "tools/contract/gen_routes.py",
+ "java_phases": [],
+ "java_prefixes": [
+  "/api/health",
+  "/api/auth/login",
+  "/api/auth/logout",
+  "/api/auth/me",
+  "/api/auth/captcha",
+  "/api/auth/quick-login",
+  "/api/auth/quick-credential"
+ ],
+ "routes": [
+  {
+   "prefix": "/api/admin/courses/batch",
+   "phase": "P3",
+   "backend": "python",
+   "count": 1
+  },
+  {
+   "prefix": "/api/admin/courses/import",
+   "phase": "P3",
+   "backend": "python",
+   "count": 1
+  },
+  {
+   "prefix": "/api/admin/courses/summary",
+   "phase": "P3",
+   "backend": "python",
+   "count": 1
+  },
+  {
+   "prefix": "/api/admin/courses/sync",
+   "phase": "P10",
+   "backend": "python",
+   "count": 1
+  },
+  {
+   "prefix": "/api/admin/courses/xique",
+   "phase": "P10",
+   "backend": "python",
+   "count": 2
+  },
+  {
+   "prefix": "/api/admin/class-groups/{cg_id}",
+   "phase": "P1",
+   "backend": "python",
+   "count": 2
+  },
+  {
+   "prefix": "/api/admin/class-groups/{class_group_id}",
+   "phase": "P3",
+   "backend": "python",
+   "count": 1
+  },
+  {
+   "prefix": "/api/admin/courses/{course_id}",
+   "phase": "P3",
+   "backend": "python",
+   "count": 2
+  },
+  {
+   "prefix": "/api/admin/academic-warnings",
+   "phase": "P3",
+   "backend": "python",
+   "count": 8
+  },
+  {
+   "prefix": "/api/admin/agent-runs",
+   "phase": "P2",
+   "backend": "python",
+   "count": 2
+  },
+  {
+   "prefix": "/api/admin/agents",
+   "phase": "P2",
+   "backend": "python",
+   "count": 6
+  },
+  {
+   "prefix": "/api/admin/class-groups",
+   "phase": "P1",
+   "backend": "python",
+   "count": 2
+  },
+  {
+   "prefix": "/api/admin/colleges",
+   "phase": "P1",
+   "backend": "python",
+   "count": 4
+  },
+  {
+   "prefix": "/api/admin/contents",
+   "phase": "P5",
+   "backend": "python",
+   "count": 2
+  },
+  {
+   "prefix": "/api/admin/courses",
+   "phase": "P3",
+   "backend": "python",
+   "count": 2
+  },
+  {
+   "prefix": "/api/admin/curriculum",
+   "phase": "P3",
+   "backend": "python",
+   "count": 11
+  },
+  {
+   "prefix": "/api/admin/dashboard",
+   "phase": "P10",
+   "backend": "python",
+   "count": 2
+  },
+  {
+   "prefix": "/api/admin/exams",
+   "phase": "P3",
+   "backend": "python",
+   "count": 5
+  },
+  {
+   "prefix": "/api/admin/export",
+   "phase": "P1",
+   "backend": "python",
+   "count": 1
+  },
+  {
+   "prefix": "/api/admin/feeds",
+   "phase": "P5",
+   "backend": "python",
+   "count": 8
+  },
+  {
+   "prefix": "/api/admin/grades",
+   "phase": "P3",
+   "backend": "python",
+   "count": 5
+  },
+  {
+   "prefix": "/api/admin/import",
+   "phase": "P1",
+   "backend": "python",
+   "count": 1
+  },
+  {
+   "prefix": "/api/admin/knowledge",
+   "phase": "P2",
+   "backend": "python",
+   "count": 17
+  },
+  {
+   "prefix": "/api/admin/majors",
+   "phase": "P1",
+   "backend": "python",
+   "count": 4
+  },
+  {
+   "prefix": "/api/admin/media",
+   "phase": "P5",
+   "backend": "python",
+   "count": 12
+  },
+  {
+   "prefix": "/api/admin/mentor",
+   "phase": "P10",
+   "backend": "python",
+   "count": 5
+  },
+  {
+   "prefix": "/api/admin/messages",
+   "phase": "P10",
+   "backend": "python",
+   "count": 1
+  },
+  {
+   "prefix": "/api/admin/org-scope",
+   "phase": "P1",
+   "backend": "python",
+   "count": 1
+  },
+  {
+   "prefix": "/api/admin/password-reset-requests",
+   "phase": "P1",
+   "backend": "python",
+   "count": 3
+  },
+  {
+   "prefix": "/api/admin/platforms",
+   "phase": "P4",
+   "backend": "python",
+   "count": 4
+  },
+  {
+   "prefix": "/api/admin/reset-password",
+   "phase": "P1",
+   "backend": "python",
+   "count": 1
+  },
+  {
+   "prefix": "/api/admin/retake-intents",
+   "phase": "P3",
+   "backend": "python",
+   "count": 2
+  },
+  {
+   "prefix": "/api/admin/semesters",
+   "phase": "P3",
+   "backend": "python",
+   "count": 5
+  },
+  {
+   "prefix": "/api/admin/students",
+   "phase": "P1",
+   "backend": "python",
+   "count": 4
+  },
+  {
+   "prefix": "/api/admin/study-resources",
+   "phase": "P4",
+   "backend": "python",
+   "count": 4
+  },
+  {
+   "prefix": "/api/admin/system",
+   "phase": "P10",
+   "backend": "python",
+   "count": 7
+  },
+  {
+   "prefix": "/api/admin/users",
+   "phase": "P1",
+   "backend": "python",
+   "count": 1
+  },
+  {
+   "prefix": "/api/agent/analyze",
+   "phase": "P2",
+   "backend": "python",
+   "count": 1
+  },
+  {
+   "prefix": "/api/agent/chat",
+   "phase": "P2",
+   "backend": "python",
+   "count": 1
+  },
+  {
+   "prefix": "/api/agent/conversations",
+   "phase": "P7",
+   "backend": "python",
+   "count": 8
+  },
+  {
+   "prefix": "/api/agent/daily-report",
+   "phase": "P2",
+   "backend": "python",
+   "count": 1
+  },
+  {
+   "prefix": "/api/agent/proactive",
+   "phase": "P2",
+   "backend": "python",
+   "count": 2
+  },
+  {
+   "prefix": "/api/agent/recommendations",
+   "phase": "P2",
+   "backend": "python",
+   "count": 1
+  },
+  {
+   "prefix": "/api/agent/speech-to-text",
+   "phase": "P2",
+   "backend": "python",
+   "count": 1
+  },
+  {
+   "prefix": "/api/agent/teacher-daily-report",
+   "phase": "P2",
+   "backend": "python",
+   "count": 1
+  },
+  {
+   "prefix": "/api/auth/captcha",
+   "phase": "PILOT",
+   "backend": "java",
+   "count": 1
+  },
+  {
+   "prefix": "/api/auth/login",
+   "phase": "PILOT",
+   "backend": "java",
+   "count": 1
+  },
+  {
+   "prefix": "/api/auth/logout",
+   "phase": "PILOT",
+   "backend": "java",
+   "count": 1
+  },
+  {
+   "prefix": "/api/auth/me",
+   "phase": "PILOT",
+   "backend": "java",
+   "count": 1
+  },
+  {
+   "prefix": "/api/auth/quick-credential",
+   "phase": "PILOT",
+   "backend": "java",
+   "count": 1
+  },
+  {
+   "prefix": "/api/auth/quick-login",
+   "phase": "PILOT",
+   "backend": "java",
+   "count": 1
+  },
+  {
+   "prefix": "/api/settings/branding",
+   "phase": "P1",
+   "backend": "python",
+   "count": 2
+  },
+  {
+   "prefix": "/api/settings/public",
+   "phase": "P1",
+   "backend": "python",
+   "count": 1
+  },
+  {
+   "prefix": "/api/settings/tts",
+   "phase": "P1",
+   "backend": "python",
+   "count": 1
+  },
+  {
+   "prefix": "/api/settings/voice",
+   "phase": "P1",
+   "backend": "python",
+   "count": 1
+  },
+  {
+   "prefix": "/api/settings/wechat-mp",
+   "phase": "P10",
+   "backend": "python",
+   "count": 3
+  },
+  {
+   "prefix": "/api/student/academic-warnings",
+   "phase": "P3",
+   "backend": "python",
+   "count": 2
+  },
+  {
+   "prefix": "/api/student/announcements",
+   "phase": "P5",
+   "backend": "python",
+   "count": 3
+  },
+  {
+   "prefix": "/api/student/care",
+   "phase": "P9",
+   "backend": "python",
+   "count": 6
+  },
+  {
+   "prefix": "/api/teacher/announcement-classes",
+   "phase": "P5",
+   "backend": "python",
+   "count": 1
+  },
+  {
+   "prefix": "/api/teacher/announcements",
+   "phase": "P5",
+   "backend": "python",
+   "count": 9
+  },
+  {
+   "prefix": "/api/teacher/schedules",
+   "phase": "P5",
+   "backend": "python",
+   "count": 5
+  },
+  {
+   "prefix": "/api/teacher/students",
+   "phase": "P1",
+   "backend": "python",
+   "count": 1
+  },
+  {
+   "prefix": "/api/settings/{key}",
+   "phase": "P1",
+   "backend": "python",
+   "count": 2
+  },
+  {
+   "prefix": "/api/academic",
+   "phase": "P3",
+   "backend": "python",
+   "count": 14
+  },
+  {
+   "prefix": "/api/approval",
+   "phase": "P8",
+   "backend": "python",
+   "count": 5
+  },
+  {
+   "prefix": "/api/auth",
+   "phase": "P1",
+   "backend": "python",
+   "count": 22
+  },
+  {
+   "prefix": "/api/badges",
+   "phase": "P4",
+   "backend": "python",
+   "count": 6
+  },
+  {
+   "prefix": "/api/butler",
+   "phase": "P10",
+   "backend": "python",
+   "count": 3
+  },
+  {
+   "prefix": "/api/campus",
+   "phase": "P5",
+   "backend": "python",
+   "count": 15
+  },
+  {
+   "prefix": "/api/care-center",
+   "phase": "P9",
+   "backend": "python",
+   "count": 24
+  },
+  {
+   "prefix": "/api/care-records",
+   "phase": "P9",
+   "backend": "python",
+   "count": 5
+  },
+  {
+   "prefix": "/api/community",
+   "phase": "P6",
+   "backend": "python",
+   "count": 21
+  },
+  {
+   "prefix": "/api/crisis",
+   "phase": "P9",
+   "backend": "python",
+   "count": 13
+  },
+  {
+   "prefix": "/api/emotions",
+   "phase": "P9",
+   "backend": "python",
+   "count": 6
+  },
+  {
+   "prefix": "/api/feedbacks",
+   "phase": "P5",
+   "backend": "python",
+   "count": 8
+  },
+  {
+   "prefix": "/api/feeds",
+   "phase": "P5",
+   "backend": "python",
+   "count": 7
+  },
+  {
+   "prefix": "/api/files",
+   "phase": "P1",
+   "backend": "python",
+   "count": 1
+  },
+  {
+   "prefix": "/api/groups",
+   "phase": "P7",
+   "backend": "python",
+   "count": 19
+  },
+  {
+   "prefix": "/api/growth",
+   "phase": "P4",
+   "backend": "python",
+   "count": 12
+  },
+  {
+   "prefix": "/api/guardians",
+   "phase": "P9",
+   "backend": "python",
+   "count": 16
+  },
+  {
+   "prefix": "/api/health",
+   "phase": "PILOT",
+   "backend": "java",
+   "count": 1
+  },
+  {
+   "prefix": "/api/help-requests",
+   "phase": "P8",
+   "backend": "python",
+   "count": 6
+  },
+  {
+   "prefix": "/api/knowledge",
+   "phase": "P2",
+   "backend": "python",
+   "count": 1
+  },
+  {
+   "prefix": "/api/leave",
+   "phase": "P8",
+   "backend": "python",
+   "count": 10
+  },
+  {
+   "prefix": "/api/lost-found",
+   "phase": "P5",
+   "backend": "python",
+   "count": 7
+  },
+  {
+   "prefix": "/api/materials",
+   "phase": "P4",
+   "backend": "python",
+   "count": 4
+  },
+  {
+   "prefix": "/api/mentor",
+   "phase": "P10",
+   "backend": "python",
+   "count": 1
+  },
+  {
+   "prefix": "/api/messages",
+   "phase": "P7",
+   "backend": "python",
+   "count": 11
+  },
+  {
+   "prefix": "/api/notifications",
+   "phase": "P7",
+   "backend": "python",
+   "count": 5
+  },
+  {
+   "prefix": "/api/peer-surveys",
+   "phase": "P8",
+   "backend": "python",
+   "count": 13
+  },
+  {
+   "prefix": "/api/plan",
+   "phase": "P4",
+   "backend": "python",
+   "count": 32
+  },
+  {
+   "prefix": "/api/platforms",
+   "phase": "P4",
+   "backend": "python",
+   "count": 5
+  },
+  {
+   "prefix": "/api/portfolio",
+   "phase": "P4",
+   "backend": "python",
+   "count": 14
+  },
+  {
+   "prefix": "/api/proactive",
+   "phase": "P9",
+   "backend": "python",
+   "count": 5
+  },
+  {
+   "prefix": "/api/profile",
+   "phase": "P1",
+   "backend": "python",
+   "count": 8
+  },
+  {
+   "prefix": "/api/realtime",
+   "phase": "P7",
+   "backend": "python",
+   "count": 1
+  },
+  {
+   "prefix": "/api/resources",
+   "phase": "P4",
+   "backend": "python",
+   "count": 8
+  },
+  {
+   "prefix": "/api/service",
+   "phase": "P8",
+   "backend": "python",
+   "count": 5
+  },
+  {
+   "prefix": "/api/settings",
+   "phase": "P1",
+   "backend": "python",
+   "count": 2
+  },
+  {
+   "prefix": "/api/social",
+   "phase": "P6",
+   "backend": "python",
+   "count": 11
+  },
+  {
+   "prefix": "/api/study-room",
+   "phase": "P4",
+   "backend": "python",
+   "count": 2
+  },
+  {
+   "prefix": "/api/teacher-tasks",
+   "phase": "P10",
+   "backend": "python",
+   "count": 6
+  },
+  {
+   "prefix": "/api/upload",
+   "phase": "P1",
+   "backend": "python",
+   "count": 2
+  },
+  {
+   "prefix": "/uploads/{path:path}",
+   "phase": "P1",
+   "backend": "python",
+   "count": 1
+  }
+ ]
+}

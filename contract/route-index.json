@@ -1,0 +1,7250 @@
+{
+ "generated_by": "tools/contract/coverage.py",
+ "total_operations": 569,
+ "operations": [
+  {
+   "method": "POST",
+   "path": "/api/teacher-ai/draft",
+   "phase": "DELETE",
+   "module": "app.api.teacher_ai",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "used": false,
+   "used_by": []
+  },
+  {
+   "method": "GET",
+   "path": "/api/teacher/class-evaluation",
+   "phase": "DELETE",
+   "module": "app.api.teacher",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "used": false,
+   "used_by": []
+  },
+  {
+   "method": "GET",
+   "path": "/api/teacher/class-stats",
+   "phase": "DELETE",
+   "module": "app.api.teacher",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "used": false,
+   "used_by": []
+  },
+  {
+   "method": "GET",
+   "path": "/api/teacher/dashboard",
+   "phase": "DELETE",
+   "module": "app.api.teacher",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "used": false,
+   "used_by": []
+  },
+  {
+   "method": "GET",
+   "path": "/api/teacher/growth-stats",
+   "phase": "DELETE",
+   "module": "app.api.teacher",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "used": false,
+   "used_by": []
+  },
+  {
+   "method": "GET",
+   "path": "/api/teacher/students",
+   "phase": "DELETE",
+   "module": "app.api.teacher",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "used": false,
+   "used_by": []
+  },
+  {
+   "method": "POST",
+   "path": "/api/teacher/students/import",
+   "phase": "DELETE",
+   "module": "app.api.teacher",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "used": false,
+   "used_by": []
+  },
+  {
+   "method": "GET",
+   "path": "/api/teacher/students/{student_id}",
+   "phase": "DELETE",
+   "module": "app.api.teacher",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "used": false,
+   "used_by": []
+  },
+  {
+   "method": "POST",
+   "path": "/api/teacher/students/{student_id}/insight/task",
+   "phase": "DELETE",
+   "module": "app.api.teacher",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "used": false,
+   "used_by": []
+  },
+  {
+   "method": "GET",
+   "path": "/api/teacher/suggest-contacts",
+   "phase": "DELETE",
+   "module": "app.api.teacher",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "used": false,
+   "used_by": []
+  },
+  {
+   "method": "POST",
+   "path": "/api/teacher/suggest-contacts/persist",
+   "phase": "DELETE",
+   "module": "app.api.teacher",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "used": false,
+   "used_by": []
+  },
+  {
+   "method": "GET",
+   "path": "/api/ml/jobs/{job_id}",
+   "phase": "LEGACY",
+   "module": "app.api.ml_training",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "used": false,
+   "used_by": []
+  },
+  {
+   "method": "GET",
+   "path": "/api/ml/runs",
+   "phase": "LEGACY",
+   "module": "app.api.ml_training",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "used": false,
+   "used_by": []
+  },
+  {
+   "method": "GET",
+   "path": "/api/ml/runs/{run_id}",
+   "phase": "LEGACY",
+   "module": "app.api.ml_training",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "used": false,
+   "used_by": []
+  },
+  {
+   "method": "GET",
+   "path": "/api/ml/runs/{run_id}/file/{name}",
+   "phase": "LEGACY",
+   "module": "app.api.ml_training",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "used": false,
+   "used_by": []
+  },
+  {
+   "method": "POST",
+   "path": "/api/ml/train",
+   "phase": "LEGACY",
+   "module": "app.api.ml_training",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "used": false,
+   "used_by": []
+  },
+  {
+   "method": "WS",
+   "path": "/api/voice/ws",
+   "phase": "LEGACY",
+   "module": "app.api.voice",
+   "auth": "none",
+   "roles": [],
+   "used": false,
+   "used_by": []
+  },
+  {
+   "method": "GET",
+   "path": "/api/health",
+   "phase": "P0",
+   "module": "app.main",
+   "auth": "none",
+   "roles": [],
+   "used": false,
+   "used_by": []
+  },
+  {
+   "method": "GET",
+   "path": "/api/admin/class-groups",
+   "phase": "P1",
+   "module": "app.api.organization",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/organization.ts"
+   ]
+  },
+  {
+   "method": "POST",
+   "path": "/api/admin/class-groups",
+   "phase": "P1",
+   "module": "app.api.organization",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/organization.ts"
+   ]
+  },
+  {
+   "method": "DELETE",
+   "path": "/api/admin/class-groups/{cg_id}",
+   "phase": "P1",
+   "module": "app.api.organization",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/organization.ts"
+   ]
+  },
+  {
+   "method": "PUT",
+   "path": "/api/admin/class-groups/{cg_id}",
+   "phase": "P1",
+   "module": "app.api.organization",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/organization.ts"
+   ]
+  },
+  {
+   "method": "GET",
+   "path": "/api/admin/colleges",
+   "phase": "P1",
+   "module": "app.api.organization",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/organization.ts"
+   ]
+  },
+  {
+   "method": "POST",
+   "path": "/api/admin/colleges",
+   "phase": "P1",
+   "module": "app.api.organization",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/organization.ts"
+   ]
+  },
+  {
+   "method": "DELETE",
+   "path": "/api/admin/colleges/{college_id}",
+   "phase": "P1",
+   "module": "app.api.organization",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/organization.ts"
+   ]
+  },
+  {
+   "method": "PUT",
+   "path": "/api/admin/colleges/{college_id}",
+   "phase": "P1",
+   "module": "app.api.organization",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/organization.ts"
+   ]
+  },
+  {
+   "method": "GET",
+   "path": "/api/admin/export",
+   "phase": "P1",
+   "module": "app.api.admin.users",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/admin.ts"
+   ]
+  },
+  {
+   "method": "POST",
+   "path": "/api/admin/import",
+   "phase": "P1",
+   "module": "app.api.admin.users",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/admin.ts"
+   ]
+  },
+  {
+   "method": "GET",
+   "path": "/api/admin/majors",
+   "phase": "P1",
+   "module": "app.api.organization",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/organization.ts"
+   ]
+  },
+  {
+   "method": "POST",
+   "path": "/api/admin/majors",
+   "phase": "P1",
+   "module": "app.api.organization",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/organization.ts"
+   ]
+  },
+  {
+   "method": "DELETE",
+   "path": "/api/admin/majors/{major_id}",
+   "phase": "P1",
+   "module": "app.api.organization",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/organization.ts"
+   ]
+  },
+  {
+   "method": "PUT",
+   "path": "/api/admin/majors/{major_id}",
+   "phase": "P1",
+   "module": "app.api.organization",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/organization.ts"
+   ]
+  },
+  {
+   "method": "GET",
+   "path": "/api/admin/org-scope",
+   "phase": "P1",
+   "module": "app.api.organization",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/organization.ts"
+   ]
+  },
+  {
+   "method": "GET",
+   "path": "/api/admin/password-reset-requests",
+   "phase": "P1",
+   "module": "app.api.admin.password_reset",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "used": false,
+   "used_by": []
+  },
+  {
+   "method": "POST",
+   "path": "/api/admin/password-reset-requests/{request_id}/approve",
+   "phase": "P1",
+   "module": "app.api.admin.password_reset",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "used": false,
+   "used_by": []
+  },
+  {
+   "method": "POST",
+   "path": "/api/admin/password-reset-requests/{request_id}/reject",
+   "phase": "P1",
+   "module": "app.api.admin.password_reset",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/admin.ts"
+   ]
+  },
+  {
+   "method": "POST",
+   "path": "/api/admin/reset-password/{user_id}",
+   "phase": "P1",
+   "module": "app.api.admin.users",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/admin.ts"
+   ]
+  },
+  {
+   "method": "GET",
+   "path": "/api/admin/students",
+   "phase": "P1",
+   "module": "app.api.admin.users",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/admin.ts"
+   ]
+  },
+  {
+   "method": "GET",
+   "path": "/api/admin/students/stats",
+   "phase": "P1",
+   "module": "app.api.admin.users",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/admin.ts"
+   ]
+  },
+  {
+   "method": "GET",
+   "path": "/api/admin/students/{student_id}",
+   "phase": "P1",
+   "module": "app.api.admin.users",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/adminService.ts"
+   ]
+  },
+  {
+   "method": "PUT",
+   "path": "/api/admin/students/{student_id}",
+   "phase": "P1",
+   "module": "app.api.admin.users",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/admin.ts"
+   ]
+  },
+  {
+   "method": "PUT",
+   "path": "/api/admin/users/{user_id}/status",
+   "phase": "P1",
+   "module": "app.api.admin.users",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/adminService.ts"
+   ]
+  },
+  {
+   "method": "GET",
+   "path": "/api/auth/captcha",
+   "phase": "P1",
+   "module": "app.api.auth",
+   "auth": "none",
+   "roles": [],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/auth.ts"
+   ]
+  },
+  {
+   "method": "PUT",
+   "path": "/api/auth/change-password",
+   "phase": "P1",
+   "module": "app.api.auth",
+   "auth": "required",
+   "roles": [],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/user.ts"
+   ]
+  },
+  {
+   "method": "POST",
+   "path": "/api/auth/forgot-password",
+   "phase": "P1",
+   "module": "app.api.auth",
+   "auth": "none",
+   "roles": [],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/auth.ts"
+   ]
+  },
+  {
+   "method": "GET",
+   "path": "/api/auth/forgot-password/{request_id}",
+   "phase": "P1",
+   "module": "app.api.auth",
+   "auth": "none",
+   "roles": [],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/auth.ts"
+   ]
+  },
+  {
+   "method": "POST",
+   "path": "/api/auth/login",
+   "phase": "P1",
+   "module": "app.api.auth",
+   "auth": "none",
+   "roles": [],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/auth.ts"
+   ]
+  },
+  {
+   "method": "POST",
+   "path": "/api/auth/logout",
+   "phase": "P1",
+   "module": "app.api.auth",
+   "auth": "none",
+   "roles": [],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/auth.ts"
+   ]
+  },
+  {
+   "method": "GET",
+   "path": "/api/auth/me",
+   "phase": "P1",
+   "module": "app.api.auth",
+   "auth": "required",
+   "roles": [],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/auth.ts"
+   ]
+  },
+  {
+   "method": "POST",
+   "path": "/api/auth/phone-login",
+   "phase": "P1",
+   "module": "app.api.auth",
+   "auth": "none",
+   "roles": [],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/auth.ts"
+   ]
+  },
+  {
+   "method": "POST",
+   "path": "/api/auth/phone/bind",
+   "phase": "P1",
+   "module": "app.api.auth",
+   "auth": "required",
+   "roles": [],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/auth.ts"
+   ]
+  },
+  {
+   "method": "PUT",
+   "path": "/api/auth/profile",
+   "phase": "P1",
+   "module": "app.api.auth",
+   "auth": "required",
+   "roles": [],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/user.ts"
+   ]
+  },
+  {
+   "method": "GET",
+   "path": "/api/auth/qq/authorize",
+   "phase": "P1",
+   "module": "app.api.auth",
+   "auth": "optional",
+   "roles": [],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/auth.ts"
+   ]
+  },
+  {
+   "method": "GET",
+   "path": "/api/auth/qq/callback",
+   "phase": "P1",
+   "module": "app.api.auth",
+   "auth": "none",
+   "roles": [],
+   "used": false,
+   "used_by": []
+  },
+  {
+   "method": "POST",
+   "path": "/api/auth/qq/exchange",
+   "phase": "P1",
+   "module": "app.api.auth",
+   "auth": "none",
+   "roles": [],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/auth.ts"
+   ]
+  },
+  {
+   "method": "POST",
+   "path": "/api/auth/qq/unbind",
+   "phase": "P1",
+   "module": "app.api.auth",
+   "auth": "required",
+   "roles": [],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/auth.ts"
+   ]
+  },
+  {
+   "method": "POST",
+   "path": "/api/auth/quick-credential",
+   "phase": "P1",
+   "module": "app.api.auth",
+   "auth": "required",
+   "roles": [],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/auth.ts"
+   ]
+  },
+  {
+   "method": "POST",
+   "path": "/api/auth/quick-login",
+   "phase": "P1",
+   "module": "app.api.auth",
+   "auth": "none",
+   "roles": [],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/auth.ts"
+   ]
+  },
+  {
+   "method": "POST",
+   "path": "/api/auth/register",
+   "phase": "P1",
+   "module": "app.api.auth",
+   "auth": "none",
+   "roles": [],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/auth.ts"
+   ]
+  },
+  {
+   "method": "GET",
+   "path": "/api/auth/register/options",
+   "phase": "P1",
+   "module": "app.api.auth",
+   "auth": "none",
+   "roles": [],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/auth.ts"
+   ]
+  },
+  {
+   "method": "POST",
+   "path": "/api/auth/register/phone/verify",
+   "phase": "P1",
+   "module": "app.api.auth",
+   "auth": "none",
+   "roles": [],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/auth.ts"
+   ]
+  },
+  {
+   "method": "POST",
+   "path": "/api/auth/register/sms/send",
+   "phase": "P1",
+   "module": "app.api.auth",
+   "auth": "none",
+   "roles": [],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/auth.ts"
+   ]
+  },
+  {
+   "method": "POST",
+   "path": "/api/auth/sms/send",
+   "phase": "P1",
+   "module": "app.api.auth",
+   "auth": "optional",
+   "roles": [],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/auth.ts"
+   ]
+  },
+  {
+   "method": "GET",
+   "path": "/api/auth/teachers",
+   "phase": "P1",
+   "module": "app.api.auth",
+   "auth": "required",
+   "roles": [],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/user.ts"
+   ]
+  },
+  {
+   "method": "GET",
+   "path": "/api/files/{category}/{filename}",
+   "phase": "P1",
+   "module": "app.api.files",
+   "auth": "optional",
+   "roles": [],
+   "used": false,
+   "used_by": []
+  },
+  {
+   "method": "GET",
+   "path": "/api/profile/cohort/{student_id}",
+   "phase": "P1",
+   "module": "app.api.profile",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "used": false,
+   "used_by": []
+  },
+  {
+   "method": "GET",
+   "path": "/api/profile/me",
+   "phase": "P1",
+   "module": "app.api.profile",
+   "auth": "required",
+   "roles": [],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/growth.ts"
+   ]
+  },
+  {
+   "method": "GET",
+   "path": "/api/profile/me/trajectory",
+   "phase": "P1",
+   "module": "app.api.profile",
+   "auth": "required",
+   "roles": [],
+   "used": false,
+   "used_by": []
+  },
+  {
+   "method": "POST",
+   "path": "/api/profile/refresh",
+   "phase": "P1",
+   "module": "app.api.profile",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "used": false,
+   "used_by": []
+  },
+  {
+   "method": "GET",
+   "path": "/api/profile/student/{student_id}",
+   "phase": "P1",
+   "module": "app.api.profile",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/adminService.ts"
+   ]
+  },
+  {
+   "method": "GET",
+   "path": "/api/profile/student/{student_id}/risk-indicators",
+   "phase": "P1",
+   "module": "app.api.profile",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "used": false,
+   "used_by": []
+  },
+  {
+   "method": "GET",
+   "path": "/api/profile/student/{student_id}/trajectory",
+   "phase": "P1",
+   "module": "app.api.profile",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "used": false,
+   "used_by": []
+  },
+  {
+   "method": "GET",
+   "path": "/api/profile/student/{student_id}/trends",
+   "phase": "P1",
+   "module": "app.api.profile",
+   "auth": "required",
+   "roles": [],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/adminService.ts"
+   ]
+  },
+  {
+   "method": "GET",
+   "path": "/api/settings",
+   "phase": "P1",
+   "module": "app.api.setting",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/setting.ts"
+   ]
+  },
+  {
+   "method": "PUT",
+   "path": "/api/settings",
+   "phase": "P1",
+   "module": "app.api.setting",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/setting.ts"
+   ]
+  },
+  {
+   "method": "POST",
+   "path": "/api/settings/branding/generate",
+   "phase": "P1",
+   "module": "app.api.branding",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/setting.ts"
+   ]
+  },
+  {
+   "method": "POST",
+   "path": "/api/settings/branding/upload",
+   "phase": "P1",
+   "module": "app.api.branding",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "used": false,
+   "used_by": []
+  },
+  {
+   "method": "GET",
+   "path": "/api/settings/public",
+   "phase": "P1",
+   "module": "app.api.setting",
+   "auth": "none",
+   "roles": [],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/setting.ts"
+   ]
+  },
+  {
+   "method": "POST",
+   "path": "/api/settings/tts/test",
+   "phase": "P1",
+   "module": "app.api.setting",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/setting.ts"
+   ]
+  },
+  {
+   "method": "GET",
+   "path": "/api/settings/voice/info",
+   "phase": "P1",
+   "module": "app.api.setting",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/setting.ts"
+   ]
+  },
+  {
+   "method": "GET",
+   "path": "/api/settings/{key}",
+   "phase": "P1",
+   "module": "app.api.setting",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/setting.ts"
+   ]
+  },
+  {
+   "method": "PUT",
+   "path": "/api/settings/{key}",
+   "phase": "P1",
+   "module": "app.api.setting",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/setting.ts"
+   ]
+  },
+  {
+   "method": "GET",
+   "path": "/api/teacher/students/{student_id}/insight",
+   "phase": "P1",
+   "module": "app.api.teacher",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/adminService.ts"
+   ]
+  },
+  {
+   "method": "POST",
+   "path": "/api/upload",
+   "phase": "P1",
+   "module": "app.api.upload",
+   "auth": "required",
+   "roles": [],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/upload.ts",
+    "frontend/src/components/agent/ChatPanel.vue",
+    "frontend/src/components/upload/UploadBtn.vue"
+   ]
+  },
+  {
+   "method": "POST",
+   "path": "/api/upload/chat-file",
+   "phase": "P1",
+   "module": "app.api.upload",
+   "auth": "required",
+   "roles": [],
+   "used": false,
+   "used_by": []
+  },
+  {
+   "method": "GET",
+   "path": "/uploads/{path:path}",
+   "phase": "P1",
+   "module": "app.api.files",
+   "auth": "required",
+   "roles": [],
+   "used": false,
+   "used_by": []
+  },
+  {
+   "method": "POST",
+   "path": "/api/admin/courses/sync/xique",
+   "phase": "P10",
+   "module": "app.api.admin.xique",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "used": false,
+   "used_by": []
+  },
+  {
+   "method": "GET",
+   "path": "/api/admin/courses/xique/config",
+   "phase": "P10",
+   "module": "app.api.admin.xique",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/academic.ts"
+   ]
+  },
+  {
+   "method": "POST",
+   "path": "/api/admin/courses/xique/config",
+   "phase": "P10",
+   "module": "app.api.admin.xique",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/academic.ts"
+   ]
+  },
+  {
+   "method": "GET",
+   "path": "/api/admin/dashboard",
+   "phase": "P10",
+   "module": "app.api.admin.dashboard",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/admin.ts"
+   ]
+  },
+  {
+   "method": "GET",
+   "path": "/api/admin/dashboard/trends",
+   "phase": "P10",
+   "module": "app.api.admin.dashboard",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/admin.ts"
+   ]
+  },
+  {
+   "method": "GET",
+   "path": "/api/admin/mentor/scenes",
+   "phase": "P10",
+   "module": "app.api.mentor",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/mentor.ts"
+   ]
+  },
+  {
+   "method": "POST",
+   "path": "/api/admin/mentor/scenes",
+   "phase": "P10",
+   "module": "app.api.mentor",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/mentor.ts"
+   ]
+  },
+  {
+   "method": "DELETE",
+   "path": "/api/admin/mentor/scenes/{scene_id}",
+   "phase": "P10",
+   "module": "app.api.mentor",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/mentor.ts"
+   ]
+  },
+  {
+   "method": "PUT",
+   "path": "/api/admin/mentor/scenes/{scene_id}",
+   "phase": "P10",
+   "module": "app.api.mentor",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/mentor.ts"
+   ]
+  },
+  {
+   "method": "GET",
+   "path": "/api/admin/mentor/scenes/{scene_id}/versions",
+   "phase": "P10",
+   "module": "app.api.mentor",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/mentor.ts"
+   ]
+  },
+  {
+   "method": "GET",
+   "path": "/api/admin/messages",
+   "phase": "P10",
+   "module": "app.api.admin.messages",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/admin.ts"
+   ]
+  },
+  {
+   "method": "POST",
+   "path": "/api/admin/system/backup",
+   "phase": "P10",
+   "module": "app.api.admin.system",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/adminService.ts"
+   ]
+  },
+  {
+   "method": "GET",
+   "path": "/api/admin/system/backups",
+   "phase": "P10",
+   "module": "app.api.admin.system",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/adminService.ts"
+   ]
+  },
+  {
+   "method": "DELETE",
+   "path": "/api/admin/system/backups/{name}",
+   "phase": "P10",
+   "module": "app.api.admin.system",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/adminService.ts"
+   ]
+  },
+  {
+   "method": "GET",
+   "path": "/api/admin/system/backups/{name}",
+   "phase": "P10",
+   "module": "app.api.admin.system",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "used": false,
+   "used_by": []
+  },
+  {
+   "method": "GET",
+   "path": "/api/admin/system/logs",
+   "phase": "P10",
+   "module": "app.api.admin.system",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/adminService.ts"
+   ]
+  },
+  {
+   "method": "POST",
+   "path": "/api/admin/system/maintenance",
+   "phase": "P10",
+   "module": "app.api.admin.system",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/admin.ts"
+   ]
+  },
+  {
+   "method": "GET",
+   "path": "/api/admin/system/overview",
+   "phase": "P10",
+   "module": "app.api.admin.system",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/admin.ts"
+   ]
+  },
+  {
+   "method": "GET",
+   "path": "/api/butler/briefing",
+   "phase": "P10",
+   "module": "app.api.butler",
+   "auth": "required",
+   "roles": [],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/butler.ts"
+   ]
+  },
+  {
+   "method": "POST",
+   "path": "/api/butler/chat",
+   "phase": "P10",
+   "module": "app.api.butler",
+   "auth": "required",
+   "roles": [],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/butler.ts"
+   ]
+  },
+  {
+   "method": "POST",
+   "path": "/api/butler/summarize",
+   "phase": "P10",
+   "module": "app.api.butler",
+   "auth": "required",
+   "roles": [],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/butler.ts"
+   ]
+  },
+  {
+   "method": "GET",
+   "path": "/api/mentor/scenes",
+   "phase": "P10",
+   "module": "app.api.mentor",
+   "auth": "required",
+   "roles": [],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/mentor.ts"
+   ]
+  },
+  {
+   "method": "POST",
+   "path": "/api/settings/wechat-mp/deploy",
+   "phase": "P10",
+   "module": "app.api.wechat_mp",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/setting.ts"
+   ]
+  },
+  {
+   "method": "GET",
+   "path": "/api/settings/wechat-mp/info",
+   "phase": "P10",
+   "module": "app.api.wechat_mp",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/setting.ts"
+   ]
+  },
+  {
+   "method": "POST",
+   "path": "/api/settings/wechat-mp/verify",
+   "phase": "P10",
+   "module": "app.api.wechat_mp",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/setting.ts"
+   ]
+  },
+  {
+   "method": "GET",
+   "path": "/api/teacher-tasks",
+   "phase": "P10",
+   "module": "app.api.teacher_task",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/teacherTasks.ts"
+   ]
+  },
+  {
+   "method": "POST",
+   "path": "/api/teacher-tasks",
+   "phase": "P10",
+   "module": "app.api.teacher_task",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/teacherTasks.ts"
+   ]
+  },
+  {
+   "method": "POST",
+   "path": "/api/teacher-tasks/auto-generate",
+   "phase": "P10",
+   "module": "app.api.teacher_task",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/teacherTasks.ts"
+   ]
+  },
+  {
+   "method": "GET",
+   "path": "/api/teacher-tasks/summary",
+   "phase": "P10",
+   "module": "app.api.teacher_task",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/teacherTasks.ts"
+   ]
+  },
+  {
+   "method": "DELETE",
+   "path": "/api/teacher-tasks/{task_id}",
+   "phase": "P10",
+   "module": "app.api.teacher_task",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/teacherTasks.ts"
+   ]
+  },
+  {
+   "method": "PATCH",
+   "path": "/api/teacher-tasks/{task_id}",
+   "phase": "P10",
+   "module": "app.api.teacher_task",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/teacherTasks.ts"
+   ]
+  },
+  {
+   "method": "GET",
+   "path": "/api/admin/agent-runs",
+   "phase": "P2",
+   "module": "app.api.admin.agents",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/adminService.ts"
+   ]
+  },
+  {
+   "method": "GET",
+   "path": "/api/admin/agent-runs/page",
+   "phase": "P2",
+   "module": "app.api.admin.agents",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/adminService.ts"
+   ]
+  },
+  {
+   "method": "GET",
+   "path": "/api/admin/agents",
+   "phase": "P2",
+   "module": "app.api.admin.agents",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/adminService.ts"
+   ]
+  },
+  {
+   "method": "POST",
+   "path": "/api/admin/agents",
+   "phase": "P2",
+   "module": "app.api.admin.agents",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/adminService.ts"
+   ]
+  },
+  {
+   "method": "DELETE",
+   "path": "/api/admin/agents/{code}",
+   "phase": "P2",
+   "module": "app.api.admin.agents",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/adminService.ts"
+   ]
+  },
+  {
+   "method": "PUT",
+   "path": "/api/admin/agents/{code}",
+   "phase": "P2",
+   "module": "app.api.admin.agents",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/adminService.ts"
+   ]
+  },
+  {
+   "method": "POST",
+   "path": "/api/admin/agents/{code}/rollback/{version}",
+   "phase": "P2",
+   "module": "app.api.admin.agents",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/adminService.ts"
+   ]
+  },
+  {
+   "method": "GET",
+   "path": "/api/admin/agents/{code}/versions",
+   "phase": "P2",
+   "module": "app.api.admin.agents",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "used": false,
+   "used_by": []
+  },
+  {
+   "method": "GET",
+   "path": "/api/admin/knowledge",
+   "phase": "P2",
+   "module": "app.api.admin.knowledge",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/admin.ts"
+   ]
+  },
+  {
+   "method": "POST",
+   "path": "/api/admin/knowledge",
+   "phase": "P2",
+   "module": "app.api.admin.knowledge",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/admin.ts"
+   ]
+  },
+  {
+   "method": "DELETE",
+   "path": "/api/admin/knowledge/chunks/{chunk_id}",
+   "phase": "P2",
+   "module": "app.api.admin.knowledge",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "used": false,
+   "used_by": []
+  },
+  {
+   "method": "PUT",
+   "path": "/api/admin/knowledge/chunks/{chunk_id}",
+   "phase": "P2",
+   "module": "app.api.admin.knowledge",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "used": false,
+   "used_by": []
+  },
+  {
+   "method": "GET",
+   "path": "/api/admin/knowledge/documents",
+   "phase": "P2",
+   "module": "app.api.admin.knowledge",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/admin.ts"
+   ]
+  },
+  {
+   "method": "DELETE",
+   "path": "/api/admin/knowledge/documents/{doc_id}",
+   "phase": "P2",
+   "module": "app.api.admin.knowledge",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/admin.ts"
+   ]
+  },
+  {
+   "method": "GET",
+   "path": "/api/admin/knowledge/documents/{doc_id}/chunks",
+   "phase": "P2",
+   "module": "app.api.admin.knowledge",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "used": false,
+   "used_by": []
+  },
+  {
+   "method": "POST",
+   "path": "/api/admin/knowledge/documents/{doc_id}/refetch",
+   "phase": "P2",
+   "module": "app.api.admin.knowledge",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "used": false,
+   "used_by": []
+  },
+  {
+   "method": "GET",
+   "path": "/api/admin/knowledge/embedding-config",
+   "phase": "P2",
+   "module": "app.api.admin.knowledge",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/admin.ts"
+   ]
+  },
+  {
+   "method": "POST",
+   "path": "/api/admin/knowledge/embedding-config",
+   "phase": "P2",
+   "module": "app.api.admin.knowledge",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/admin.ts"
+   ]
+  },
+  {
+   "method": "GET",
+   "path": "/api/admin/knowledge/index-status",
+   "phase": "P2",
+   "module": "app.api.admin.knowledge",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/admin.ts"
+   ]
+  },
+  {
+   "method": "POST",
+   "path": "/api/admin/knowledge/reindex",
+   "phase": "P2",
+   "module": "app.api.admin.knowledge",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/admin.ts"
+   ]
+  },
+  {
+   "method": "GET",
+   "path": "/api/admin/knowledge/source-stats",
+   "phase": "P2",
+   "module": "app.api.admin.knowledge",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/admin.ts"
+   ]
+  },
+  {
+   "method": "POST",
+   "path": "/api/admin/knowledge/sources/url",
+   "phase": "P2",
+   "module": "app.api.admin.knowledge",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "used": false,
+   "used_by": []
+  },
+  {
+   "method": "POST",
+   "path": "/api/admin/knowledge/upload",
+   "phase": "P2",
+   "module": "app.api.admin.knowledge",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/admin.ts"
+   ]
+  },
+  {
+   "method": "DELETE",
+   "path": "/api/admin/knowledge/{item_id}",
+   "phase": "P2",
+   "module": "app.api.admin.knowledge",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/admin.ts"
+   ]
+  },
+  {
+   "method": "PUT",
+   "path": "/api/admin/knowledge/{item_id}",
+   "phase": "P2",
+   "module": "app.api.admin.knowledge",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/admin.ts"
+   ]
+  },
+  {
+   "method": "POST",
+   "path": "/api/agent/analyze",
+   "phase": "P2",
+   "module": "app.api.agent",
+   "auth": "required",
+   "roles": [],
+   "used": false,
+   "used_by": []
+  },
+  {
+   "method": "POST",
+   "path": "/api/agent/chat",
+   "phase": "P2",
+   "module": "app.api.agent",
+   "auth": "required",
+   "roles": [],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/agent.ts",
+    "frontend/src/composables/useAiAnalysis.ts",
+    "frontend/src/views/admin/SettingPage.vue"
+   ]
+  },
+  {
+   "method": "GET",
+   "path": "/api/agent/daily-report",
+   "phase": "P2",
+   "module": "app.api.agent",
+   "auth": "required",
+   "roles": [],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/agent.ts"
+   ]
+  },
+  {
+   "method": "GET",
+   "path": "/api/agent/proactive",
+   "phase": "P2",
+   "module": "app.api.agent",
+   "auth": "required",
+   "roles": [],
+   "used": false,
+   "used_by": []
+  },
+  {
+   "method": "GET",
+   "path": "/api/agent/proactive/insight",
+   "phase": "P2",
+   "module": "app.api.agent",
+   "auth": "required",
+   "roles": [],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/agent.ts"
+   ]
+  },
+  {
+   "method": "GET",
+   "path": "/api/agent/recommendations",
+   "phase": "P2",
+   "module": "app.api.agent",
+   "auth": "required",
+   "roles": [],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/agent.ts"
+   ]
+  },
+  {
+   "method": "POST",
+   "path": "/api/agent/speech-to-text",
+   "phase": "P2",
+   "module": "app.api.agent",
+   "auth": "required",
+   "roles": [],
+   "used": true,
+   "used_by": [
+    "frontend/src/composables/useMediaRecorder.ts"
+   ]
+  },
+  {
+   "method": "GET",
+   "path": "/api/agent/teacher-daily-report",
+   "phase": "P2",
+   "module": "app.api.agent",
+   "auth": "required",
+   "roles": [],
+   "used": false,
+   "used_by": []
+  },
+  {
+   "method": "GET",
+   "path": "/api/knowledge/search",
+   "phase": "P2",
+   "module": "app.api.knowledge",
+   "auth": "required",
+   "roles": [],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/knowledge.ts"
+   ]
+  },
+  {
+   "method": "GET",
+   "path": "/api/academic/analysis/class/{class_id}",
+   "phase": "P3",
+   "module": "app.api.grade_analysis",
+   "auth": "required",
+   "roles": [],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/gradeAnalysis.ts"
+   ]
+  },
+  {
+   "method": "GET",
+   "path": "/api/academic/analysis/{student_id}",
+   "phase": "P3",
+   "module": "app.api.grade_analysis",
+   "auth": "required",
+   "roles": [],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/gradeAnalysis.ts"
+   ]
+  },
+  {
+   "method": "GET",
+   "path": "/api/academic/course-progress",
+   "phase": "P3",
+   "module": "app.api.academic",
+   "auth": "required",
+   "roles": [],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/academic.ts"
+   ]
+  },
+  {
+   "method": "GET",
+   "path": "/api/academic/courses",
+   "phase": "P3",
+   "module": "app.api.academic",
+   "auth": "required",
+   "roles": [],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/academic.ts"
+   ]
+  },
+  {
+   "method": "GET",
+   "path": "/api/academic/credit-audit",
+   "phase": "P3",
+   "module": "app.api.curriculum",
+   "auth": "required",
+   "roles": [],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/curriculum.ts"
+   ]
+  },
+  {
+   "method": "GET",
+   "path": "/api/academic/curriculum",
+   "phase": "P3",
+   "module": "app.api.curriculum",
+   "auth": "required",
+   "roles": [],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/curriculum.ts"
+   ]
+  },
+  {
+   "method": "GET",
+   "path": "/api/academic/exams",
+   "phase": "P3",
+   "module": "app.api.academic",
+   "auth": "required",
+   "roles": [],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/academic.ts"
+   ]
+  },
+  {
+   "method": "GET",
+   "path": "/api/academic/grades",
+   "phase": "P3",
+   "module": "app.api.academic",
+   "auth": "required",
+   "roles": [],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/academic.ts"
+   ]
+  },
+  {
+   "method": "GET",
+   "path": "/api/academic/retake-intents",
+   "phase": "P3",
+   "module": "app.api.retake",
+   "auth": "required",
+   "roles": [],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/retake.ts"
+   ]
+  },
+  {
+   "method": "POST",
+   "path": "/api/academic/retake-intents",
+   "phase": "P3",
+   "module": "app.api.retake",
+   "auth": "required",
+   "roles": [],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/retake.ts"
+   ]
+  },
+  {
+   "method": "DELETE",
+   "path": "/api/academic/retake-intents/{intent_id}",
+   "phase": "P3",
+   "module": "app.api.retake",
+   "auth": "required",
+   "roles": [],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/retake.ts"
+   ]
+  },
+  {
+   "method": "GET",
+   "path": "/api/academic/semester-goals",
+   "phase": "P3",
+   "module": "app.api.academic",
+   "auth": "required",
+   "roles": [],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/academic.ts"
+   ]
+  },
+  {
+   "method": "PUT",
+   "path": "/api/academic/semester-goals/{semester}",
+   "phase": "P3",
+   "module": "app.api.academic",
+   "auth": "required",
+   "roles": [],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/academic.ts"
+   ]
+  },
+  {
+   "method": "GET",
+   "path": "/api/academic/semesters",
+   "phase": "P3",
+   "module": "app.api.academic",
+   "auth": "required",
+   "roles": [],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/academic.ts"
+   ]
+  },
+  {
+   "method": "GET",
+   "path": "/api/admin/academic-warnings",
+   "phase": "P3",
+   "module": "app.api.academic_warning",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "used": false,
+   "used_by": []
+  },
+  {
+   "method": "GET",
+   "path": "/api/admin/academic-warnings/rules",
+   "phase": "P3",
+   "module": "app.api.academic_warning",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/academicWarning.ts"
+   ]
+  },
+  {
+   "method": "PUT",
+   "path": "/api/admin/academic-warnings/rules",
+   "phase": "P3",
+   "module": "app.api.academic_warning",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/academicWarning.ts"
+   ]
+  },
+  {
+   "method": "POST",
+   "path": "/api/admin/academic-warnings/scan",
+   "phase": "P3",
+   "module": "app.api.academic_warning",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "used": false,
+   "used_by": []
+  },
+  {
+   "method": "GET",
+   "path": "/api/admin/academic-warnings/summary",
+   "phase": "P3",
+   "module": "app.api.academic_warning",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/academicWarning.ts"
+   ]
+  },
+  {
+   "method": "PATCH",
+   "path": "/api/admin/academic-warnings/{warning_id}",
+   "phase": "P3",
+   "module": "app.api.academic_warning",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/academicWarning.ts"
+   ]
+  },
+  {
+   "method": "POST",
+   "path": "/api/admin/academic-warnings/{warning_id}/notify",
+   "phase": "P3",
+   "module": "app.api.academic_warning",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/academicWarning.ts"
+   ]
+  },
+  {
+   "method": "POST",
+   "path": "/api/admin/academic-warnings/{warning_id}/task",
+   "phase": "P3",
+   "module": "app.api.academic_warning",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/academicWarning.ts"
+   ]
+  },
+  {
+   "method": "GET",
+   "path": "/api/admin/class-groups/{class_group_id}/teaching",
+   "phase": "P3",
+   "module": "app.api.admin.grades",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/academic.ts"
+   ]
+  },
+  {
+   "method": "GET",
+   "path": "/api/admin/courses",
+   "phase": "P3",
+   "module": "app.api.admin.courses",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/academic.ts"
+   ]
+  },
+  {
+   "method": "POST",
+   "path": "/api/admin/courses",
+   "phase": "P3",
+   "module": "app.api.admin.courses",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/academic.ts"
+   ]
+  },
+  {
+   "method": "DELETE",
+   "path": "/api/admin/courses/batch",
+   "phase": "P3",
+   "module": "app.api.admin.courses",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/academic.ts"
+   ]
+  },
+  {
+   "method": "POST",
+   "path": "/api/admin/courses/import",
+   "phase": "P3",
+   "module": "app.api.admin.courses",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/academic.ts"
+   ]
+  },
+  {
+   "method": "GET",
+   "path": "/api/admin/courses/summary",
+   "phase": "P3",
+   "module": "app.api.admin.courses",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/academic.ts"
+   ]
+  },
+  {
+   "method": "DELETE",
+   "path": "/api/admin/courses/{course_id}",
+   "phase": "P3",
+   "module": "app.api.admin.courses",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/academic.ts"
+   ]
+  },
+  {
+   "method": "PUT",
+   "path": "/api/admin/courses/{course_id}",
+   "phase": "P3",
+   "module": "app.api.admin.courses",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/academic.ts"
+   ]
+  },
+  {
+   "method": "GET",
+   "path": "/api/admin/curriculum/audit",
+   "phase": "P3",
+   "module": "app.api.admin.curriculum",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "used": false,
+   "used_by": []
+  },
+  {
+   "method": "DELETE",
+   "path": "/api/admin/curriculum/items/{item_id}",
+   "phase": "P3",
+   "module": "app.api.admin.curriculum",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/curriculum.ts"
+   ]
+  },
+  {
+   "method": "PUT",
+   "path": "/api/admin/curriculum/items/{item_id}",
+   "phase": "P3",
+   "module": "app.api.admin.curriculum",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/curriculum.ts"
+   ]
+  },
+  {
+   "method": "GET",
+   "path": "/api/admin/curriculum/plans",
+   "phase": "P3",
+   "module": "app.api.admin.curriculum",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/curriculum.ts"
+   ]
+  },
+  {
+   "method": "POST",
+   "path": "/api/admin/curriculum/plans",
+   "phase": "P3",
+   "module": "app.api.admin.curriculum",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/curriculum.ts"
+   ]
+  },
+  {
+   "method": "DELETE",
+   "path": "/api/admin/curriculum/plans/{plan_id}",
+   "phase": "P3",
+   "module": "app.api.admin.curriculum",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/curriculum.ts"
+   ]
+  },
+  {
+   "method": "GET",
+   "path": "/api/admin/curriculum/plans/{plan_id}",
+   "phase": "P3",
+   "module": "app.api.admin.curriculum",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/curriculum.ts"
+   ]
+  },
+  {
+   "method": "PUT",
+   "path": "/api/admin/curriculum/plans/{plan_id}",
+   "phase": "P3",
+   "module": "app.api.admin.curriculum",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/curriculum.ts"
+   ]
+  },
+  {
+   "method": "POST",
+   "path": "/api/admin/curriculum/plans/{plan_id}/items",
+   "phase": "P3",
+   "module": "app.api.admin.curriculum",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/curriculum.ts"
+   ]
+  },
+  {
+   "method": "POST",
+   "path": "/api/admin/curriculum/plans/{plan_id}/items/import",
+   "phase": "P3",
+   "module": "app.api.admin.curriculum",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "used": false,
+   "used_by": []
+  },
+  {
+   "method": "POST",
+   "path": "/api/admin/curriculum/plans/{plan_id}/publish",
+   "phase": "P3",
+   "module": "app.api.admin.curriculum",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/curriculum.ts"
+   ]
+  },
+  {
+   "method": "GET",
+   "path": "/api/admin/exams",
+   "phase": "P3",
+   "module": "app.api.admin.grades",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/academic.ts"
+   ]
+  },
+  {
+   "method": "POST",
+   "path": "/api/admin/exams",
+   "phase": "P3",
+   "module": "app.api.admin.grades",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/academic.ts"
+   ]
+  },
+  {
+   "method": "POST",
+   "path": "/api/admin/exams/import",
+   "phase": "P3",
+   "module": "app.api.admin.grades",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/academic.ts"
+   ]
+  },
+  {
+   "method": "DELETE",
+   "path": "/api/admin/exams/{exam_id}",
+   "phase": "P3",
+   "module": "app.api.admin.grades",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/academic.ts"
+   ]
+  },
+  {
+   "method": "PUT",
+   "path": "/api/admin/exams/{exam_id}",
+   "phase": "P3",
+   "module": "app.api.admin.grades",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/academic.ts"
+   ]
+  },
+  {
+   "method": "GET",
+   "path": "/api/admin/grades",
+   "phase": "P3",
+   "module": "app.api.admin.grades",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/academic.ts"
+   ]
+  },
+  {
+   "method": "POST",
+   "path": "/api/admin/grades/import",
+   "phase": "P3",
+   "module": "app.api.admin.grades",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/academic.ts"
+   ]
+  },
+  {
+   "method": "POST",
+   "path": "/api/admin/grades/notify",
+   "phase": "P3",
+   "module": "app.api.admin.grades",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/academic.ts"
+   ]
+  },
+  {
+   "method": "DELETE",
+   "path": "/api/admin/grades/{grade_id}",
+   "phase": "P3",
+   "module": "app.api.admin.grades",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/academic.ts"
+   ]
+  },
+  {
+   "method": "PUT",
+   "path": "/api/admin/grades/{grade_id}",
+   "phase": "P3",
+   "module": "app.api.admin.grades",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/academic.ts"
+   ]
+  },
+  {
+   "method": "GET",
+   "path": "/api/admin/retake-intents",
+   "phase": "P3",
+   "module": "app.api.retake",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "used": false,
+   "used_by": []
+  },
+  {
+   "method": "PUT",
+   "path": "/api/admin/retake-intents/{intent_id}",
+   "phase": "P3",
+   "module": "app.api.retake",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/retake.ts"
+   ]
+  },
+  {
+   "method": "GET",
+   "path": "/api/admin/semesters",
+   "phase": "P3",
+   "module": "app.api.admin.courses",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/academic.ts"
+   ]
+  },
+  {
+   "method": "POST",
+   "path": "/api/admin/semesters",
+   "phase": "P3",
+   "module": "app.api.admin.courses",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/academic.ts"
+   ]
+  },
+  {
+   "method": "GET",
+   "path": "/api/admin/semesters/managed",
+   "phase": "P3",
+   "module": "app.api.admin.courses",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/academic.ts"
+   ]
+  },
+  {
+   "method": "DELETE",
+   "path": "/api/admin/semesters/{semester_id}",
+   "phase": "P3",
+   "module": "app.api.admin.courses",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/academic.ts"
+   ]
+  },
+  {
+   "method": "PUT",
+   "path": "/api/admin/semesters/{semester_id}",
+   "phase": "P3",
+   "module": "app.api.admin.courses",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/academic.ts"
+   ]
+  },
+  {
+   "method": "GET",
+   "path": "/api/student/academic-warnings",
+   "phase": "P3",
+   "module": "app.api.academic_warning",
+   "auth": "required",
+   "roles": [],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/academicWarning.ts"
+   ]
+  },
+  {
+   "method": "POST",
+   "path": "/api/student/academic-warnings/{warning_id}/ack",
+   "phase": "P3",
+   "module": "app.api.academic_warning",
+   "auth": "required",
+   "roles": [],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/academicWarning.ts"
+   ]
+  },
+  {
+   "method": "GET",
+   "path": "/api/admin/platforms",
+   "phase": "P4",
+   "module": "app.api.external_platform",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/platform.ts"
+   ]
+  },
+  {
+   "method": "POST",
+   "path": "/api/admin/platforms",
+   "phase": "P4",
+   "module": "app.api.external_platform",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/platform.ts"
+   ]
+  },
+  {
+   "method": "DELETE",
+   "path": "/api/admin/platforms/{platform_id}",
+   "phase": "P4",
+   "module": "app.api.external_platform",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/platform.ts"
+   ]
+  },
+  {
+   "method": "PUT",
+   "path": "/api/admin/platforms/{platform_id}",
+   "phase": "P4",
+   "module": "app.api.external_platform",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/platform.ts"
+   ]
+  },
+  {
+   "method": "GET",
+   "path": "/api/admin/study-resources",
+   "phase": "P4",
+   "module": "app.api.study_resource",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/resources.ts"
+   ]
+  },
+  {
+   "method": "POST",
+   "path": "/api/admin/study-resources",
+   "phase": "P4",
+   "module": "app.api.study_resource",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/resources.ts"
+   ]
+  },
+  {
+   "method": "DELETE",
+   "path": "/api/admin/study-resources/{resource_id}",
+   "phase": "P4",
+   "module": "app.api.study_resource",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/resources.ts"
+   ]
+  },
+  {
+   "method": "PUT",
+   "path": "/api/admin/study-resources/{resource_id}",
+   "phase": "P4",
+   "module": "app.api.study_resource",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/resources.ts"
+   ]
+  },
+  {
+   "method": "GET",
+   "path": "/api/badges/me",
+   "phase": "P4",
+   "module": "app.api.badge",
+   "auth": "required",
+   "roles": [],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/badge.ts"
+   ]
+  },
+  {
+   "method": "POST",
+   "path": "/api/badges/seen",
+   "phase": "P4",
+   "module": "app.api.badge",
+   "auth": "required",
+   "roles": [],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/badge.ts"
+   ]
+  },
+  {
+   "method": "PUT",
+   "path": "/api/badges/signature",
+   "phase": "P4",
+   "module": "app.api.badge",
+   "auth": "required",
+   "roles": [],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/badge.ts"
+   ]
+  },
+  {
+   "method": "POST",
+   "path": "/api/badges/sync",
+   "phase": "P4",
+   "module": "app.api.badge",
+   "auth": "required",
+   "roles": [],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/badge.ts"
+   ]
+  },
+  {
+   "method": "GET",
+   "path": "/api/badges/user/{user_id}",
+   "phase": "P4",
+   "module": "app.api.badge",
+   "auth": "required",
+   "roles": [],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/badge.ts"
+   ]
+  },
+  {
+   "method": "GET",
+   "path": "/api/badges/user/{user_id}/homepage",
+   "phase": "P4",
+   "module": "app.api.badge",
+   "auth": "required",
+   "roles": [],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/badge.ts"
+   ]
+  },
+  {
+   "method": "GET",
+   "path": "/api/growth/plan-overview",
+   "phase": "P4",
+   "module": "app.api.growth",
+   "auth": "required",
+   "roles": [],
+   "used": false,
+   "used_by": []
+  },
+  {
+   "method": "GET",
+   "path": "/api/growth/profile",
+   "phase": "P4",
+   "module": "app.api.growth",
+   "auth": "required",
+   "roles": [],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/growth.ts"
+   ]
+  },
+  {
+   "method": "GET",
+   "path": "/api/growth/projects",
+   "phase": "P4",
+   "module": "app.api.growth",
+   "auth": "required",
+   "roles": [],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/growth.ts"
+   ]
+  },
+  {
+   "method": "POST",
+   "path": "/api/growth/projects",
+   "phase": "P4",
+   "module": "app.api.growth",
+   "auth": "required",
+   "roles": [],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/growth.ts"
+   ]
+  },
+  {
+   "method": "DELETE",
+   "path": "/api/growth/projects/{project_id}",
+   "phase": "P4",
+   "module": "app.api.growth",
+   "auth": "required",
+   "roles": [],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/growth.ts"
+   ]
+  },
+  {
+   "method": "PUT",
+   "path": "/api/growth/projects/{project_id}",
+   "phase": "P4",
+   "module": "app.api.growth",
+   "auth": "required",
+   "roles": [],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/growth.ts"
+   ]
+  },
+  {
+   "method": "GET",
+   "path": "/api/growth/records",
+   "phase": "P4",
+   "module": "app.api.growth",
+   "auth": "required",
+   "roles": [],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/adminService.ts",
+    "frontend/src/api/growth.ts"
+   ]
+  },
+  {
+   "method": "POST",
+   "path": "/api/growth/records",
+   "phase": "P4",
+   "module": "app.api.growth",
+   "auth": "required",
+   "roles": [],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/growth.ts"
+   ]
+  },
+  {
+   "method": "DELETE",
+   "path": "/api/growth/records/{record_id}",
+   "phase": "P4",
+   "module": "app.api.growth",
+   "auth": "required",
+   "roles": [],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/growth.ts"
+   ]
+  },
+  {
+   "method": "PUT",
+   "path": "/api/growth/records/{record_id}",
+   "phase": "P4",
+   "module": "app.api.growth",
+   "auth": "required",
+   "roles": [],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/growth.ts"
+   ]
+  },
+  {
+   "method": "PUT",
+   "path": "/api/growth/skills",
+   "phase": "P4",
+   "module": "app.api.growth",
+   "auth": "required",
+   "roles": [],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/growth.ts"
+   ]
+  },
+  {
+   "method": "GET",
+   "path": "/api/growth/users/{user_id}/projects",
+   "phase": "P4",
+   "module": "app.api.growth",
+   "auth": "required",
+   "roles": [],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/growth.ts"
+   ]
+  },
+  {
+   "method": "GET",
+   "path": "/api/materials",
+   "phase": "P4",
+   "module": "app.api.material",
+   "auth": "required",
+   "roles": [],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/material.ts"
+   ]
+  },
+  {
+   "method": "POST",
+   "path": "/api/materials",
+   "phase": "P4",
+   "module": "app.api.material",
+   "auth": "required",
+   "roles": [],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/material.ts"
+   ]
+  },
+  {
+   "method": "DELETE",
+   "path": "/api/materials/{material_id}",
+   "phase": "P4",
+   "module": "app.api.material",
+   "auth": "required",
+   "roles": [],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/material.ts"
+   ]
+  },
+  {
+   "method": "GET",
+   "path": "/api/materials/{material_id}",
+   "phase": "P4",
+   "module": "app.api.material",
+   "auth": "required",
+   "roles": [],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/material.ts"
+   ]
+  },
+  {
+   "method": "POST",
+   "path": "/api/plan/ai-suggest",
+   "phase": "P4",
+   "module": "app.api.plan",
+   "auth": "required",
+   "roles": [],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/plan.ts"
+   ]
+  },
+  {
+   "method": "POST",
+   "path": "/api/plan/checkin",
+   "phase": "P4",
+   "module": "app.api.plan",
+   "auth": "required",
+   "roles": [],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/plan.ts"
+   ]
+  },
+  {
+   "method": "GET",
+   "path": "/api/plan/checkins",
+   "phase": "P4",
+   "module": "app.api.plan",
+   "auth": "required",
+   "roles": [],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/plan.ts"
+   ]
+  },
+  {
+   "method": "DELETE",
+   "path": "/api/plan/checkins/{checkin_id}",
+   "phase": "P4",
+   "module": "app.api.plan",
+   "auth": "required",
+   "roles": [],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/plan.ts"
+   ]
+  },
+  {
+   "method": "POST",
+   "path": "/api/plan/checkins/{checkin_id}/share",
+   "phase": "P4",
+   "module": "app.api.plan",
+   "auth": "required",
+   "roles": [],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/plan.ts"
+   ]
+  },
+  {
+   "method": "POST",
+   "path": "/api/plan/generate",
+   "phase": "P4",
+   "module": "app.api.plan",
+   "auth": "required",
+   "roles": [],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/plan.ts"
+   ]
+  },
+  {
+   "method": "GET",
+   "path": "/api/plan/goals",
+   "phase": "P4",
+   "module": "app.api.plan",
+   "auth": "required",
+   "roles": [],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/plan.ts"
+   ]
+  },
+  {
+   "method": "POST",
+   "path": "/api/plan/goals",
+   "phase": "P4",
+   "module": "app.api.plan",
+   "auth": "required",
+   "roles": [],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/plan.ts"
+   ]
+  },
+  {
+   "method": "DELETE",
+   "path": "/api/plan/goals/{goal_id}",
+   "phase": "P4",
+   "module": "app.api.plan",
+   "auth": "required",
+   "roles": [],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/plan.ts"
+   ]
+  },
+  {
+   "method": "PUT",
+   "path": "/api/plan/goals/{goal_id}",
+   "phase": "P4",
+   "module": "app.api.plan",
+   "auth": "required",
+   "roles": [],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/plan.ts"
+   ]
+  },
+  {
+   "method": "GET",
+   "path": "/api/plan/insights",
+   "phase": "P4",
+   "module": "app.api.plan",
+   "auth": "required",
+   "roles": [],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/plan.ts"
+   ]
+  },
+  {
+   "method": "GET",
+   "path": "/api/plan/plans",
+   "phase": "P4",
+   "module": "app.api.plan",
+   "auth": "required",
+   "roles": [],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/plan.ts"
+   ]
+  },
+  {
+   "method": "POST",
+   "path": "/api/plan/plans",
+   "phase": "P4",
+   "module": "app.api.plan",
+   "auth": "required",
+   "roles": [],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/plan.ts"
+   ]
+  },
+  {
+   "method": "DELETE",
+   "path": "/api/plan/plans/{plan_id}",
+   "phase": "P4",
+   "module": "app.api.plan",
+   "auth": "required",
+   "roles": [],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/plan.ts"
+   ]
+  },
+  {
+   "method": "PUT",
+   "path": "/api/plan/plans/{plan_id}",
+   "phase": "P4",
+   "module": "app.api.plan",
+   "auth": "required",
+   "roles": [],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/plan.ts"
+   ]
+  },
+  {
+   "method": "POST",
+   "path": "/api/plan/plans/{plan_id}/rebalance",
+   "phase": "P4",
+   "module": "app.api.plan",
+   "auth": "required",
+   "roles": [],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/plan.ts"
+   ]
+  },
+  {
+   "method": "GET",
+   "path": "/api/plan/plans/{plan_id}/stages",
+   "phase": "P4",
+   "module": "app.api.plan",
+   "auth": "required",
+   "roles": [],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/plan.ts"
+   ]
+  },
+  {
+   "method": "POST",
+   "path": "/api/plan/plans/{plan_id}/stages",
+   "phase": "P4",
+   "module": "app.api.plan",
+   "auth": "required",
+   "roles": [],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/plan.ts"
+   ]
+  },
+  {
+   "method": "POST",
+   "path": "/api/plan/plans/{plan_id}/stages/ai-generate",
+   "phase": "P4",
+   "module": "app.api.plan",
+   "auth": "required",
+   "roles": [],
+   "used": false,
+   "used_by": []
+  },
+  {
+   "method": "POST",
+   "path": "/api/plan/quick-task",
+   "phase": "P4",
+   "module": "app.api.plan",
+   "auth": "required",
+   "roles": [],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/plan.ts"
+   ]
+  },
+  {
+   "method": "GET",
+   "path": "/api/plan/reminders",
+   "phase": "P4",
+   "module": "app.api.plan",
+   "auth": "required",
+   "roles": [],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/plan.ts"
+   ]
+  },
+  {
+   "method": "DELETE",
+   "path": "/api/plan/stages/{stage_id}",
+   "phase": "P4",
+   "module": "app.api.plan",
+   "auth": "required",
+   "roles": [],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/plan.ts"
+   ]
+  },
+  {
+   "method": "PUT",
+   "path": "/api/plan/stages/{stage_id}",
+   "phase": "P4",
+   "module": "app.api.plan",
+   "auth": "required",
+   "roles": [],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/plan.ts"
+   ]
+  },
+  {
+   "method": "POST",
+   "path": "/api/plan/stages/{stage_id}/submit",
+   "phase": "P4",
+   "module": "app.api.plan",
+   "auth": "required",
+   "roles": [],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/plan.ts"
+   ]
+  },
+  {
+   "method": "GET",
+   "path": "/api/plan/streak",
+   "phase": "P4",
+   "module": "app.api.plan",
+   "auth": "required",
+   "roles": [],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/plan.ts"
+   ]
+  },
+  {
+   "method": "GET",
+   "path": "/api/plan/tasks",
+   "phase": "P4",
+   "module": "app.api.plan",
+   "auth": "required",
+   "roles": [],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/plan.ts"
+   ]
+  },
+  {
+   "method": "POST",
+   "path": "/api/plan/tasks",
+   "phase": "P4",
+   "module": "app.api.plan",
+   "auth": "required",
+   "roles": [],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/plan.ts"
+   ]
+  },
+  {
+   "method": "DELETE",
+   "path": "/api/plan/tasks/{task_id}",
+   "phase": "P4",
+   "module": "app.api.plan",
+   "auth": "required",
+   "roles": [],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/plan.ts"
+   ]
+  },
+  {
+   "method": "PUT",
+   "path": "/api/plan/tasks/{task_id}",
+   "phase": "P4",
+   "module": "app.api.plan",
+   "auth": "required",
+   "roles": [],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/plan.ts"
+   ]
+  },
+  {
+   "method": "POST",
+   "path": "/api/plan/tasks/{task_id}/records",
+   "phase": "P4",
+   "module": "app.api.plan",
+   "auth": "required",
+   "roles": [],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/plan.ts"
+   ]
+  },
+  {
+   "method": "GET",
+   "path": "/api/plan/today",
+   "phase": "P4",
+   "module": "app.api.plan",
+   "auth": "required",
+   "roles": [],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/plan.ts"
+   ]
+  },
+  {
+   "method": "GET",
+   "path": "/api/plan/weekly-report",
+   "phase": "P4",
+   "module": "app.api.plan",
+   "auth": "required",
+   "roles": [],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/plan.ts"
+   ]
+  },
+  {
+   "method": "GET",
+   "path": "/api/platforms",
+   "phase": "P4",
+   "module": "app.api.external_platform",
+   "auth": "required",
+   "roles": [],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/platform.ts"
+   ]
+  },
+  {
+   "method": "POST",
+   "path": "/api/platforms",
+   "phase": "P4",
+   "module": "app.api.external_platform",
+   "auth": "required",
+   "roles": [],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/platform.ts"
+   ]
+  },
+  {
+   "method": "GET",
+   "path": "/api/platforms/catalog",
+   "phase": "P4",
+   "module": "app.api.external_platform",
+   "auth": "required",
+   "roles": [],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/platform.ts"
+   ]
+  },
+  {
+   "method": "POST",
+   "path": "/api/platforms/validate",
+   "phase": "P4",
+   "module": "app.api.external_platform",
+   "auth": "required",
+   "roles": [],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/platform.ts"
+   ]
+  },
+  {
+   "method": "DELETE",
+   "path": "/api/platforms/{platform_id}",
+   "phase": "P4",
+   "module": "app.api.external_platform",
+   "auth": "required",
+   "roles": [],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/platform.ts"
+   ]
+  },
+  {
+   "method": "GET",
+   "path": "/api/portfolio/certificates",
+   "phase": "P4",
+   "module": "app.api.portfolio",
+   "auth": "required",
+   "roles": [],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/portfolio.ts"
+   ]
+  },
+  {
+   "method": "POST",
+   "path": "/api/portfolio/certificates",
+   "phase": "P4",
+   "module": "app.api.portfolio",
+   "auth": "required",
+   "roles": [],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/portfolio.ts"
+   ]
+  },
+  {
+   "method": "GET",
+   "path": "/api/portfolio/certificates/admin/list",
+   "phase": "P4",
+   "module": "app.api.portfolio",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/portfolio.ts"
+   ]
+  },
+  {
+   "method": "DELETE",
+   "path": "/api/portfolio/certificates/{cert_id}",
+   "phase": "P4",
+   "module": "app.api.portfolio",
+   "auth": "required",
+   "roles": [],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/portfolio.ts"
+   ]
+  },
+  {
+   "method": "PUT",
+   "path": "/api/portfolio/certificates/{cert_id}",
+   "phase": "P4",
+   "module": "app.api.portfolio",
+   "auth": "required",
+   "roles": [],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/portfolio.ts"
+   ]
+  },
+  {
+   "method": "POST",
+   "path": "/api/portfolio/certificates/{cert_id}/review",
+   "phase": "P4",
+   "module": "app.api.portfolio",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/portfolio.ts"
+   ]
+  },
+  {
+   "method": "POST",
+   "path": "/api/portfolio/resume/generate",
+   "phase": "P4",
+   "module": "app.api.portfolio",
+   "auth": "required",
+   "roles": [],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/portfolio.ts"
+   ]
+  },
+  {
+   "method": "POST",
+   "path": "/api/portfolio/resume/match",
+   "phase": "P4",
+   "module": "app.api.portfolio",
+   "auth": "required",
+   "roles": [],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/portfolio.ts"
+   ]
+  },
+  {
+   "method": "GET",
+   "path": "/api/portfolio/resume/options",
+   "phase": "P4",
+   "module": "app.api.portfolio",
+   "auth": "none",
+   "roles": [],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/portfolio.ts"
+   ]
+  },
+  {
+   "method": "GET",
+   "path": "/api/portfolio/resume/template-preview",
+   "phase": "P4",
+   "module": "app.api.portfolio",
+   "auth": "required",
+   "roles": [],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/portfolio.ts"
+   ]
+  },
+  {
+   "method": "GET",
+   "path": "/api/portfolio/resumes",
+   "phase": "P4",
+   "module": "app.api.portfolio",
+   "auth": "required",
+   "roles": [],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/portfolio.ts"
+   ]
+  },
+  {
+   "method": "POST",
+   "path": "/api/portfolio/resumes",
+   "phase": "P4",
+   "module": "app.api.portfolio",
+   "auth": "required",
+   "roles": [],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/portfolio.ts"
+   ]
+  },
+  {
+   "method": "DELETE",
+   "path": "/api/portfolio/resumes/{resume_id}",
+   "phase": "P4",
+   "module": "app.api.portfolio",
+   "auth": "required",
+   "roles": [],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/portfolio.ts"
+   ]
+  },
+  {
+   "method": "PUT",
+   "path": "/api/portfolio/resumes/{resume_id}/current",
+   "phase": "P4",
+   "module": "app.api.portfolio",
+   "auth": "required",
+   "roles": [],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/portfolio.ts"
+   ]
+  },
+  {
+   "method": "GET",
+   "path": "/api/resources/favorites",
+   "phase": "P4",
+   "module": "app.api.resources",
+   "auth": "required",
+   "roles": [],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/resources.ts"
+   ]
+  },
+  {
+   "method": "POST",
+   "path": "/api/resources/favorites",
+   "phase": "P4",
+   "module": "app.api.resources",
+   "auth": "required",
+   "roles": [],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/resources.ts"
+   ]
+  },
+  {
+   "method": "DELETE",
+   "path": "/api/resources/favorites/{fav_id}",
+   "phase": "P4",
+   "module": "app.api.resources",
+   "auth": "required",
+   "roles": [],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/resources.ts"
+   ]
+  },
+  {
+   "method": "GET",
+   "path": "/api/resources/history",
+   "phase": "P4",
+   "module": "app.api.resources",
+   "auth": "required",
+   "roles": [],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/resources.ts"
+   ]
+  },
+  {
+   "method": "GET",
+   "path": "/api/resources/items",
+   "phase": "P4",
+   "module": "app.api.resources",
+   "auth": "required",
+   "roles": [],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/resources.ts"
+   ]
+  },
+  {
+   "method": "GET",
+   "path": "/api/resources/recommend",
+   "phase": "P4",
+   "module": "app.api.resources",
+   "auth": "required",
+   "roles": [],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/resources.ts"
+   ]
+  },
+  {
+   "method": "GET",
+   "path": "/api/resources/study",
+   "phase": "P4",
+   "module": "app.api.study_resource",
+   "auth": "required",
+   "roles": [],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/resources.ts"
+   ]
+  },
+  {
+   "method": "POST",
+   "path": "/api/resources/track",
+   "phase": "P4",
+   "module": "app.api.resources",
+   "auth": "required",
+   "roles": [],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/resources.ts"
+   ]
+  },
+  {
+   "method": "GET",
+   "path": "/api/study-room/overview",
+   "phase": "P4",
+   "module": "app.api.study_room",
+   "auth": "required",
+   "roles": [],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/studyRoom.ts"
+   ]
+  },
+  {
+   "method": "POST",
+   "path": "/api/study-room/sessions",
+   "phase": "P4",
+   "module": "app.api.study_room",
+   "auth": "required",
+   "roles": [],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/studyRoom.ts"
+   ]
+  },
+  {
+   "method": "GET",
+   "path": "/api/admin/contents",
+   "phase": "P5",
+   "module": "app.api.admin.contents",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/admin.ts"
+   ]
+  },
+  {
+   "method": "POST",
+   "path": "/api/admin/contents/{content_type}/{item_id}/summary",
+   "phase": "P5",
+   "module": "app.api.admin.contents",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/admin.ts"
+   ]
+  },
+  {
+   "method": "GET",
+   "path": "/api/admin/feeds/items",
+   "phase": "P5",
+   "module": "app.api.admin.feeds",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/admin.ts"
+   ]
+  },
+  {
+   "method": "DELETE",
+   "path": "/api/admin/feeds/items/{item_id}",
+   "phase": "P5",
+   "module": "app.api.admin.feeds",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/admin.ts"
+   ]
+  },
+  {
+   "method": "PATCH",
+   "path": "/api/admin/feeds/items/{item_id}",
+   "phase": "P5",
+   "module": "app.api.admin.feeds",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/admin.ts"
+   ]
+  },
+  {
+   "method": "POST",
+   "path": "/api/admin/feeds/refresh",
+   "phase": "P5",
+   "module": "app.api.admin.feeds",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "used": false,
+   "used_by": []
+  },
+  {
+   "method": "GET",
+   "path": "/api/admin/feeds/sources",
+   "phase": "P5",
+   "module": "app.api.admin.feeds",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/admin.ts"
+   ]
+  },
+  {
+   "method": "POST",
+   "path": "/api/admin/feeds/sources",
+   "phase": "P5",
+   "module": "app.api.admin.feeds",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/admin.ts"
+   ]
+  },
+  {
+   "method": "DELETE",
+   "path": "/api/admin/feeds/sources/{source_id}",
+   "phase": "P5",
+   "module": "app.api.admin.feeds",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/admin.ts"
+   ]
+  },
+  {
+   "method": "PATCH",
+   "path": "/api/admin/feeds/sources/{source_id}",
+   "phase": "P5",
+   "module": "app.api.admin.feeds",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/admin.ts"
+   ]
+  },
+  {
+   "method": "GET",
+   "path": "/api/admin/media/accounts",
+   "phase": "P5",
+   "module": "app.api.admin.media_accounts",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/admin.ts"
+   ]
+  },
+  {
+   "method": "POST",
+   "path": "/api/admin/media/accounts",
+   "phase": "P5",
+   "module": "app.api.admin.media_accounts",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/admin.ts"
+   ]
+  },
+  {
+   "method": "DELETE",
+   "path": "/api/admin/media/accounts/{account_id}",
+   "phase": "P5",
+   "module": "app.api.admin.media_accounts",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/admin.ts"
+   ]
+  },
+  {
+   "method": "PATCH",
+   "path": "/api/admin/media/accounts/{account_id}",
+   "phase": "P5",
+   "module": "app.api.admin.media_accounts",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/admin.ts"
+   ]
+  },
+  {
+   "method": "POST",
+   "path": "/api/admin/media/accounts/{account_id}/publish",
+   "phase": "P5",
+   "module": "app.api.admin.media_accounts",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "used": false,
+   "used_by": []
+  },
+  {
+   "method": "POST",
+   "path": "/api/admin/media/accounts/{account_id}/source-links",
+   "phase": "P5",
+   "module": "app.api.admin.media_station",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/admin.ts"
+   ]
+  },
+  {
+   "method": "PATCH",
+   "path": "/api/admin/media/accounts/{account_id}/station-link",
+   "phase": "P5",
+   "module": "app.api.admin.media_station",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/admin.ts"
+   ]
+  },
+  {
+   "method": "GET",
+   "path": "/api/admin/media/graph",
+   "phase": "P5",
+   "module": "app.api.admin.media_station",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/admin.ts"
+   ]
+  },
+  {
+   "method": "DELETE",
+   "path": "/api/admin/media/source-links/{link_id}",
+   "phase": "P5",
+   "module": "app.api.admin.media_station",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/admin.ts"
+   ]
+  },
+  {
+   "method": "PATCH",
+   "path": "/api/admin/media/source-links/{link_id}",
+   "phase": "P5",
+   "module": "app.api.admin.media_station",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/admin.ts"
+   ]
+  },
+  {
+   "method": "GET",
+   "path": "/api/admin/media/station",
+   "phase": "P5",
+   "module": "app.api.admin.media_station",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "used": false,
+   "used_by": []
+  },
+  {
+   "method": "PATCH",
+   "path": "/api/admin/media/station",
+   "phase": "P5",
+   "module": "app.api.admin.media_station",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/admin.ts"
+   ]
+  },
+  {
+   "method": "GET",
+   "path": "/api/campus/announcements",
+   "phase": "P5",
+   "module": "app.api.campus",
+   "auth": "none",
+   "roles": [],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/campus.ts"
+   ]
+  },
+  {
+   "method": "GET",
+   "path": "/api/campus/articles/comments",
+   "phase": "P5",
+   "module": "app.api.campus",
+   "auth": "required",
+   "roles": [],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/campus.ts"
+   ]
+  },
+  {
+   "method": "POST",
+   "path": "/api/campus/articles/comments",
+   "phase": "P5",
+   "module": "app.api.campus",
+   "auth": "required",
+   "roles": [],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/campus.ts"
+   ]
+  },
+  {
+   "method": "DELETE",
+   "path": "/api/campus/articles/comments/{comment_id}",
+   "phase": "P5",
+   "module": "app.api.campus",
+   "auth": "required",
+   "roles": [],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/campus.ts"
+   ]
+  },
+  {
+   "method": "GET",
+   "path": "/api/campus/articles/detail",
+   "phase": "P5",
+   "module": "app.api.campus",
+   "auth": "required",
+   "roles": [],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/campus.ts"
+   ]
+  },
+  {
+   "method": "POST",
+   "path": "/api/campus/articles/favorite",
+   "phase": "P5",
+   "module": "app.api.campus",
+   "auth": "required",
+   "roles": [],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/campus.ts"
+   ]
+  },
+  {
+   "method": "GET",
+   "path": "/api/campus/articles/favorites",
+   "phase": "P5",
+   "module": "app.api.campus",
+   "auth": "required",
+   "roles": [],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/campus.ts"
+   ]
+  },
+  {
+   "method": "POST",
+   "path": "/api/campus/articles/like",
+   "phase": "P5",
+   "module": "app.api.campus",
+   "auth": "required",
+   "roles": [],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/campus.ts"
+   ]
+  },
+  {
+   "method": "POST",
+   "path": "/api/campus/articles/repost",
+   "phase": "P5",
+   "module": "app.api.campus",
+   "auth": "required",
+   "roles": [],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/campus.ts"
+   ]
+  },
+  {
+   "method": "GET",
+   "path": "/api/campus/embed",
+   "phase": "P5",
+   "module": "app.api.campus",
+   "auth": "none",
+   "roles": [],
+   "used": false,
+   "used_by": []
+  },
+  {
+   "method": "GET",
+   "path": "/api/campus/gallery",
+   "phase": "P5",
+   "module": "app.api.campus",
+   "auth": "none",
+   "roles": [],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/campus.ts"
+   ]
+  },
+  {
+   "method": "GET",
+   "path": "/api/campus/impression",
+   "phase": "P5",
+   "module": "app.api.campus",
+   "auth": "none",
+   "roles": [],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/campus.ts"
+   ]
+  },
+  {
+   "method": "GET",
+   "path": "/api/campus/interactions",
+   "phase": "P5",
+   "module": "app.api.campus",
+   "auth": "required",
+   "roles": [],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/campus.ts"
+   ]
+  },
+  {
+   "method": "GET",
+   "path": "/api/campus/reader",
+   "phase": "P5",
+   "module": "app.api.campus",
+   "auth": "required",
+   "roles": [],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/campus.ts"
+   ]
+  },
+  {
+   "method": "GET",
+   "path": "/api/campus/sceneries",
+   "phase": "P5",
+   "module": "app.api.campus",
+   "auth": "none",
+   "roles": [],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/campus.ts"
+   ]
+  },
+  {
+   "method": "GET",
+   "path": "/api/feedbacks",
+   "phase": "P5",
+   "module": "app.api.feedback",
+   "auth": "required",
+   "roles": [],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/feedback.ts"
+   ]
+  },
+  {
+   "method": "POST",
+   "path": "/api/feedbacks",
+   "phase": "P5",
+   "module": "app.api.feedback",
+   "auth": "required",
+   "roles": [],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/feedback.ts"
+   ]
+  },
+  {
+   "method": "GET",
+   "path": "/api/feedbacks/page",
+   "phase": "P5",
+   "module": "app.api.feedback",
+   "auth": "required",
+   "roles": [],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/feedback.ts"
+   ]
+  },
+  {
+   "method": "GET",
+   "path": "/api/feedbacks/stats",
+   "phase": "P5",
+   "module": "app.api.feedback",
+   "auth": "required",
+   "roles": [],
+   "used": false,
+   "used_by": []
+  },
+  {
+   "method": "GET",
+   "path": "/api/feedbacks/word-cloud",
+   "phase": "P5",
+   "module": "app.api.feedback",
+   "auth": "required",
+   "roles": [],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/feedback.ts"
+   ]
+  },
+  {
+   "method": "GET",
+   "path": "/api/feedbacks/{feedback_id}",
+   "phase": "P5",
+   "module": "app.api.feedback",
+   "auth": "required",
+   "roles": [],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/feedback.ts"
+   ]
+  },
+  {
+   "method": "PUT",
+   "path": "/api/feedbacks/{feedback_id}/processing",
+   "phase": "P5",
+   "module": "app.api.feedback",
+   "auth": "required",
+   "roles": [],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/feedback.ts"
+   ]
+  },
+  {
+   "method": "PUT",
+   "path": "/api/feedbacks/{feedback_id}/reply",
+   "phase": "P5",
+   "module": "app.api.feedback",
+   "auth": "required",
+   "roles": [],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/feedback.ts"
+   ]
+  },
+  {
+   "method": "GET",
+   "path": "/api/feeds",
+   "phase": "P5",
+   "module": "app.api.feeds",
+   "auth": "required",
+   "roles": [],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/resources.ts"
+   ]
+  },
+  {
+   "method": "GET",
+   "path": "/api/feeds/accounts",
+   "phase": "P5",
+   "module": "app.api.feeds",
+   "auth": "required",
+   "roles": [],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/resources.ts"
+   ]
+  },
+  {
+   "method": "POST",
+   "path": "/api/feeds/refresh",
+   "phase": "P5",
+   "module": "app.api.feeds",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "used": false,
+   "used_by": []
+  },
+  {
+   "method": "GET",
+   "path": "/api/feeds/sources",
+   "phase": "P5",
+   "module": "app.api.feeds",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/resources.ts"
+   ]
+  },
+  {
+   "method": "POST",
+   "path": "/api/feeds/sources",
+   "phase": "P5",
+   "module": "app.api.feeds",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/resources.ts"
+   ]
+  },
+  {
+   "method": "DELETE",
+   "path": "/api/feeds/sources/{source_id}",
+   "phase": "P5",
+   "module": "app.api.feeds",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/resources.ts"
+   ]
+  },
+  {
+   "method": "PATCH",
+   "path": "/api/feeds/sources/{source_id}",
+   "phase": "P5",
+   "module": "app.api.feeds",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/resources.ts"
+   ]
+  },
+  {
+   "method": "GET",
+   "path": "/api/lost-found/items",
+   "phase": "P5",
+   "module": "app.api.lost_found",
+   "auth": "required",
+   "roles": [],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/lostFound.ts"
+   ]
+  },
+  {
+   "method": "POST",
+   "path": "/api/lost-found/items",
+   "phase": "P5",
+   "module": "app.api.lost_found",
+   "auth": "required",
+   "roles": [],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/lostFound.ts"
+   ]
+  },
+  {
+   "method": "DELETE",
+   "path": "/api/lost-found/items/{item_id}",
+   "phase": "P5",
+   "module": "app.api.lost_found",
+   "auth": "required",
+   "roles": [],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/lostFound.ts"
+   ]
+  },
+  {
+   "method": "GET",
+   "path": "/api/lost-found/items/{item_id}",
+   "phase": "P5",
+   "module": "app.api.lost_found",
+   "auth": "required",
+   "roles": [],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/lostFound.ts"
+   ]
+  },
+  {
+   "method": "POST",
+   "path": "/api/lost-found/items/{item_id}/comments",
+   "phase": "P5",
+   "module": "app.api.lost_found",
+   "auth": "required",
+   "roles": [],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/lostFound.ts"
+   ]
+  },
+  {
+   "method": "PUT",
+   "path": "/api/lost-found/items/{item_id}/status",
+   "phase": "P5",
+   "module": "app.api.lost_found",
+   "auth": "required",
+   "roles": [],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/lostFound.ts"
+   ]
+  },
+  {
+   "method": "GET",
+   "path": "/api/lost-found/search",
+   "phase": "P5",
+   "module": "app.api.lost_found",
+   "auth": "required",
+   "roles": [],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/lostFound.ts"
+   ]
+  },
+  {
+   "method": "GET",
+   "path": "/api/student/announcements",
+   "phase": "P5",
+   "module": "app.api.announcement",
+   "auth": "required",
+   "roles": [],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/announcement.ts"
+   ]
+  },
+  {
+   "method": "GET",
+   "path": "/api/student/announcements/unread-count",
+   "phase": "P5",
+   "module": "app.api.announcement",
+   "auth": "required",
+   "roles": [],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/announcement.ts"
+   ]
+  },
+  {
+   "method": "POST",
+   "path": "/api/student/announcements/{announcement_id}/read",
+   "phase": "P5",
+   "module": "app.api.announcement",
+   "auth": "required",
+   "roles": [],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/announcement.ts"
+   ]
+  },
+  {
+   "method": "GET",
+   "path": "/api/teacher/announcement-classes",
+   "phase": "P5",
+   "module": "app.api.announcement",
+   "auth": "required",
+   "roles": [],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/announcement.ts"
+   ]
+  },
+  {
+   "method": "GET",
+   "path": "/api/teacher/announcements",
+   "phase": "P5",
+   "module": "app.api.announcement",
+   "auth": "required",
+   "roles": [],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/adminService.ts",
+    "frontend/src/api/announcement.ts"
+   ]
+  },
+  {
+   "method": "POST",
+   "path": "/api/teacher/announcements",
+   "phase": "P5",
+   "module": "app.api.announcement",
+   "auth": "required",
+   "roles": [],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/adminService.ts",
+    "frontend/src/api/announcement.ts"
+   ]
+  },
+  {
+   "method": "GET",
+   "path": "/api/teacher/announcements/page",
+   "phase": "P5",
+   "module": "app.api.announcement",
+   "auth": "required",
+   "roles": [],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/adminService.ts"
+   ]
+  },
+  {
+   "method": "GET",
+   "path": "/api/teacher/announcements/reach",
+   "phase": "P5",
+   "module": "app.api.announcement",
+   "auth": "required",
+   "roles": [],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/announcement.ts"
+   ]
+  },
+  {
+   "method": "POST",
+   "path": "/api/teacher/announcements/remind",
+   "phase": "P5",
+   "module": "app.api.announcement",
+   "auth": "required",
+   "roles": [],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/announcement.ts"
+   ]
+  },
+  {
+   "method": "DELETE",
+   "path": "/api/teacher/announcements/{announcement_id}",
+   "phase": "P5",
+   "module": "app.api.announcement",
+   "auth": "required",
+   "roles": [],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/adminService.ts",
+    "frontend/src/api/announcement.ts"
+   ]
+  },
+  {
+   "method": "PUT",
+   "path": "/api/teacher/announcements/{announcement_id}",
+   "phase": "P5",
+   "module": "app.api.announcement",
+   "auth": "required",
+   "roles": [],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/adminService.ts"
+   ]
+  },
+  {
+   "method": "POST",
+   "path": "/api/teacher/announcements/{announcement_id}/republish",
+   "phase": "P5",
+   "module": "app.api.announcement",
+   "auth": "required",
+   "roles": [],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/adminService.ts"
+   ]
+  },
+  {
+   "method": "POST",
+   "path": "/api/teacher/announcements/{announcement_id}/withdraw",
+   "phase": "P5",
+   "module": "app.api.announcement",
+   "auth": "required",
+   "roles": [],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/adminService.ts"
+   ]
+  },
+  {
+   "method": "GET",
+   "path": "/api/teacher/schedules",
+   "phase": "P5",
+   "module": "app.api.announcement",
+   "auth": "required",
+   "roles": [],
+   "used": false,
+   "used_by": []
+  },
+  {
+   "method": "POST",
+   "path": "/api/teacher/schedules",
+   "phase": "P5",
+   "module": "app.api.announcement",
+   "auth": "required",
+   "roles": [],
+   "used": false,
+   "used_by": []
+  },
+  {
+   "method": "GET",
+   "path": "/api/teacher/schedules/overdue",
+   "phase": "P5",
+   "module": "app.api.announcement",
+   "auth": "required",
+   "roles": [],
+   "used": false,
+   "used_by": []
+  },
+  {
+   "method": "DELETE",
+   "path": "/api/teacher/schedules/{schedule_id}",
+   "phase": "P5",
+   "module": "app.api.announcement",
+   "auth": "required",
+   "roles": [],
+   "used": false,
+   "used_by": []
+  },
+  {
+   "method": "PATCH",
+   "path": "/api/teacher/schedules/{schedule_id}",
+   "phase": "P5",
+   "module": "app.api.announcement",
+   "auth": "required",
+   "roles": [],
+   "used": false,
+   "used_by": []
+  },
+  {
+   "method": "GET",
+   "path": "/api/community/circles",
+   "phase": "P6",
+   "module": "app.api.community",
+   "auth": "required",
+   "roles": [],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/community.ts"
+   ]
+  },
+  {
+   "method": "POST",
+   "path": "/api/community/circles",
+   "phase": "P6",
+   "module": "app.api.community",
+   "auth": "required",
+   "roles": [],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/community.ts"
+   ]
+  },
+  {
+   "method": "DELETE",
+   "path": "/api/community/circles/{circle_id}/join",
+   "phase": "P6",
+   "module": "app.api.community",
+   "auth": "required",
+   "roles": [],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/community.ts"
+   ]
+  },
+  {
+   "method": "POST",
+   "path": "/api/community/circles/{circle_id}/join",
+   "phase": "P6",
+   "module": "app.api.community",
+   "auth": "required",
+   "roles": [],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/community.ts"
+   ]
+  },
+  {
+   "method": "DELETE",
+   "path": "/api/community/comments/{comment_id}",
+   "phase": "P6",
+   "module": "app.api.community",
+   "auth": "required",
+   "roles": [],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/community.ts"
+   ]
+  },
+  {
+   "method": "GET",
+   "path": "/api/community/following",
+   "phase": "P6",
+   "module": "app.api.community",
+   "auth": "required",
+   "roles": [],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/community.ts"
+   ]
+  },
+  {
+   "method": "GET",
+   "path": "/api/community/hot",
+   "phase": "P6",
+   "module": "app.api.community",
+   "auth": "required",
+   "roles": [],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/community.ts"
+   ]
+  },
+  {
+   "method": "GET",
+   "path": "/api/community/posts",
+   "phase": "P6",
+   "module": "app.api.community",
+   "auth": "required",
+   "roles": [],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/community.ts"
+   ]
+  },
+  {
+   "method": "POST",
+   "path": "/api/community/posts",
+   "phase": "P6",
+   "module": "app.api.community",
+   "auth": "required",
+   "roles": [],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/community.ts"
+   ]
+  },
+  {
+   "method": "GET",
+   "path": "/api/community/posts/mine",
+   "phase": "P6",
+   "module": "app.api.community",
+   "auth": "required",
+   "roles": [],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/community.ts"
+   ]
+  },
+  {
+   "method": "DELETE",
+   "path": "/api/community/posts/{post_id}",
+   "phase": "P6",
+   "module": "app.api.community",
+   "auth": "required",
+   "roles": [],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/community.ts"
+   ]
+  },
+  {
+   "method": "GET",
+   "path": "/api/community/posts/{post_id}",
+   "phase": "P6",
+   "module": "app.api.community",
+   "auth": "required",
+   "roles": [],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/community.ts"
+   ]
+  },
+  {
+   "method": "PUT",
+   "path": "/api/community/posts/{post_id}",
+   "phase": "P6",
+   "module": "app.api.community",
+   "auth": "required",
+   "roles": [],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/community.ts"
+   ]
+  },
+  {
+   "method": "GET",
+   "path": "/api/community/posts/{post_id}/comments",
+   "phase": "P6",
+   "module": "app.api.community",
+   "auth": "required",
+   "roles": [],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/community.ts"
+   ]
+  },
+  {
+   "method": "POST",
+   "path": "/api/community/posts/{post_id}/comments",
+   "phase": "P6",
+   "module": "app.api.community",
+   "auth": "required",
+   "roles": [],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/community.ts"
+   ]
+  },
+  {
+   "method": "POST",
+   "path": "/api/community/posts/{post_id}/like",
+   "phase": "P6",
+   "module": "app.api.community",
+   "auth": "required",
+   "roles": [],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/community.ts"
+   ]
+  },
+  {
+   "method": "GET",
+   "path": "/api/community/posts/{post_id}/summary",
+   "phase": "P6",
+   "module": "app.api.community",
+   "auth": "required",
+   "roles": [],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/community.ts"
+   ]
+  },
+  {
+   "method": "GET",
+   "path": "/api/community/recommend",
+   "phase": "P6",
+   "module": "app.api.community",
+   "auth": "required",
+   "roles": [],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/community.ts"
+   ]
+  },
+  {
+   "method": "POST",
+   "path": "/api/community/translate",
+   "phase": "P6",
+   "module": "app.api.community",
+   "auth": "required",
+   "roles": [],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/community.ts"
+   ]
+  },
+  {
+   "method": "POST",
+   "path": "/api/community/translate/batch",
+   "phase": "P6",
+   "module": "app.api.community",
+   "auth": "required",
+   "roles": [],
+   "used": false,
+   "used_by": []
+  },
+  {
+   "method": "GET",
+   "path": "/api/community/users/{user_id}/posts",
+   "phase": "P6",
+   "module": "app.api.community",
+   "auth": "required",
+   "roles": [],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/community.ts"
+   ]
+  },
+  {
+   "method": "GET",
+   "path": "/api/social/contacts",
+   "phase": "P6",
+   "module": "app.api.social",
+   "auth": "required",
+   "roles": [],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/social.ts"
+   ]
+  },
+  {
+   "method": "DELETE",
+   "path": "/api/social/follow/{user_id}",
+   "phase": "P6",
+   "module": "app.api.social",
+   "auth": "required",
+   "roles": [],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/social.ts"
+   ]
+  },
+  {
+   "method": "POST",
+   "path": "/api/social/follow/{user_id}",
+   "phase": "P6",
+   "module": "app.api.social",
+   "auth": "required",
+   "roles": [],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/social.ts"
+   ]
+  },
+  {
+   "method": "GET",
+   "path": "/api/social/forum-messages",
+   "phase": "P6",
+   "module": "app.api.social",
+   "auth": "required",
+   "roles": [],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/social.ts"
+   ]
+  },
+  {
+   "method": "PUT",
+   "path": "/api/social/forum-messages/read",
+   "phase": "P6",
+   "module": "app.api.social",
+   "auth": "required",
+   "roles": [],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/social.ts"
+   ]
+  },
+  {
+   "method": "GET",
+   "path": "/api/social/forum-messages/unread-count",
+   "phase": "P6",
+   "module": "app.api.social",
+   "auth": "required",
+   "roles": [],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/social.ts"
+   ]
+  },
+  {
+   "method": "GET",
+   "path": "/api/social/friend-settings",
+   "phase": "P6",
+   "module": "app.api.social",
+   "auth": "required",
+   "roles": [],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/social.ts"
+   ]
+  },
+  {
+   "method": "GET",
+   "path": "/api/social/friend-settings/{peer_id}",
+   "phase": "P6",
+   "module": "app.api.social",
+   "auth": "required",
+   "roles": [],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/social.ts"
+   ]
+  },
+  {
+   "method": "PUT",
+   "path": "/api/social/friend-settings/{peer_id}",
+   "phase": "P6",
+   "module": "app.api.social",
+   "auth": "required",
+   "roles": [],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/social.ts"
+   ]
+  },
+  {
+   "method": "GET",
+   "path": "/api/social/relation/{user_id}",
+   "phase": "P6",
+   "module": "app.api.social",
+   "auth": "required",
+   "roles": [],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/social.ts"
+   ]
+  },
+  {
+   "method": "GET",
+   "path": "/api/social/suggestions",
+   "phase": "P6",
+   "module": "app.api.social",
+   "auth": "required",
+   "roles": [],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/social.ts"
+   ]
+  },
+  {
+   "method": "GET",
+   "path": "/api/agent/conversations",
+   "phase": "P7",
+   "module": "app.api.conversations",
+   "auth": "required",
+   "roles": [],
+   "used": true,
+   "used_by": [
+    "frontend/src/stores/conversation.ts"
+   ]
+  },
+  {
+   "method": "POST",
+   "path": "/api/agent/conversations",
+   "phase": "P7",
+   "module": "app.api.conversations",
+   "auth": "required",
+   "roles": [],
+   "used": true,
+   "used_by": [
+    "frontend/src/stores/conversation.ts"
+   ]
+  },
+  {
+   "method": "POST",
+   "path": "/api/agent/conversations/batch",
+   "phase": "P7",
+   "module": "app.api.conversations",
+   "auth": "required",
+   "roles": [],
+   "used": true,
+   "used_by": [
+    "frontend/src/stores/conversation.ts"
+   ]
+  },
+  {
+   "method": "DELETE",
+   "path": "/api/agent/conversations/{conv_id}",
+   "phase": "P7",
+   "module": "app.api.conversations",
+   "auth": "required",
+   "roles": [],
+   "used": true,
+   "used_by": [
+    "frontend/src/stores/conversation.ts"
+   ]
+  },
+  {
+   "method": "PUT",
+   "path": "/api/agent/conversations/{conv_id}",
+   "phase": "P7",
+   "module": "app.api.conversations",
+   "auth": "required",
+   "roles": [],
+   "used": true,
+   "used_by": [
+    "frontend/src/stores/conversation.ts"
+   ]
+  },
+  {
+   "method": "GET",
+   "path": "/api/agent/conversations/{conv_id}/messages",
+   "phase": "P7",
+   "module": "app.api.conversations",
+   "auth": "required",
+   "roles": [],
+   "used": true,
+   "used_by": [
+    "frontend/src/components/agent/ChatPanel.vue",
+    "frontend/src/components/agent/VoiceCallOverlay.vue",
+    "frontend/src/stores/conversation.ts"
+   ]
+  },
+  {
+   "method": "POST",
+   "path": "/api/agent/conversations/{conv_id}/messages",
+   "phase": "P7",
+   "module": "app.api.conversations",
+   "auth": "required",
+   "roles": [],
+   "used": false,
+   "used_by": []
+  },
+  {
+   "method": "POST",
+   "path": "/api/agent/conversations/{conv_id}/restore",
+   "phase": "P7",
+   "module": "app.api.conversations",
+   "auth": "required",
+   "roles": [],
+   "used": true,
+   "used_by": [
+    "frontend/src/stores/conversation.ts"
+   ]
+  },
+  {
+   "method": "GET",
+   "path": "/api/groups",
+   "phase": "P7",
+   "module": "app.api.groups",
+   "auth": "required",
+   "roles": [],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/groups.ts"
+   ]
+  },
+  {
+   "method": "POST",
+   "path": "/api/groups/create",
+   "phase": "P7",
+   "module": "app.api.groups",
+   "auth": "required",
+   "roles": [],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/groups.ts"
+   ]
+  },
+  {
+   "method": "POST",
+   "path": "/api/groups/join",
+   "phase": "P7",
+   "module": "app.api.groups",
+   "auth": "required",
+   "roles": [],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/groups.ts"
+   ]
+  },
+  {
+   "method": "GET",
+   "path": "/api/groups/search/users",
+   "phase": "P7",
+   "module": "app.api.groups",
+   "auth": "required",
+   "roles": [],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/groups.ts"
+   ]
+  },
+  {
+   "method": "DELETE",
+   "path": "/api/groups/{group_id}",
+   "phase": "P7",
+   "module": "app.api.groups",
+   "auth": "required",
+   "roles": [],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/groups.ts"
+   ]
+  },
+  {
+   "method": "GET",
+   "path": "/api/groups/{group_id}",
+   "phase": "P7",
+   "module": "app.api.groups",
+   "auth": "required",
+   "roles": [],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/groups.ts"
+   ]
+  },
+  {
+   "method": "PUT",
+   "path": "/api/groups/{group_id}/announcement",
+   "phase": "P7",
+   "module": "app.api.groups",
+   "auth": "required",
+   "roles": [],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/groups.ts"
+   ]
+  },
+  {
+   "method": "PATCH",
+   "path": "/api/groups/{group_id}/avatar",
+   "phase": "P7",
+   "module": "app.api.groups",
+   "auth": "required",
+   "roles": [],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/groups.ts"
+   ]
+  },
+  {
+   "method": "GET",
+   "path": "/api/groups/{group_id}/invite",
+   "phase": "P7",
+   "module": "app.api.groups",
+   "auth": "required",
+   "roles": [],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/groups.ts"
+   ]
+  },
+  {
+   "method": "POST",
+   "path": "/api/groups/{group_id}/invite/reset",
+   "phase": "P7",
+   "module": "app.api.groups",
+   "auth": "required",
+   "roles": [],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/groups.ts"
+   ]
+  },
+  {
+   "method": "POST",
+   "path": "/api/groups/{group_id}/leave",
+   "phase": "P7",
+   "module": "app.api.groups",
+   "auth": "required",
+   "roles": [],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/groups.ts"
+   ]
+  },
+  {
+   "method": "GET",
+   "path": "/api/groups/{group_id}/members",
+   "phase": "P7",
+   "module": "app.api.groups",
+   "auth": "required",
+   "roles": [],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/groups.ts"
+   ]
+  },
+  {
+   "method": "POST",
+   "path": "/api/groups/{group_id}/members",
+   "phase": "P7",
+   "module": "app.api.groups",
+   "auth": "required",
+   "roles": [],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/groups.ts"
+   ]
+  },
+  {
+   "method": "DELETE",
+   "path": "/api/groups/{group_id}/members/{target_user_id}",
+   "phase": "P7",
+   "module": "app.api.groups",
+   "auth": "required",
+   "roles": [],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/groups.ts"
+   ]
+  },
+  {
+   "method": "GET",
+   "path": "/api/groups/{group_id}/messages",
+   "phase": "P7",
+   "module": "app.api.groups",
+   "auth": "required",
+   "roles": [],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/groups.ts"
+   ]
+  },
+  {
+   "method": "PATCH",
+   "path": "/api/groups/{group_id}/mute",
+   "phase": "P7",
+   "module": "app.api.groups",
+   "auth": "required",
+   "roles": [],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/groups.ts"
+   ]
+  },
+  {
+   "method": "PATCH",
+   "path": "/api/groups/{group_id}/name",
+   "phase": "P7",
+   "module": "app.api.groups",
+   "auth": "required",
+   "roles": [],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/groups.ts"
+   ]
+  },
+  {
+   "method": "POST",
+   "path": "/api/groups/{group_id}/read",
+   "phase": "P7",
+   "module": "app.api.groups",
+   "auth": "required",
+   "roles": [],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/groups.ts"
+   ]
+  },
+  {
+   "method": "POST",
+   "path": "/api/groups/{group_id}/send",
+   "phase": "P7",
+   "module": "app.api.groups",
+   "auth": "required",
+   "roles": [],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/groups.ts"
+   ]
+  },
+  {
+   "method": "GET",
+   "path": "/api/messages/conversations",
+   "phase": "P7",
+   "module": "app.api.messages",
+   "auth": "required",
+   "roles": [],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/messages.ts"
+   ]
+  },
+  {
+   "method": "GET",
+   "path": "/api/messages/files",
+   "phase": "P7",
+   "module": "app.api.messages",
+   "auth": "required",
+   "roles": [],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/messages.ts"
+   ]
+  },
+  {
+   "method": "GET",
+   "path": "/api/messages/pins",
+   "phase": "P7",
+   "module": "app.api.messages",
+   "auth": "required",
+   "roles": [],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/messages.ts"
+   ]
+  },
+  {
+   "method": "PUT",
+   "path": "/api/messages/pins",
+   "phase": "P7",
+   "module": "app.api.messages",
+   "auth": "required",
+   "roles": [],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/messages.ts"
+   ]
+  },
+  {
+   "method": "PUT",
+   "path": "/api/messages/read-all",
+   "phase": "P7",
+   "module": "app.api.messages",
+   "auth": "required",
+   "roles": [],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/messages.ts"
+   ]
+  },
+  {
+   "method": "PUT",
+   "path": "/api/messages/read/{user_id}",
+   "phase": "P7",
+   "module": "app.api.messages",
+   "auth": "required",
+   "roles": [],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/messages.ts"
+   ]
+  },
+  {
+   "method": "POST",
+   "path": "/api/messages/send",
+   "phase": "P7",
+   "module": "app.api.messages",
+   "auth": "required",
+   "roles": [],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/messages.ts"
+   ]
+  },
+  {
+   "method": "DELETE",
+   "path": "/api/messages/sessions/{session_key}",
+   "phase": "P7",
+   "module": "app.api.messages",
+   "auth": "required",
+   "roles": [],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/messages.ts"
+   ]
+  },
+  {
+   "method": "GET",
+   "path": "/api/messages/unread-summary",
+   "phase": "P7",
+   "module": "app.api.messages",
+   "auth": "required",
+   "roles": [],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/messages.ts"
+   ]
+  },
+  {
+   "method": "WS",
+   "path": "/api/messages/ws",
+   "phase": "P7",
+   "module": "app.api.messages",
+   "auth": "none",
+   "roles": [],
+   "used": true,
+   "used_by": [
+    "frontend/src/components/chat/StudentContactPanel.vue"
+   ]
+  },
+  {
+   "method": "GET",
+   "path": "/api/messages/{user_id}",
+   "phase": "P7",
+   "module": "app.api.messages",
+   "auth": "required",
+   "roles": [],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/messages.ts"
+   ]
+  },
+  {
+   "method": "GET",
+   "path": "/api/notifications",
+   "phase": "P7",
+   "module": "app.api.notification",
+   "auth": "required",
+   "roles": [],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/notification.ts"
+   ]
+  },
+  {
+   "method": "GET",
+   "path": "/api/notifications/count",
+   "phase": "P7",
+   "module": "app.api.notification",
+   "auth": "required",
+   "roles": [],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/notification.ts"
+   ]
+  },
+  {
+   "method": "PUT",
+   "path": "/api/notifications/read",
+   "phase": "P7",
+   "module": "app.api.notification",
+   "auth": "required",
+   "roles": [],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/notification.ts"
+   ]
+  },
+  {
+   "method": "PUT",
+   "path": "/api/notifications/read-all",
+   "phase": "P7",
+   "module": "app.api.notification",
+   "auth": "required",
+   "roles": [],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/notification.ts"
+   ]
+  },
+  {
+   "method": "DELETE",
+   "path": "/api/notifications/{notification_id}",
+   "phase": "P7",
+   "module": "app.api.notification",
+   "auth": "required",
+   "roles": [],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/notification.ts"
+   ]
+  },
+  {
+   "method": "GET",
+   "path": "/api/realtime/stream",
+   "phase": "P7",
+   "module": "app.api.realtime",
+   "auth": "none",
+   "roles": [],
+   "used": false,
+   "used_by": []
+  },
+  {
+   "method": "GET",
+   "path": "/api/approval/flows",
+   "phase": "P8",
+   "module": "app.api.approval",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/approval.ts"
+   ]
+  },
+  {
+   "method": "PUT",
+   "path": "/api/approval/flows/{business_type}",
+   "phase": "P8",
+   "module": "app.api.approval",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/approval.ts"
+   ]
+  },
+  {
+   "method": "GET",
+   "path": "/api/approval/pending",
+   "phase": "P8",
+   "module": "app.api.approval",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/adminService.ts",
+    "frontend/src/api/approval.ts"
+   ]
+  },
+  {
+   "method": "GET",
+   "path": "/api/approval/stats",
+   "phase": "P8",
+   "module": "app.api.approval",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/approval.ts"
+   ]
+  },
+  {
+   "method": "POST",
+   "path": "/api/approval/{kind}/{item_id}/review",
+   "phase": "P8",
+   "module": "app.api.approval",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/adminService.ts",
+    "frontend/src/api/approval.ts"
+   ]
+  },
+  {
+   "method": "GET",
+   "path": "/api/help-requests",
+   "phase": "P8",
+   "module": "app.api.help_request",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/adminService.ts",
+    "frontend/src/api/helpRequest.ts"
+   ]
+  },
+  {
+   "method": "POST",
+   "path": "/api/help-requests",
+   "phase": "P8",
+   "module": "app.api.help_request",
+   "auth": "required",
+   "roles": [
+    "student"
+   ],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/helpRequest.ts"
+   ]
+  },
+  {
+   "method": "GET",
+   "path": "/api/help-requests/mine",
+   "phase": "P8",
+   "module": "app.api.help_request",
+   "auth": "required",
+   "roles": [
+    "student"
+   ],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/helpRequest.ts"
+   ]
+  },
+  {
+   "method": "GET",
+   "path": "/api/help-requests/overview",
+   "phase": "P8",
+   "module": "app.api.help_request",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/helpRequest.ts"
+   ]
+  },
+  {
+   "method": "POST",
+   "path": "/api/help-requests/{request_id}/ai-handle",
+   "phase": "P8",
+   "module": "app.api.help_request",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/careAi.ts"
+   ]
+  },
+  {
+   "method": "PUT",
+   "path": "/api/help-requests/{request_id}/reply",
+   "phase": "P8",
+   "module": "app.api.help_request",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/adminService.ts",
+    "frontend/src/api/helpRequest.ts"
+   ]
+  },
+  {
+   "method": "GET",
+   "path": "/api/leave/all",
+   "phase": "P8",
+   "module": "app.api.leave",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/leave.ts"
+   ]
+  },
+  {
+   "method": "POST",
+   "path": "/api/leave/create",
+   "phase": "P8",
+   "module": "app.api.leave",
+   "auth": "required",
+   "roles": [],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/leave.ts"
+   ]
+  },
+  {
+   "method": "GET",
+   "path": "/api/leave/my",
+   "phase": "P8",
+   "module": "app.api.leave",
+   "auth": "required",
+   "roles": [],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/leave.ts"
+   ]
+  },
+  {
+   "method": "GET",
+   "path": "/api/leave/pending",
+   "phase": "P8",
+   "module": "app.api.leave",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/leave.ts"
+   ]
+  },
+  {
+   "method": "GET",
+   "path": "/api/leave/stats",
+   "phase": "P8",
+   "module": "app.api.leave",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/leave.ts"
+   ]
+  },
+  {
+   "method": "GET",
+   "path": "/api/leave/{id}/analyze",
+   "phase": "P8",
+   "module": "app.api.leave",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/leave.ts"
+   ]
+  },
+  {
+   "method": "DELETE",
+   "path": "/api/leave/{leave_id}",
+   "phase": "P8",
+   "module": "app.api.leave",
+   "auth": "required",
+   "roles": [],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/leave.ts"
+   ]
+  },
+  {
+   "method": "POST",
+   "path": "/api/leave/{leave_id}/return",
+   "phase": "P8",
+   "module": "app.api.leave",
+   "auth": "required",
+   "roles": [],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/leave.ts"
+   ]
+  },
+  {
+   "method": "POST",
+   "path": "/api/leave/{leave_id}/review",
+   "phase": "P8",
+   "module": "app.api.leave",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/leave.ts"
+   ]
+  },
+  {
+   "method": "GET",
+   "path": "/api/leave/{leave_id}/suggest",
+   "phase": "P8",
+   "module": "app.api.leave",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/leave.ts"
+   ]
+  },
+  {
+   "method": "GET",
+   "path": "/api/peer-surveys",
+   "phase": "P8",
+   "module": "app.api.peer_survey",
+   "auth": "required",
+   "roles": [],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/adminService.ts",
+    "frontend/src/api/peerSurvey.ts"
+   ]
+  },
+  {
+   "method": "POST",
+   "path": "/api/peer-surveys",
+   "phase": "P8",
+   "module": "app.api.peer_survey",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/adminService.ts",
+    "frontend/src/api/peerSurvey.ts"
+   ]
+  },
+  {
+   "method": "POST",
+   "path": "/api/peer-surveys/ai-draft",
+   "phase": "P8",
+   "module": "app.api.peer_survey",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/peerSurvey.ts"
+   ]
+  },
+  {
+   "method": "POST",
+   "path": "/api/peer-surveys/ai-suggestion",
+   "phase": "P8",
+   "module": "app.api.peer_survey",
+   "auth": "required",
+   "roles": [],
+   "used": false,
+   "used_by": []
+  },
+  {
+   "method": "GET",
+   "path": "/api/peer-surveys/mine",
+   "phase": "P8",
+   "module": "app.api.peer_survey",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/peerSurvey.ts"
+   ]
+  },
+  {
+   "method": "GET",
+   "path": "/api/peer-surveys/overview",
+   "phase": "P8",
+   "module": "app.api.peer_survey",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/peerSurvey.ts"
+   ]
+  },
+  {
+   "method": "DELETE",
+   "path": "/api/peer-surveys/{survey_id}",
+   "phase": "P8",
+   "module": "app.api.peer_survey",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "used": false,
+   "used_by": []
+  },
+  {
+   "method": "PUT",
+   "path": "/api/peer-surveys/{survey_id}",
+   "phase": "P8",
+   "module": "app.api.peer_survey",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/peerSurvey.ts"
+   ]
+  },
+  {
+   "method": "GET",
+   "path": "/api/peer-surveys/{survey_id}/analysis",
+   "phase": "P8",
+   "module": "app.api.peer_survey",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/peerSurvey.ts"
+   ]
+  },
+  {
+   "method": "POST",
+   "path": "/api/peer-surveys/{survey_id}/duplicate",
+   "phase": "P8",
+   "module": "app.api.peer_survey",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/peerSurvey.ts"
+   ]
+  },
+  {
+   "method": "POST",
+   "path": "/api/peer-surveys/{survey_id}/responses",
+   "phase": "P8",
+   "module": "app.api.peer_survey",
+   "auth": "required",
+   "roles": [],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/peerSurvey.ts"
+   ]
+  },
+  {
+   "method": "GET",
+   "path": "/api/peer-surveys/{survey_id}/result",
+   "phase": "P8",
+   "module": "app.api.peer_survey",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/adminService.ts",
+    "frontend/src/api/peerSurvey.ts"
+   ]
+  },
+  {
+   "method": "PATCH",
+   "path": "/api/peer-surveys/{survey_id}/status",
+   "phase": "P8",
+   "module": "app.api.peer_survey",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/adminService.ts",
+    "frontend/src/api/peerSurvey.ts"
+   ]
+  },
+  {
+   "method": "GET",
+   "path": "/api/service/tickets",
+   "phase": "P8",
+   "module": "app.api.service",
+   "auth": "required",
+   "roles": [],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/service.ts"
+   ]
+  },
+  {
+   "method": "POST",
+   "path": "/api/service/tickets",
+   "phase": "P8",
+   "module": "app.api.service",
+   "auth": "required",
+   "roles": [],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/service.ts"
+   ]
+  },
+  {
+   "method": "PUT",
+   "path": "/api/service/tickets/{ticket_id}/approve",
+   "phase": "P8",
+   "module": "app.api.service",
+   "auth": "required",
+   "roles": [],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/service.ts"
+   ]
+  },
+  {
+   "method": "PUT",
+   "path": "/api/service/tickets/{ticket_id}/cancel",
+   "phase": "P8",
+   "module": "app.api.service",
+   "auth": "required",
+   "roles": [],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/service.ts"
+   ]
+  },
+  {
+   "method": "PUT",
+   "path": "/api/service/tickets/{ticket_id}/claim",
+   "phase": "P8",
+   "module": "app.api.service",
+   "auth": "required",
+   "roles": [],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/service.ts"
+   ]
+  },
+  {
+   "method": "POST",
+   "path": "/api/care-center/ai/care-events",
+   "phase": "P9",
+   "module": "app.api.care_ai",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "used": false,
+   "used_by": []
+  },
+  {
+   "method": "GET",
+   "path": "/api/care-center/ai/praise-suggestion/{student_id}",
+   "phase": "P9",
+   "module": "app.api.care_ai",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/careAi.ts"
+   ]
+  },
+  {
+   "method": "GET",
+   "path": "/api/care-center/ai/visit-suggestion/{student_id}",
+   "phase": "P9",
+   "module": "app.api.care_ai",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/careAi.ts"
+   ]
+  },
+  {
+   "method": "GET",
+   "path": "/api/care-center/events",
+   "phase": "P9",
+   "module": "app.api.care_center",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/adminService.ts",
+    "frontend/src/api/careCenter.ts"
+   ]
+  },
+  {
+   "method": "POST",
+   "path": "/api/care-center/events",
+   "phase": "P9",
+   "module": "app.api.care_center",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/adminService.ts",
+    "frontend/src/api/careCenter.ts"
+   ]
+  },
+  {
+   "method": "POST",
+   "path": "/api/care-center/events/generate",
+   "phase": "P9",
+   "module": "app.api.care_center",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/careCenter.ts"
+   ]
+  },
+  {
+   "method": "DELETE",
+   "path": "/api/care-center/events/{event_id}",
+   "phase": "P9",
+   "module": "app.api.care_center",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/careCenter.ts"
+   ]
+  },
+  {
+   "method": "PATCH",
+   "path": "/api/care-center/events/{event_id}",
+   "phase": "P9",
+   "module": "app.api.care_center",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/adminService.ts",
+    "frontend/src/api/careCenter.ts"
+   ]
+  },
+  {
+   "method": "GET",
+   "path": "/api/care-center/export/events.csv",
+   "phase": "P9",
+   "module": "app.api.care_export",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "used": false,
+   "used_by": []
+  },
+  {
+   "method": "GET",
+   "path": "/api/care-center/export/help.csv",
+   "phase": "P9",
+   "module": "app.api.care_export",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "used": false,
+   "used_by": []
+  },
+  {
+   "method": "GET",
+   "path": "/api/care-center/export/praises.csv",
+   "phase": "P9",
+   "module": "app.api.care_export",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "used": false,
+   "used_by": []
+  },
+  {
+   "method": "GET",
+   "path": "/api/care-center/export/psychology.csv",
+   "phase": "P9",
+   "module": "app.api.care_export",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "used": false,
+   "used_by": []
+  },
+  {
+   "method": "GET",
+   "path": "/api/care-center/export/visits.csv",
+   "phase": "P9",
+   "module": "app.api.care_export",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "used": false,
+   "used_by": []
+  },
+  {
+   "method": "GET",
+   "path": "/api/care-center/overview",
+   "phase": "P9",
+   "module": "app.api.care_center",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/adminService.ts",
+    "frontend/src/api/careCenter.ts"
+   ]
+  },
+  {
+   "method": "GET",
+   "path": "/api/care-center/praises",
+   "phase": "P9",
+   "module": "app.api.care_center",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/adminService.ts",
+    "frontend/src/api/careCenter.ts"
+   ]
+  },
+  {
+   "method": "POST",
+   "path": "/api/care-center/praises",
+   "phase": "P9",
+   "module": "app.api.care_center",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/careCenter.ts"
+   ]
+  },
+  {
+   "method": "DELETE",
+   "path": "/api/care-center/praises/{praise_id}",
+   "phase": "P9",
+   "module": "app.api.care_center",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/careCenter.ts"
+   ]
+  },
+  {
+   "method": "GET",
+   "path": "/api/care-center/psychology/overview",
+   "phase": "P9",
+   "module": "app.api.care_psychology",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/carePsychology.ts"
+   ]
+  },
+  {
+   "method": "GET",
+   "path": "/api/care-center/psychology/students/{student_id}",
+   "phase": "P9",
+   "module": "app.api.care_psychology",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/carePsychology.ts"
+   ]
+  },
+  {
+   "method": "POST",
+   "path": "/api/care-center/psychology/students/{student_id}/ai-care",
+   "phase": "P9",
+   "module": "app.api.care_psychology",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "used": false,
+   "used_by": []
+  },
+  {
+   "method": "GET",
+   "path": "/api/care-center/visits",
+   "phase": "P9",
+   "module": "app.api.care_center",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/adminService.ts",
+    "frontend/src/api/careCenter.ts"
+   ]
+  },
+  {
+   "method": "POST",
+   "path": "/api/care-center/visits",
+   "phase": "P9",
+   "module": "app.api.care_center",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/careCenter.ts"
+   ]
+  },
+  {
+   "method": "DELETE",
+   "path": "/api/care-center/visits/{visit_id}",
+   "phase": "P9",
+   "module": "app.api.care_center",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/careCenter.ts"
+   ]
+  },
+  {
+   "method": "PATCH",
+   "path": "/api/care-center/visits/{visit_id}",
+   "phase": "P9",
+   "module": "app.api.care_center",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/careCenter.ts"
+   ]
+  },
+  {
+   "method": "GET",
+   "path": "/api/care-records",
+   "phase": "P9",
+   "module": "app.api.care_record",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/careRecord.ts"
+   ]
+  },
+  {
+   "method": "POST",
+   "path": "/api/care-records",
+   "phase": "P9",
+   "module": "app.api.care_record",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/careRecord.ts"
+   ]
+  },
+  {
+   "method": "GET",
+   "path": "/api/care-records/workload",
+   "phase": "P9",
+   "module": "app.api.care_record",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/careRecord.ts"
+   ]
+  },
+  {
+   "method": "DELETE",
+   "path": "/api/care-records/{record_id}",
+   "phase": "P9",
+   "module": "app.api.care_record",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/careRecord.ts"
+   ]
+  },
+  {
+   "method": "PATCH",
+   "path": "/api/care-records/{record_id}",
+   "phase": "P9",
+   "module": "app.api.care_record",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/careRecord.ts"
+   ]
+  },
+  {
+   "method": "GET",
+   "path": "/api/crisis/alerts",
+   "phase": "P9",
+   "module": "app.api.crisis",
+   "auth": "required",
+   "roles": [],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/crisis.ts"
+   ]
+  },
+  {
+   "method": "GET",
+   "path": "/api/crisis/analytics",
+   "phase": "P9",
+   "module": "app.api.crisis",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/crisis.ts"
+   ]
+  },
+  {
+   "method": "GET",
+   "path": "/api/crisis/analytics/insight",
+   "phase": "P9",
+   "module": "app.api.crisis",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/crisis.ts"
+   ]
+  },
+  {
+   "method": "GET",
+   "path": "/api/crisis/config",
+   "phase": "P9",
+   "module": "app.api.crisis",
+   "auth": "required",
+   "roles": [],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/crisis.ts"
+   ]
+  },
+  {
+   "method": "PUT",
+   "path": "/api/crisis/config",
+   "phase": "P9",
+   "module": "app.api.crisis",
+   "auth": "required",
+   "roles": [],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/crisis.ts"
+   ]
+  },
+  {
+   "method": "GET",
+   "path": "/api/crisis/follow-up-due",
+   "phase": "P9",
+   "module": "app.api.crisis",
+   "auth": "required",
+   "roles": [],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/crisis.ts"
+   ]
+  },
+  {
+   "method": "GET",
+   "path": "/api/crisis/monthly-report",
+   "phase": "P9",
+   "module": "app.api.crisis",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "used": false,
+   "used_by": []
+  },
+  {
+   "method": "GET",
+   "path": "/api/crisis/students/{student_id}/alerts",
+   "phase": "P9",
+   "module": "app.api.crisis",
+   "auth": "required",
+   "roles": [],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/crisis.ts"
+   ]
+  },
+  {
+   "method": "GET",
+   "path": "/api/crisis/students/{student_id}/export",
+   "phase": "P9",
+   "module": "app.api.crisis",
+   "auth": "required",
+   "roles": [],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/crisis.ts"
+   ]
+  },
+  {
+   "method": "GET",
+   "path": "/api/crisis/{alert_id}/advice",
+   "phase": "P9",
+   "module": "app.api.crisis",
+   "auth": "required",
+   "roles": [],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/crisis.ts"
+   ]
+  },
+  {
+   "method": "POST",
+   "path": "/api/crisis/{alert_id}/intervene",
+   "phase": "P9",
+   "module": "app.api.crisis",
+   "auth": "required",
+   "roles": [],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/crisis.ts"
+   ]
+  },
+  {
+   "method": "GET",
+   "path": "/api/crisis/{alert_id}/interventions",
+   "phase": "P9",
+   "module": "app.api.crisis",
+   "auth": "required",
+   "roles": [],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/crisis.ts"
+   ]
+  },
+  {
+   "method": "POST",
+   "path": "/api/crisis/{alert_id}/resolve",
+   "phase": "P9",
+   "module": "app.api.crisis",
+   "auth": "required",
+   "roles": [],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/crisis.ts"
+   ]
+  },
+  {
+   "method": "DELETE",
+   "path": "/api/emotions/clear",
+   "phase": "P9",
+   "module": "app.api.emotions",
+   "auth": "required",
+   "roles": [],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/emotion.ts"
+   ]
+  },
+  {
+   "method": "GET",
+   "path": "/api/emotions/history",
+   "phase": "P9",
+   "module": "app.api.emotions",
+   "auth": "required",
+   "roles": [],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/emotion.ts"
+   ]
+  },
+  {
+   "method": "POST",
+   "path": "/api/emotions/record",
+   "phase": "P9",
+   "module": "app.api.emotions",
+   "auth": "required",
+   "roles": [],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/emotion.ts"
+   ]
+  },
+  {
+   "method": "POST",
+   "path": "/api/emotions/record/batch",
+   "phase": "P9",
+   "module": "app.api.emotions",
+   "auth": "required",
+   "roles": [],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/emotion.ts"
+   ]
+  },
+  {
+   "method": "GET",
+   "path": "/api/emotions/stats",
+   "phase": "P9",
+   "module": "app.api.emotions",
+   "auth": "required",
+   "roles": [],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/emotion.ts"
+   ]
+  },
+  {
+   "method": "PUT",
+   "path": "/api/emotions/{record_id}/resolve",
+   "phase": "P9",
+   "module": "app.api.emotions",
+   "auth": "required",
+   "roles": [],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/emotion.ts"
+   ]
+  },
+  {
+   "method": "GET",
+   "path": "/api/guardians",
+   "phase": "P9",
+   "module": "app.api.guardian",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/guardian.ts"
+   ]
+  },
+  {
+   "method": "POST",
+   "path": "/api/guardians",
+   "phase": "P9",
+   "module": "app.api.guardian",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/guardian.ts"
+   ]
+  },
+  {
+   "method": "GET",
+   "path": "/api/guardians/logs",
+   "phase": "P9",
+   "module": "app.api.guardian",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/guardian.ts"
+   ]
+  },
+  {
+   "method": "POST",
+   "path": "/api/guardians/logs",
+   "phase": "P9",
+   "module": "app.api.guardian",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/guardian.ts"
+   ]
+  },
+  {
+   "method": "GET",
+   "path": "/api/guardians/logs/export",
+   "phase": "P9",
+   "module": "app.api.guardian",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/guardian.ts"
+   ]
+  },
+  {
+   "method": "POST",
+   "path": "/api/guardians/logs/import",
+   "phase": "P9",
+   "module": "app.api.guardian",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/guardian.ts"
+   ]
+  },
+  {
+   "method": "GET",
+   "path": "/api/guardians/logs/import-template",
+   "phase": "P9",
+   "module": "app.api.guardian",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/guardian.ts"
+   ]
+  },
+  {
+   "method": "GET",
+   "path": "/api/guardians/logs/page",
+   "phase": "P9",
+   "module": "app.api.guardian",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/guardian.ts"
+   ]
+  },
+  {
+   "method": "DELETE",
+   "path": "/api/guardians/logs/{log_id}",
+   "phase": "P9",
+   "module": "app.api.guardian",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/guardian.ts"
+   ]
+  },
+  {
+   "method": "GET",
+   "path": "/api/guardians/logs/{log_id}/share-link",
+   "phase": "P9",
+   "module": "app.api.guardian",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/guardian.ts"
+   ]
+  },
+  {
+   "method": "POST",
+   "path": "/api/guardians/logs/{log_id}/share-link",
+   "phase": "P9",
+   "module": "app.api.guardian",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/guardian.ts"
+   ]
+  },
+  {
+   "method": "GET",
+   "path": "/api/guardians/overview",
+   "phase": "P9",
+   "module": "app.api.guardian",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/guardian.ts"
+   ]
+  },
+  {
+   "method": "POST",
+   "path": "/api/guardians/share-links/{link_id}/revoke",
+   "phase": "P9",
+   "module": "app.api.guardian",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/guardian.ts"
+   ]
+  },
+  {
+   "method": "GET",
+   "path": "/api/guardians/share/{token}",
+   "phase": "P9",
+   "module": "app.api.guardian",
+   "auth": "none",
+   "roles": [],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/guardian.ts"
+   ]
+  },
+  {
+   "method": "DELETE",
+   "path": "/api/guardians/{guardian_id}",
+   "phase": "P9",
+   "module": "app.api.guardian",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/guardian.ts"
+   ]
+  },
+  {
+   "method": "PATCH",
+   "path": "/api/guardians/{guardian_id}",
+   "phase": "P9",
+   "module": "app.api.guardian",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/guardian.ts"
+   ]
+  },
+  {
+   "method": "GET",
+   "path": "/api/proactive/actions",
+   "phase": "P9",
+   "module": "app.api.proactive",
+   "auth": "required",
+   "roles": [],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/proactive.ts"
+   ]
+  },
+  {
+   "method": "GET",
+   "path": "/api/proactive/actions/count",
+   "phase": "P9",
+   "module": "app.api.proactive",
+   "auth": "required",
+   "roles": [],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/proactive.ts"
+   ]
+  },
+  {
+   "method": "POST",
+   "path": "/api/proactive/actions/{action_id}/acted",
+   "phase": "P9",
+   "module": "app.api.proactive",
+   "auth": "required",
+   "roles": [],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/proactive.ts"
+   ]
+  },
+  {
+   "method": "POST",
+   "path": "/api/proactive/actions/{action_id}/dismiss",
+   "phase": "P9",
+   "module": "app.api.proactive",
+   "auth": "required",
+   "roles": [],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/proactive.ts"
+   ]
+  },
+  {
+   "method": "POST",
+   "path": "/api/proactive/actions/{action_id}/read",
+   "phase": "P9",
+   "module": "app.api.proactive",
+   "auth": "required",
+   "roles": [],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/proactive.ts"
+   ]
+  },
+  {
+   "method": "GET",
+   "path": "/api/student/care/events",
+   "phase": "P9",
+   "module": "app.api.care_student",
+   "auth": "required",
+   "roles": [
+    "student"
+   ],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/careStudent.ts"
+   ]
+  },
+  {
+   "method": "GET",
+   "path": "/api/student/care/praises",
+   "phase": "P9",
+   "module": "app.api.care_student",
+   "auth": "required",
+   "roles": [
+    "student"
+   ],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/careStudent.ts"
+   ]
+  },
+  {
+   "method": "POST",
+   "path": "/api/student/care/praises/{praise_id}/ack",
+   "phase": "P9",
+   "module": "app.api.care_student",
+   "auth": "required",
+   "roles": [
+    "student"
+   ],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/careStudent.ts"
+   ]
+  },
+  {
+   "method": "GET",
+   "path": "/api/student/care/records",
+   "phase": "P9",
+   "module": "app.api.care_student",
+   "auth": "required",
+   "roles": [
+    "student"
+   ],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/careStudent.ts"
+   ]
+  },
+  {
+   "method": "GET",
+   "path": "/api/student/care/summary",
+   "phase": "P9",
+   "module": "app.api.care_student",
+   "auth": "required",
+   "roles": [
+    "student"
+   ],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/careStudent.ts"
+   ]
+  },
+  {
+   "method": "GET",
+   "path": "/api/student/care/visits",
+   "phase": "P9",
+   "module": "app.api.care_student",
+   "auth": "required",
+   "roles": [
+    "student"
+   ],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/careStudent.ts"
+   ]
+  }
+ ],
+ "unmatched_frontend": [],
+ "openapi_missing_in_matrix": []
+}

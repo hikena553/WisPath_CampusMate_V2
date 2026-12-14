@@ -1,0 +1,81 @@
+server:
+  port: ${SERVER_PORT:8081}
+  error:
+    include-message: never
+    include-stacktrace: never
+
+spring:
+  application:
+    name: campus-server
+  datasource:
+    url: ${DB_URL:jdbc:mysql://127.0.0.1:3306/smart_campus?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&useSSL=false&allowPublicKeyRetrieval=true}
+    username: ${DB_USERNAME:campus_rw}
+    password: ${DB_PASSWORD:}
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    hikari:
+      pool-name: CampusHikariPool
+      maximum-pool-size: 20
+      minimum-idle: 2
+      connection-timeout: 30000
+  data:
+    redis:
+      host: ${REDIS_HOST:127.0.0.1}
+      port: ${REDIS_PORT:6379}
+      password: ${REDIS_PASSWORD:}
+      database: ${REDIS_DB:0}
+      timeout: 3s
+  flyway:
+    enabled: ${FLYWAY_ENABLED:true}
+    # 迁移使用独立 DDL 账号（campus_ddl），运行时只读/写使用 campus_rw
+    url: ${MIGRATION_DB_URL:jdbc:mysql://127.0.0.1:3306/smart_campus?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&useSSL=false&allowPublicKeyRetrieval=true}
+    user: ${MIGRATION_DB_USERNAME:}
+    password: ${MIGRATION_DB_PASSWORD:}
+    baseline-on-migrate: true
+    baseline-version: 0
+    locations: classpath:db/migration
+  servlet:
+    multipart:
+      max-file-size: 50MB
+      max-request-size: 600MB
+  jackson:
+    time-zone: Asia/Shanghai
+
+mybatis-plus:
+  configuration:
+    map-underscore-to-camel-case: true
+  global-config:
+    banner: false
+    db-config:
+      id-type: auto
+  mapper-locations: classpath*:/mapper/**/*.xml
+
+campus:
+  security:
+    secret-key: ${SECRET_KEY:}
+    access-token-expire-minutes: ${ACCESS_TOKEN_EXPIRE_MINUTES:480}
+    cookie-name: campus_token
+    cookie-secure: ${COOKIE_SECURE:false}
+    env: ${ENV:development}
+    cors-allowed-origins:
+      - http://localhost:5173
+      - http://127.0.0.1:5173
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+  endpoint:
+    health:
+      show-details: never
+
+springdoc:
+  api-docs:
+    path: /v3/api-docs
+  swagger-ui:
+    path: /swagger-ui.html
+
+logging:
+  level:
+    root: info
+    com.mian02.campus: info

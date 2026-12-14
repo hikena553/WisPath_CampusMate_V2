@@ -340,3 +340,9 @@ frontend/vite.out
 frontend/dist-verify-tmp/
 docs/~$*
 
+# ---------- Java 后端构建产物 / 本地运行日志 ----------
+backend-java/**/target/
+backend-java/logs/
+backend-java/.idea/
+*.iml
+
