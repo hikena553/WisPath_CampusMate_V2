@@ -24,6 +24,7 @@
   "/api/portfolio",
   "/api/plan",
   "/api/resources",
+  "/api/social",
   "/api/student/announcements",
   "/api/study-room",
   "/api/teacher/announcement-classes",
@@ -654,8 +655,8 @@
   },
   {
    "prefix": "/api/social",
-   "phase": "P6",
-   "backend": "python",
+   "phase": "PILOT",
+   "backend": "java",
    "count": 11
   },
   {

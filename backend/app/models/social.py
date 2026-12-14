@@ -49,10 +49,10 @@ class ForumMessage(Base):
     user_id: Mapped[int] = mapped_column(Integer, index=True)
     actor_id: Mapped[int] = mapped_column(Integer, index=True)
     kind: Mapped[ForumMessageKind] = mapped_column(
-        # 库里存的是小写值（like / favorite / comment / follow）：种子数据、
-        # 建表迁移的注释、前端按 kind 过滤都按这个口径。SQLAlchemy 默认按**枚举名**
-        # 读写，会在读到 'follow' 时抛 LookupError，故显式指定取值函数。
-        SAEnum(ForumMessageKind, values_callable=lambda e: [m.value for m in e]),
+        # 库里存的是枚举名（LIKE / FAVORITE / COMMENT / FOLLOW，见迁移
+        # o0p1q2r3s4t5 建的 ENUM），SQLAlchemy 默认也按枚举名读写；
+        # 对外的 kind 仍是小写值（LIKE → like），由接口层用 .value 输出。
+        SAEnum(ForumMessageKind, values_callable=lambda e: [m.name for m in e]),
         default=ForumMessageKind.LIKE,
         index=True,
     )

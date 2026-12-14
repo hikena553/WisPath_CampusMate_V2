@@ -23,6 +23,7 @@
     "/api/portfolio",
     "/api/plan",
     "/api/resources",
+    "/api/social",
     "/api/student/announcements",
     "/api/study-room",
     "/api/teacher/announcement-classes",
