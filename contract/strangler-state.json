@@ -8,6 +8,7 @@
   "/api/admin/ai",
   "/api/admin/study-resources",
   "/api/badges",
+  "/api/growth",
   "/api/materials",
   "/api/resources",
   "/api/study-room"

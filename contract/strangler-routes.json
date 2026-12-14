@@ -9,6 +9,7 @@
   "/api/admin/ai",
   "/api/admin/study-resources",
   "/api/badges",
+  "/api/growth",
   "/api/materials",
   "/api/resources",
   "/api/study-room"
@@ -483,8 +484,8 @@
   },
   {
    "prefix": "/api/growth",
-   "phase": "P4",
-   "backend": "python",
+   "phase": "PILOT",
+   "backend": "java",
    "count": 12
   },
   {
