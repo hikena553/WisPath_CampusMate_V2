@@ -4,7 +4,26 @@ package com.mian02.campus.module.plan.mapper;
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
 import com.mian02.campus.module.plan.entity.PlanTask;
 import org.apache.ibatis.annotations.Mapper;
+import org.apache.ibatis.annotations.Param;
+import org.apache.ibatis.annotations.Select;
+
+import java.util.List;
 
 @Mapper
 public interface PlanTaskMapper extends BaseMapper<PlanTask> {
+
+    /**
+     * 与 Python `db.query(PlanTask).join(StudyPlan).filter(...).order_by(order_index, created_at)` 同形 SQL。
+     * 该排序存在大量并列值，只有 SQL 结构一致才能得到与 Python 相同的返回顺序。
+     */
+    @Select("<script>"
+            + "SELECT t.* FROM plan_tasks t JOIN study_plans p ON p.id = t.plan_id "
+            + "WHERE p.student_id = #{studentId} "
+            + "<if test='planId != null'> AND t.plan_id = #{planId}</if>"
+            + "<if test='status != null'> AND t.status = #{status}</if>"
+            + " ORDER BY t.order_index ASC, t.created_at ASC"
+            + "</script>")
+    List<PlanTask> selectStudentTasks(@Param("studentId") int studentId,
+                                     @Param("planId") Integer planId,
+                                     @Param("status") String status);
 }

@@ -7,6 +7,8 @@ import com.mian02.campus.module.plan.entity.PlanCheckin;
 import com.mian02.campus.module.plan.entity.PlanTask;
 import com.mian02.campus.module.plan.entity.PlanTaskRecord;
 import com.mian02.campus.module.plan.entity.StudySession;
+import com.mian02.campus.module.plan.entity.ExternalPlatform;
+import com.mian02.campus.module.plan.mapper.ExternalPlatformMapper;
 import com.mian02.campus.module.plan.mapper.PlanCheckinMapper;
 import com.mian02.campus.module.plan.mapper.PlanTaskMapper;
 import com.mian02.campus.module.plan.mapper.PlanTaskRecordMapper;
@@ -35,9 +37,15 @@ public class PlanProgressService {
     private final PlanTaskRecordMapper recordMapper;
     private final StudySessionMapper sessionMapper;
     private final PlanCheckinMapper checkinMapper;
+    private final ExternalPlatformMapper platformMapper;
     private final PlanStreakService streakService;
     private final LearningEventService learningEventService;
     private final BadgeService badgeService;
+
+    /** Python round() 的银行家舍入（.5 向偶数），用在完成率百分比上。 */
+    private static int pyRound(double value) {
+        return (int) Math.rint(value);
+    }
 
     public int[] taskProgress(PlanTask task) {
         long value = 0;
@@ -66,7 +74,7 @@ public class PlanProgressService {
         }
         int pct;
         if (task.getTargetValue() != null && task.getTargetValue() > 0) {
-            pct = (int) Math.min(100, Math.round(value * 100.0 / task.getTargetValue()));
+            pct = Math.min(100, pyRound(value * 100.0 / task.getTargetValue()));
         } else {
             pct = "DONE".equalsIgnoreCase(task.getStatus()) ? 100 : 0;
         }
@@ -99,6 +107,14 @@ public class PlanProgressService {
                 recordsMap.computeIfAbsent(r.getTaskId(), k -> new java.util.ArrayList<>()).add(r);
             }
         }
+        List<Integer> platformIds = tasks.stream().map(PlanTask::getPlatformId)
+                .filter(java.util.Objects::nonNull).distinct().toList();
+        Map<Integer, String> platformNames = new HashMap<>();
+        if (!platformIds.isEmpty()) {
+            for (ExternalPlatform p : platformMapper.selectBatchIds(platformIds)) {
+                platformNames.put(p.getId(), p.getName());
+            }
+        }
         for (PlanTask t : tasks) {
             long value = 0;
             long count;
@@ -119,7 +135,7 @@ public class PlanProgressService {
             }
             int pct;
             if (t.getTargetValue() != null && t.getTargetValue() > 0) {
-                pct = (int) Math.min(100, Math.round(value * 100.0 / t.getTargetValue()));
+                pct = Math.min(100, pyRound(value * 100.0 / t.getTargetValue()));
             } else {
                 pct = "DONE".equalsIgnoreCase(t.getStatus()) ? 100 : 0;
             }
@@ -127,6 +143,7 @@ public class PlanProgressService {
             m.put("current_value", (int) value);
             m.put("record_count", (int) count);
             m.put("progress_pct", pct);
+            m.put("platform_name", t.getPlatformId() == null ? null : platformNames.get(t.getPlatformId()));
             out.put(t.getId(), m);
         }
         return out;
