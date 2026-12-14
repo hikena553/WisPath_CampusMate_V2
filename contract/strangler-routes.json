@@ -13,6 +13,7 @@
   "/api/admin/media",
   "/api/admin/platforms",
   "/api/admin/study-resources",
+  "/api/approval",
   "/api/badges",
   "/api/campus",
   "/api/community",
@@ -20,6 +21,7 @@
   "/api/feeds",
   "/api/growth",
   "/api/groups",
+  "/api/leave",
   "/api/lost-found",
   "/api/materials",
   "/api/messages",
@@ -449,8 +451,8 @@
   },
   {
    "prefix": "/api/approval",
-   "phase": "P8",
-   "backend": "python",
+   "phase": "PILOT",
+   "backend": "java",
    "count": 5
   },
   {
@@ -563,8 +565,8 @@
   },
   {
    "prefix": "/api/leave",
-   "phase": "P8",
-   "backend": "python",
+   "phase": "PILOT",
+   "backend": "java",
    "count": 10
   },
   {
