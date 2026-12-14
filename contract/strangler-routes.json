@@ -1,15 +1,7 @@
 {
  "generated_by": "tools/contract/gen_routes.py",
  "java_phases": [],
- "java_prefixes": [
-  "/api/health",
-  "/api/auth/login",
-  "/api/auth/logout",
-  "/api/auth/me",
-  "/api/auth/captcha",
-  "/api/auth/quick-login",
-  "/api/auth/quick-credential"
- ],
+ "java_prefixes": [],
  "routes": [
   {
    "prefix": "/api/admin/courses/batch",
@@ -282,42 +274,6 @@
    "count": 1
   },
   {
-   "prefix": "/api/auth/captcha",
-   "phase": "PILOT",
-   "backend": "java",
-   "count": 1
-  },
-  {
-   "prefix": "/api/auth/login",
-   "phase": "PILOT",
-   "backend": "java",
-   "count": 1
-  },
-  {
-   "prefix": "/api/auth/logout",
-   "phase": "PILOT",
-   "backend": "java",
-   "count": 1
-  },
-  {
-   "prefix": "/api/auth/me",
-   "phase": "PILOT",
-   "backend": "java",
-   "count": 1
-  },
-  {
-   "prefix": "/api/auth/quick-credential",
-   "phase": "PILOT",
-   "backend": "java",
-   "count": 1
-  },
-  {
-   "prefix": "/api/auth/quick-login",
-   "phase": "PILOT",
-   "backend": "java",
-   "count": 1
-  },
-  {
    "prefix": "/api/settings/branding",
    "phase": "P1",
    "backend": "python",
@@ -499,8 +455,8 @@
   },
   {
    "prefix": "/api/health",
-   "phase": "PILOT",
-   "backend": "java",
+   "phase": "P0",
+   "backend": "python",
    "count": 1
   },
   {

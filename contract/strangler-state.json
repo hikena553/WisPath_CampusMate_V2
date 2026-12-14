@@ -1,12 +1,4 @@
 {
  "java_phases": [],
- "java_prefixes": [
-  "/api/health",
-  "/api/auth/login",
-  "/api/auth/logout",
-  "/api/auth/me",
-  "/api/auth/captcha",
-  "/api/auth/quick-login",
-  "/api/auth/quick-credential"
- ]
+ "java_prefixes": []
 }
