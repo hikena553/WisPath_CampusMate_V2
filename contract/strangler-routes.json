@@ -6,7 +6,12 @@
   "P3"
  ],
  "java_prefixes": [
-  "/api/admin/ai"
+  "/api/admin/ai",
+  "/api/admin/study-resources",
+  "/api/badges",
+  "/api/materials",
+  "/api/resources",
+  "/api/study-room"
  ],
  "python_prefixes": [
   "/api/settings/tts/test",
@@ -244,8 +249,8 @@
   },
   {
    "prefix": "/api/admin/study-resources",
-   "phase": "P4",
-   "backend": "python",
+   "phase": "PILOT",
+   "backend": "java",
    "count": 4
   },
   {
@@ -406,8 +411,8 @@
   },
   {
    "prefix": "/api/badges",
-   "phase": "P4",
-   "backend": "python",
+   "phase": "PILOT",
+   "backend": "java",
    "count": 6
   },
   {
@@ -520,8 +525,8 @@
   },
   {
    "prefix": "/api/materials",
-   "phase": "P4",
-   "backend": "python",
+   "phase": "PILOT",
+   "backend": "java",
    "count": 4
   },
   {
@@ -586,8 +591,8 @@
   },
   {
    "prefix": "/api/resources",
-   "phase": "P4",
-   "backend": "python",
+   "phase": "PILOT",
+   "backend": "java",
    "count": 8
   },
   {
@@ -610,8 +615,8 @@
   },
   {
    "prefix": "/api/study-room",
-   "phase": "P4",
-   "backend": "python",
+   "phase": "PILOT",
+   "backend": "java",
    "count": 2
   },
   {

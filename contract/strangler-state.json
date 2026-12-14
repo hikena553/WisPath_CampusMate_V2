@@ -5,7 +5,12 @@
   "P3"
  ],
  "java_prefixes": [
-  "/api/admin/ai"
+  "/api/admin/ai",
+  "/api/admin/study-resources",
+  "/api/badges",
+  "/api/materials",
+  "/api/resources",
+  "/api/study-room"
  ],
  "python_prefixes": [
   "/api/settings/tts/test",
