@@ -47,7 +47,7 @@ def main():
         "role": "student",
         "ph": "abcdefgh",
         "jti": "0123456789abcdef0123456789abcdef",
-        "exp": datetime.now(timezone.utc) + timedelta(hours=1),
+        "exp": datetime.now(timezone.utc) + timedelta(days=30),
     }
     token = jwt.encode(payload, secret, algorithm=algorithm)
 

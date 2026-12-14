@@ -2,7 +2,8 @@
  "generated_by": "tools/contract/gen_routes.py",
  "java_phases": [
   "P1",
-  "P2"
+  "P2",
+  "P3"
  ],
  "java_prefixes": [
   "/api/admin/ai"
@@ -22,19 +23,19 @@
   {
    "prefix": "/api/admin/courses/batch",
    "phase": "P3",
-   "backend": "python",
+   "backend": "java",
    "count": 1
   },
   {
    "prefix": "/api/admin/courses/import",
    "phase": "P3",
-   "backend": "python",
+   "backend": "java",
    "count": 1
   },
   {
    "prefix": "/api/admin/courses/summary",
    "phase": "P3",
-   "backend": "python",
+   "backend": "java",
    "count": 1
   },
   {
@@ -70,19 +71,19 @@
   {
    "prefix": "/api/admin/class-groups/{class_group_id}",
    "phase": "P3",
-   "backend": "python",
+   "backend": "java",
    "count": 1
   },
   {
    "prefix": "/api/admin/courses/{course_id}",
    "phase": "P3",
-   "backend": "python",
+   "backend": "java",
    "count": 2
   },
   {
    "prefix": "/api/admin/academic-warnings",
    "phase": "P3",
-   "backend": "python",
+   "backend": "java",
    "count": 8
   },
   {
@@ -124,13 +125,13 @@
   {
    "prefix": "/api/admin/courses",
    "phase": "P3",
-   "backend": "python",
+   "backend": "java",
    "count": 2
   },
   {
    "prefix": "/api/admin/curriculum",
    "phase": "P3",
-   "backend": "python",
+   "backend": "java",
    "count": 11
   },
   {
@@ -142,7 +143,7 @@
   {
    "prefix": "/api/admin/exams",
    "phase": "P3",
-   "backend": "python",
+   "backend": "java",
    "count": 5
   },
   {
@@ -160,7 +161,7 @@
   {
    "prefix": "/api/admin/grades",
    "phase": "P3",
-   "backend": "python",
+   "backend": "java",
    "count": 5
   },
   {
@@ -226,13 +227,13 @@
   {
    "prefix": "/api/admin/retake-intents",
    "phase": "P3",
-   "backend": "python",
+   "backend": "java",
    "count": 2
   },
   {
    "prefix": "/api/admin/semesters",
    "phase": "P3",
-   "backend": "python",
+   "backend": "java",
    "count": 5
   },
   {
@@ -340,7 +341,7 @@
   {
    "prefix": "/api/student/academic-warnings",
    "phase": "P3",
-   "backend": "python",
+   "backend": "java",
    "count": 2
   },
   {
@@ -388,7 +389,7 @@
   {
    "prefix": "/api/academic",
    "phase": "P3",
-   "backend": "python",
+   "backend": "java",
    "count": 14
   },
   {
