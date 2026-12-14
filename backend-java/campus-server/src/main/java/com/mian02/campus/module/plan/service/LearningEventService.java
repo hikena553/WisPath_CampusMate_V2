@@ -1,6 +1,7 @@
 package com.mian02.campus.module.plan.service;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.mian02.campus.module.plan.entity.LearningEvent;
 import com.mian02.campus.module.plan.mapper.LearningEventMapper;
@@ -64,6 +65,41 @@ public class LearningEventService {
         List<Map<String, Object>> out = new ArrayList<>();
         for (LearningEvent e : eventMapper.selectList(qw)) {
             out.add(serialize(e));
+        }
+        return out;
+    }
+
+    /** 复刻 Python learning_event_service.count_by_verb：某学生近 N 天某谓语的次数。 */
+    public long countByVerb(int actorId, String verb, int days) {
+        LambdaQueryWrapper<LearningEvent> qw = new LambdaQueryWrapper<LearningEvent>()
+                .eq(LearningEvent::getActorId, actorId)
+                .eq(LearningEvent::getVerb, verb)
+                .ge(LearningEvent::getOccurredAt, LocalDateTime.now().minusDays(days));
+        Long n = eventMapper.selectCount(qw);
+        return n == null ? 0 : n;
+    }
+
+    /** 复刻 Python learning_event_service.aggregate 的 total：某学生近 N 天事件总数。 */
+    public long countTotal(int actorId, int days) {
+        LambdaQueryWrapper<LearningEvent> qw = new LambdaQueryWrapper<LearningEvent>()
+                .eq(LearningEvent::getActorId, actorId)
+                .ge(LearningEvent::getOccurredAt, LocalDateTime.now().minusDays(days));
+        Long n = eventMapper.selectCount(qw);
+        return n == null ? 0 : n;
+    }
+
+    /** 复刻 Python learning_event_service.distinct_actors：近 N 天产生过事件的学生。 */
+    public List<Integer> distinctActors(int days) {
+        QueryWrapper<LearningEvent> qw = new QueryWrapper<>();
+        qw.select("DISTINCT actor_id")
+                .ge("occurred_at", LocalDateTime.now().minusDays(days))
+                .isNotNull("actor_id");
+        List<Integer> out = new ArrayList<>();
+        for (Map<String, Object> row : eventMapper.selectMaps(qw)) {
+            Object v = row == null ? null : row.get("actor_id");
+            if (v instanceof Number n) {
+                out.add(n.intValue());
+            }
         }
         return out;
     }
