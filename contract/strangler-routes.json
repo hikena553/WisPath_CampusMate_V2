@@ -7,10 +7,12 @@
  ],
  "java_prefixes": [
   "/api/admin/ai",
+  "/api/admin/platforms",
   "/api/admin/study-resources",
   "/api/badges",
   "/api/growth",
   "/api/materials",
+  "/api/platforms",
   "/api/resources",
   "/api/study-room"
  ],
@@ -220,8 +222,8 @@
   },
   {
    "prefix": "/api/admin/platforms",
-   "phase": "P4",
-   "backend": "python",
+   "phase": "PILOT",
+   "backend": "java",
    "count": 4
   },
   {
@@ -562,8 +564,8 @@
   },
   {
    "prefix": "/api/platforms",
-   "phase": "P4",
-   "backend": "python",
+   "phase": "PILOT",
+   "backend": "java",
    "count": 5
   },
   {

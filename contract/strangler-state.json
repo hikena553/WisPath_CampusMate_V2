@@ -1,27 +1,29 @@
 {
- "java_phases": [
-  "P1",
-  "P2",
-  "P3"
- ],
- "java_prefixes": [
-  "/api/admin/ai",
-  "/api/admin/study-resources",
-  "/api/badges",
-  "/api/growth",
-  "/api/materials",
-  "/api/resources",
-  "/api/study-room"
- ],
- "python_prefixes": [
-  "/api/settings/tts/test",
-  "/api/agent/chat",
-  "/api/agent/analyze",
-  "/api/agent/speech-to-text",
-  "/api/agent/recommendations",
-  "/api/agent/daily-report",
-  "/api/agent/proactive",
-  "/api/agent/proactive/insight",
-  "/api/agent/teacher-daily-report"
- ]
+  "java_phases": [
+    "P1",
+    "P2",
+    "P3"
+  ],
+  "java_prefixes": [
+    "/api/admin/ai",
+    "/api/admin/platforms",
+    "/api/admin/study-resources",
+    "/api/badges",
+    "/api/growth",
+    "/api/materials",
+    "/api/platforms",
+    "/api/resources",
+    "/api/study-room"
+  ],
+  "python_prefixes": [
+    "/api/settings/tts/test",
+    "/api/agent/chat",
+    "/api/agent/analyze",
+    "/api/agent/speech-to-text",
+    "/api/agent/recommendations",
+    "/api/agent/daily-report",
+    "/api/agent/proactive",
+    "/api/agent/proactive/insight",
+    "/api/agent/teacher-daily-report"
+  ]
 }
