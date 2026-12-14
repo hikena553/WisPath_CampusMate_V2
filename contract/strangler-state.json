@@ -7,6 +7,7 @@
   "java_prefixes": [
     "/api/admin/ai",
     "/api/admin/feeds",
+    "/api/admin/media",
     "/api/admin/platforms",
     "/api/admin/study-resources",
     "/api/badges",
