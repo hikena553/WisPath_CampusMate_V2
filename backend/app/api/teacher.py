@@ -115,7 +115,7 @@ def _calc_student_score(db: Session, student_id: int, user: User | None = None) 
 
 
 @router.get("/dashboard", response_model=DashboardOut)
-def dashboard_stats(user: User = Depends(require_role(UserRole.TEACHER, UserRole.ADMIN)), db: Session = Depends(get_db)):
+def dashboard_stats(user: User = Depends(require_role(UserRole.ADMIN)), db: Session = Depends(get_db)):
     query = db.query(User).filter(User.role == UserRole.STUDENT)
     if user.role != UserRole.ADMIN:
         query = query.filter(User.tutor_id == user.id)
@@ -254,7 +254,7 @@ def dashboard_stats(user: User = Depends(require_role(UserRole.TEACHER, UserRole
 def list_students(
     search: str | None = None,
     class_group_id: int | None = None,
-    user: User = Depends(require_role(UserRole.TEACHER, UserRole.ADMIN)),
+    user: User = Depends(require_role(UserRole.ADMIN)),
     db: Session = Depends(get_db),
 ):
     query = db.query(User).filter(User.role == UserRole.STUDENT)
@@ -321,7 +321,7 @@ def list_students(
 @router.get("/students/{student_id}", response_model=StudentDetailOut | StudentResumeOut)
 def get_student_detail(
     student_id: int,
-    user: User = Depends(require_role(UserRole.TEACHER, UserRole.ADMIN)),
+    user: User = Depends(require_role(UserRole.ADMIN)),
     db: Session = Depends(get_db),
 ):
     student = db.query(User).filter(User.id == student_id, User.role == UserRole.STUDENT).first()
@@ -430,7 +430,7 @@ def get_student_detail(
 
 
 @router.get("/growth-stats")
-def growth_stats(user: User = Depends(require_role(UserRole.TEACHER, UserRole.ADMIN)), db: Session = Depends(get_db)):
+def growth_stats(user: User = Depends(require_role(UserRole.ADMIN)), db: Session = Depends(get_db)):
     query = db.query(User).filter(User.role == UserRole.STUDENT)
     if user.role != UserRole.ADMIN:
         query = query.filter(User.tutor_id == user.id)
@@ -448,7 +448,7 @@ def growth_stats(user: User = Depends(require_role(UserRole.TEACHER, UserRole.AD
 
 
 @router.get("/class-evaluation")
-def class_evaluation(user: User = Depends(require_role(UserRole.TEACHER, UserRole.ADMIN)), db: Session = Depends(get_db)):
+def class_evaluation(user: User = Depends(require_role(UserRole.ADMIN)), db: Session = Depends(get_db)):
     query = db.query(User).filter(User.role == UserRole.STUDENT)
     if user.role != UserRole.ADMIN:
         query = query.filter(User.tutor_id == user.id)
@@ -538,7 +538,7 @@ class ClassStatsOut(BaseModel):
 
 
 @router.get("/class-stats", response_model=ClassStatsOut)
-def class_stats(user: User = Depends(require_role(UserRole.TEACHER, UserRole.ADMIN)), db: Session = Depends(get_db)):
+def class_stats(user: User = Depends(require_role(UserRole.ADMIN)), db: Session = Depends(get_db)):
     query = db.query(User).filter(User.role == UserRole.STUDENT)
     if user.role != UserRole.ADMIN:
         query = query.filter(User.tutor_id == user.id)
@@ -641,7 +641,7 @@ class ContactSuggestionOut(BaseModel):
 @router.get("/suggest-contacts", response_model=list[ContactSuggestionOut])
 async def suggest_contacts(
     student_id: int | None = Query(None, description="聚焦单个学生，闭环用"),
-    user: User = Depends(require_role(UserRole.TEACHER, UserRole.ADMIN)),
+    user: User = Depends(require_role(UserRole.ADMIN)),
     db: Session = Depends(get_db),
 ):
 
@@ -761,7 +761,7 @@ class ContactSuggestionPersistResult(BaseModel):
 @router.post("/suggest-contacts/persist", response_model=ContactSuggestionPersistResult)
 def persist_contact_suggestions(
     body: ContactSuggestionPersistRequest,
-    user: User = Depends(require_role(UserRole.TEACHER, UserRole.ADMIN)),
+    user: User = Depends(require_role(UserRole.ADMIN)),
     db: Session = Depends(get_db),
 ):
     """把 AI 推荐联系的学生落为跟进任务（幂等，重复调用不重复建）。"""
@@ -791,7 +791,7 @@ class StudentImportResult(BaseModel):
 @router.post("/students/import", response_model=StudentImportResult)
 def import_students(
     body: StudentImportRequest,
-    user: User = Depends(require_role(UserRole.TEACHER, UserRole.ADMIN)),
+    user: User = Depends(require_role(UserRole.ADMIN)),
     db: Session = Depends(get_db),
 ):
     """批量导入学生账号：默认密码 123456，跳过已存在的学号。"""
@@ -815,7 +815,7 @@ def import_students(
             college=item.college,
             gender=item.gender,
             class_name=item.class_name,
-            tutor_id=user.id if user.role == UserRole.TEACHER else None,
+            tutor_id=user.id,
         ))
         existing.add(username)
         created += 1
@@ -844,7 +844,7 @@ def _assert_my_student(db: Session, user: User, student_id: int) -> User:
 async def student_insight(
     student_id: int,
     days: int = Query(default=30, ge=1, le=180),
-    user: User = Depends(require_role(UserRole.TEACHER, UserRole.ADMIN)),
+    user: User = Depends(require_role(UserRole.ADMIN)),
     db: Session = Depends(get_db),
 ):
     """学情诊断：可溯源画像（证据清单）+ AI 辅导建议（失败自动降级）。"""
@@ -858,7 +858,7 @@ async def student_insight(
 def student_insight_to_task(
     student_id: int,
     payload: InsightToTaskIn,
-    user: User = Depends(require_role(UserRole.TEACHER, UserRole.ADMIN)),
+    user: User = Depends(require_role(UserRole.ADMIN)),
     db: Session = Depends(get_db),
 ):
     """把学情建议一键转为跟进任务（画像 → 执行 闭环）。"""

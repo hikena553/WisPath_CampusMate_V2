@@ -36,5 +36,9 @@ class HelpRequest(Base):
     teacher_id: Mapped[int | None] = mapped_column(index=True, default=None)
     reply: Mapped[str | None] = mapped_column(Text, default=None)
     replied_at: Mapped[datetime | None] = mapped_column(DateTime, default=None)
+    # AI 分诊结果：mild=AI 可直接处理 / moderate=需人工关注 / severe=高危需立即人工干预
+    ai_level: Mapped[str | None] = mapped_column(String(20), default=None, index=True)
+    ai_reason: Mapped[str | None] = mapped_column(Text, default=None)
+    ai_handled: Mapped[bool] = mapped_column(Boolean, default=False)
     is_deleted: Mapped[bool] = mapped_column(Boolean, default=False)
     created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.now)

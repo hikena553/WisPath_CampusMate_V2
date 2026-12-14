@@ -125,6 +125,24 @@ class Grade(Base):
     semester: Mapped[str] = mapped_column(String(20))
 
 
+class StudentSemesterGoal(Base):
+    """学生按学期设定的目标绩点（原先只存浏览器 localStorage）。"""
+
+    __tablename__ = "student_semester_goals"
+    __table_args__ = (
+        UniqueConstraint("student_id", "semester", name="uq_student_semester_goal"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    student_id: Mapped[int] = mapped_column(index=True)
+    semester: Mapped[str] = mapped_column(String(20))
+    target_gpa: Mapped[float] = mapped_column(Float)
+    created_at: Mapped[datetime] = mapped_column(default=datetime.now)
+    updated_at: Mapped[datetime] = mapped_column(
+        default=datetime.now, onupdate=datetime.now
+    )
+
+
 class Exam(Base):
     __tablename__ = "exams"
 

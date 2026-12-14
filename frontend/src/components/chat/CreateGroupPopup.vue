@@ -11,22 +11,6 @@
     @update:model-value="emit('update:modelValue', $event)"
   >
     <div class="cg-form">
-      <!-- 群名：留空也能建（按成员昵称自动起名），提示写在输入框下方而不是塞进
-           placeholder —— 既不会被字数计数挤断，也不用猜「留空到底会叫什么」 -->
-      <div class="cg-name">
-        <el-input
-          v-model="groupName"
-          placeholder="群名称（可选）"
-          maxlength="20"
-          show-word-limit
-          size="large"
-          @keyup.enter="submit"
-        />
-        <p v-if="!groupName.trim() && picked.length" class="cg-name-tip">
-          留空则命名为「{{ autoName }}」
-        </p>
-      </div>
-
       <div class="cg-head">
         <span>选择成员</span>
         <div class="cg-head-right">
@@ -136,7 +120,7 @@
     <template #footer>
       <el-button @click="emit('update:modelValue', false)">取消</el-button>
       <el-button class="cg-submit" type="primary" :loading="creating" :disabled="!canCreate" @click="submit">
-        {{ picked.length ? `创建群聊（${picked.length + 1} 人）` : '创建群聊' }}
+        {{ picked.length ? `完成（${picked.length + 1}）` : '完成' }}
       </el-button>
     </template>
   </ResponsivePopup>
@@ -323,7 +307,7 @@ async function submit() {
 
 <style scoped>
 .cg-form {
-  --cg-accent: #3b82f6;
+  --cg-accent: #07c160;
   --cg-text: #1d2129;
   --cg-sub: #6b7280;
   --cg-muted: #9aa0a6;
@@ -367,7 +351,7 @@ async function submit() {
   color: var(--cg-accent);
   cursor: pointer;
 }
-.cg-text-btn:active { background: rgba(59, 130, 246, 0.1); }
+.cg-text-btn:active { background: rgba(7, 193, 96, 0.10); }
 
 /* ===== 已选成员 ===== */
 .cg-picked-bar {
@@ -387,7 +371,7 @@ async function submit() {
   max-width: 168px;
   padding: 3px 4px 3px 3px;
   border-radius: 999px;
-  background: rgba(59, 130, 246, 0.09);
+  background: rgba(7, 193, 96, 0.10);
 }
 .cg-chip-avatar {
   flex-shrink: 0;
@@ -399,7 +383,7 @@ async function submit() {
 .cg-chip-name {
   min-width: 0;
   font-size: 12.5px;
-  color: #2f5fd0;
+  color: #07883f;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -417,7 +401,7 @@ async function submit() {
   color: #7f9cd8;
   cursor: pointer;
 }
-.cg-chip-x:active { background: rgba(59, 130, 246, 0.18); color: #2f5fd0; }
+.cg-chip-x:active { background: rgba(7, 193, 96, 0.18); color: #07883f; }
 
 /* ===== 搜索 ===== */
 .cg-search {
@@ -433,7 +417,7 @@ async function submit() {
 }
 .cg-search:focus-within {
   background: #fff;
-  box-shadow: inset 0 0 0 1.5px rgba(59, 130, 246, 0.45);
+  box-shadow: inset 0 0 0 1.5px rgba(7, 193, 96, 0.45);
 }
 .cg-search-icon { flex-shrink: 0; }
 .cg-search-input {
@@ -504,7 +488,7 @@ async function submit() {
 }
 .cg-row:hover { background: #f6f7f9; }
 .cg-row:active { background: #eef0f3; }
-.cg-row.picked { background: rgba(59, 130, 246, 0.07); }
+.cg-row.picked { background: rgba(7, 193, 96, 0.07); }
 /* el-avatar 默认是浅灰底 + 白字，选人列表里一排头像糊成一片；
    这里压深一档底色、字号收小，让姓名首字看得清 */
 .cg-avatar {
@@ -563,10 +547,18 @@ async function submit() {
 .cg-submit.is-disabled,
 .cg-submit.is-disabled:hover,
 .cg-submit.is-disabled:focus {
-  background: #a9c7fb !important;
+  background: #a8e6c1 !important;
   border-color: transparent !important;
   box-shadow: none !important;
   color: #fff !important;
+}
+.cg-submit:not(.is-disabled) {
+  background: #07c160 !important;
+  border-color: #07c160 !important;
+}
+.cg-submit:not(.is-disabled):hover {
+  background: #06ad56 !important;
+  border-color: #06ad56 !important;
 }
 
 /* ===== 空态 / 失败态 ===== */

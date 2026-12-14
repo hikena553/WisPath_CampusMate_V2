@@ -297,3 +297,94 @@ def delete_document(
     if not knowledge_service.delete_document(db, doc_id):
         raise HTTPException(status_code=404, detail="文档不存在")
     return {"message": "删除成功"}
+
+
+# ==================== 文档分块查看 / 编辑 ====================
+
+@router.get("/knowledge/documents/{doc_id}/chunks")
+def list_document_chunks(
+    doc_id: int,
+    page: int = Query(1, ge=1),
+    page_size: int = Query(20, ge=1, le=200),
+    user: User = Depends(require_role(UserRole.ADMIN)),
+    db: Session = Depends(get_db),
+):
+    """查看某文档的分块内容，便于排查检索质量。"""
+    from app.models.document import Document, DocumentChunk
+
+    doc = db.query(Document).filter(Document.id == doc_id).first()
+    if not doc:
+        raise HTTPException(404, "文档不存在")
+    query = db.query(DocumentChunk).filter(DocumentChunk.document_id == doc_id)
+    total = query.count()
+    rows = (
+        query.order_by(DocumentChunk.chunk_index)
+        .offset((page - 1) * page_size)
+        .limit(page_size)
+        .all()
+    )
+    return {
+        "document": {"id": doc.id, "filename": doc.filename, "chunk_count": total},
+        "items": [
+            {
+                "id": c.id,
+                "chunk_index": c.chunk_index,
+                "content": c.content,
+                "embedding_model": c.embedding_model,
+                "indexed": bool(c.embedding_json),
+            }
+            for c in rows
+        ],
+        "page": page,
+        "page_size": page_size,
+        "total": total,
+    }
+
+
+class ChunkUpdateIn(BaseModel):
+    content: str
+
+
+@router.put("/knowledge/chunks/{chunk_id}")
+def update_chunk(
+    chunk_id: int,
+    body: ChunkUpdateIn,
+    user: User = Depends(require_role(UserRole.ADMIN)),
+    db: Session = Depends(get_db),
+):
+    """修改分块内容；向量置空，下一次重建索引时重新生成。"""
+    from app.models.document import DocumentChunk
+
+    chunk = db.query(DocumentChunk).filter(DocumentChunk.id == chunk_id).first()
+    if not chunk:
+        raise HTTPException(404, "分块不存在")
+    content = (body.content or "").strip()
+    if not content:
+        raise HTTPException(400, "分块内容不能为空")
+    chunk.content = content
+    chunk.embedding_json = None
+    chunk.embedding_model = None
+    db.commit()
+    return {"ok": True, "id": chunk.id}
+
+
+@router.delete("/knowledge/chunks/{chunk_id}")
+def delete_chunk(
+    chunk_id: int,
+    user: User = Depends(require_role(UserRole.ADMIN)),
+    db: Session = Depends(get_db),
+):
+    from app.models.document import Document, DocumentChunk
+
+    chunk = db.query(DocumentChunk).filter(DocumentChunk.id == chunk_id).first()
+    if not chunk:
+        raise HTTPException(404, "分块不存在")
+    doc_id = chunk.document_id
+    db.delete(chunk)
+    db.commit()
+    remain = db.query(DocumentChunk).filter(DocumentChunk.document_id == doc_id).count()
+    doc = db.query(Document).filter(Document.id == doc_id).first()
+    if doc:
+        doc.chunk_count = remain
+        db.commit()
+    return {"ok": True}

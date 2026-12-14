@@ -15,7 +15,7 @@
 
       <div class="page-header">
         <h2>办事服务</h2>
-        <p class="subtitle">一站式在线申请，提交后等待辅导员审批</p>
+        <p class="subtitle">一站式在线申请，提交后等待管理员审批</p>
       </div>
 
       <div class="tabs-row">
@@ -545,7 +545,7 @@ async function handleSubmit() {
         reason,
         leave_type: mapLeaveType(form.form_data.leave_type),
       })
-      ElMessage.success('请假申请已提交，等待辅导员审批')
+      ElMessage.success('请假申请已提交，等待管理员审批')
       resetForm()
       await loadLeaveRecords()
     } else {
@@ -598,10 +598,10 @@ async function handleCancel(row: any) {
 .service-page {
   display: flex;
   gap: 20px;
-  padding: 20px 24px;
+  padding: 20px clamp(20px, 2.5vw, 56px);
   height: 100%;
   align-items: flex-start;
-  max-width: 1200px;
+  max-width: 1600px;
   margin: 0 auto;
   box-sizing: border-box;
   overflow-y: auto;

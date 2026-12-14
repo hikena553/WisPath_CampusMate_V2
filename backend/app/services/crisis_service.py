@@ -578,6 +578,37 @@ def _recent_notification_exists(db: Session, user_id: int, title: str, hours: in
     )
 
 
+def notify_student_care(db: Session, alert_id: int, student_id: int) -> None:
+    """给被关注学生发一条脱敏关怀提醒（不暴露预警/干预细节），按 alert 去重。"""
+    from app.models.notification import Notification, NotificationType
+    from app.services.notification_service import send_notification
+
+    title = "老师想关心你一下"
+    exists = (
+        db.query(Notification.id)
+        .filter(
+            Notification.user_id == student_id,
+            Notification.related_id == alert_id,
+            Notification.title == title,
+        )
+        .first()
+    )
+    if exists:
+        return
+    try:
+        send_notification(
+            db,
+            user_id=student_id,
+            title=title,
+            content="最近如果觉得压力有点大，记得照顾好自己。有需要可以随时联系老师，或到「我的关怀」看看。",
+            notification_type=NotificationType.SYSTEM,
+            link="/student/care",
+            related_id=alert_id,
+        )
+    except Exception:  # noqa: BLE001 通知为旁路
+        logger.debug("学生关怀提醒发送失败 alert=%s", alert_id, exc_info=True)
+
+
 def _create_crisis_task(db: Session, alert_id: int | None, student: User | None, level: str, summary: str) -> None:
     """中/重度预警自动生成教师待办；失败不阻断预警主流程。"""
     if not alert_id or student is None or not student.tutor_id:

@@ -1,4 +1,8 @@
-"""排课调整申请 API：教师发起调课 / 增课，管理员审批，审批通过后落到正式课表。
+"""【已下线】排课调整 API（2026-12-14 调课功能整体删除，勿再注册到 registry）。
+
+保留代码与数据表仅为不丢历史数据；前端入口、管理端页面与路由均已移除。
+
+原说明：排课调整申请 API：教师发起调课 / 增课，管理员审批，审批通过后落到正式课表。
 
 权限口径
 --------
@@ -39,8 +43,8 @@ from app.services.realtime import hub as realtime_hub
 
 router = APIRouter(prefix="/api/schedule-change", tags=["排课调整"])
 
-_teacher = require_role(UserRole.TEACHER)
-_reviewer = require_role(UserRole.TEACHER, UserRole.ADMIN)
+_teacher = require_role(UserRole.ADMIN)
+_reviewer = require_role(UserRole.ADMIN)
 
 
 def _to_out(db: Session, r: ScheduleChangeRequest, *, with_conflicts: bool = False) -> ScheduleChangeOut:

@@ -82,6 +82,41 @@ class ExamOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
 
+class AcademicSemesterOut(BaseModel):
+    """学生端可用的学期项：管理端配置的名称优先，未配置时用通用名兜底。"""
+
+    value: str
+    label: str
+    current: bool = False
+
+
+class CourseProgressRow(BaseModel):
+    course_name: str
+    credit: Optional[float] = None
+    score: Optional[float] = None
+    gpa: Optional[float] = None
+    #: graded=已出分 / ongoing=未结束 / missing=未录入
+    status: str
+    status_label: str
+    grade_id: Optional[int] = None
+
+
+class CourseProgressSummary(BaseModel):
+    graded_count: int
+    ongoing_count: int
+    missing_count: int
+    average_score: Optional[float] = None
+
+
+class CourseProgressOut(BaseModel):
+    semester: str
+    semester_label: str
+    semester_ended: bool
+    semester_end_date: Optional[date] = None
+    rows: List[CourseProgressRow]
+    summary: CourseProgressSummary
+
+
 class CourseImportRow(BaseModel):
     """导入课程的单行数据"""
     class_name: str

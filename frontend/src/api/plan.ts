@@ -67,6 +67,9 @@ export function deletePlan(id: number) {
 }
 
 // ---------- 任务 ----------
+export type TaskKind = 'study' | 'practice' | 'quiz' | 'game'
+export type TaskMetric = 'minutes' | 'count' | 'score' | 'times'
+
 export interface PlanTask {
   id: number
   plan_id: number
@@ -80,18 +83,75 @@ export interface PlanTask {
   created_at: string | null
   plan_title: string | null
   checked_today?: boolean
+  estimated_minutes?: number
+  estimated_pomodoros?: number
+  tags?: string | null
+  focus_minutes_today?: number
+  focus_sessions_today?: number
+  kind: TaskKind
+  platform_id: number | null
+  platform_name: string | null
+  metric: TaskMetric
+  target_value: number | null
+  current_value: number
+  progress_pct: number
+  record_count: number
 }
 
 export function getTasks(params?: { plan_id?: number; status?: string }) {
   return request.get<PlanTask[]>('/plan/tasks', { params })
 }
 
-export function createTask(data: { plan_id: number; stage_id?: number | null; title: string; description?: string | null; due_date?: string | null; priority?: string; order_index?: number }) {
+export function createTask(data: {
+  plan_id: number
+  stage_id?: number | null
+  title: string
+  description?: string | null
+  due_date?: string | null
+  priority?: string
+  order_index?: number
+  estimated_minutes?: number
+  estimated_pomodoros?: number
+  tags?: string | null
+  kind?: TaskKind
+  platform_id?: number | null
+  metric?: TaskMetric
+  target_value?: number | null
+}) {
   return request.post<PlanTask>('/plan/tasks', data)
 }
 
 export function updateTask(id: number, data: Partial<PlanTask>) {
   return request.put<PlanTask>(`/plan/tasks/${id}`, data)
+}
+
+export interface TaskRecordResult {
+  id: number
+  task_id: number
+  metric: TaskMetric
+  value: number
+  passed: boolean
+  note: string | null
+  study_date: string
+  current_value: number
+  target_value: number | null
+  progress_pct: number
+  task_done: boolean
+}
+
+/** 回填任务进度：分钟写专注记录，题数/得分/次数写任务记录；达标自动完成任务 */
+export function recordTask(
+  id: number,
+  data: {
+    metric?: TaskMetric
+    value: number
+    passed?: boolean
+    note?: string | null
+    study_date?: string | null
+    platform_id?: number | null
+  },
+) {
+  return request.post<TaskRecordResult>(`/plan/tasks/${id}/records`, data)
 }
 
 /** 一句话加今日任务：后端自动挂到进行中的计划 + 当前关卡，due 默认今天 */
@@ -196,6 +256,19 @@ export interface TodayTask {
   plan_title: string
   checked_today: boolean
   checkin_id: number | null
+  estimated_minutes?: number
+  estimated_pomodoros?: number
+  tags?: string | null
+  focus_minutes_today?: number
+  focus_sessions_today?: number
+  kind: TaskKind
+  platform_id: number | null
+  platform_name: string | null
+  metric: TaskMetric
+  target_value: number | null
+  current_value: number
+  progress_pct: number
+  record_count: number
 }
 
 export function getToday() {
@@ -216,9 +289,27 @@ export interface WeeklyReport {
   start: string
   end: string
   checkin_count: number
+  checkin_days: number
   minutes: number
+  checkin_minutes: number
+  focus_minutes: number
+  focus_sessions: number
+  focus_completed_sessions: number
+  external_minutes: number
+  learning_minutes: number
   active_days: number
-  by_day: { date: string; minutes: number; count: number }[]
+  by_day: {
+    date: string
+    minutes: number
+    count: number
+    focus_minutes: number
+    focus_sessions: number
+    learning_minutes: number
+  }[]
+  task: { total: number; done: number; overdue: number; done_rate: number; plans: { plan_id: number; title: string; total: number; done: number; done_rate: number }[] }
+  tags: { tag: string; minutes: number }[]
+  platforms: { platform_id: number; name: string; minutes: number }[]
+  comparison: { learning_minutes_delta: number; prev_learning_minutes: number }
   streak: Streak
   plan_events: { id: number; verb: string; occurred_at: string; object_type?: string }[]
 }
@@ -236,6 +327,10 @@ export interface PlanInsights {
   task_done: number
   checkin_total: number
   minutes_total: number
+  focus_minutes_total?: number
+  focus_sessions_total?: number
+  focus_days?: number
+  last_focus_at?: string | null
   risk: string[]
 }
 
@@ -259,4 +354,43 @@ export interface AISuggest {
 
 export function getAISuggest(plan_id?: number) {
   return request.post<AISuggest>('/plan/ai-suggest', null, { params: { plan_id } })
+}
+// ---------- 一键生成 / 动态调整 ----------
+export interface PlanGeneratePayload {
+  goal_title?: string | null
+  goal_type?: string
+  plan_title: string
+  objective?: string | null
+  weeks?: number
+  hours_per_week?: number
+  start_date?: string | null
+}
+
+export function generatePlan(data: PlanGeneratePayload) {
+  return request.post('/plan/generate', data)
+}
+
+export interface RebalanceChange {
+  task_id: number
+  title: string
+  old_due?: string | null
+  new_due?: string | null
+  old_priority?: string | null
+  new_priority?: string | null
+  reason: string
+}
+
+export interface RebalanceResult {
+  plan_id: number
+  applied: boolean
+  summary: string
+  changes: RebalanceChange[]
+}
+
+export function rebalancePlan(plan_id: number, apply = false) {
+  return request.post<RebalanceResult>(`/plan/plans/${plan_id}/rebalance`, { apply })
+}
+
+export function shareCheckin(checkin_id: number, data?: { title?: string; content?: string }) {
+  return request.post<{ post_id: number; title: string }>(`/plan/checkins/${checkin_id}/share`, data || {})
 }

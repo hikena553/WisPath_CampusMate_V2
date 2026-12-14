@@ -6,6 +6,8 @@ export interface CommunityPost {
   category: string
   title: string
   content: string
+  /** 文字封面自定义文案；为空时前端取正文首段 */
+  cover_text?: string | null
   view_count: number
   like_count: number
   comment_count: number
@@ -16,6 +18,8 @@ export interface CommunityPost {
   liked: boolean
   /** 配图 URL 数组（最多 9 张），后端出参恒为数组 */
   images: string[]
+  /** 服务端统一封面：列表与详情同源；null 表示明确使用文字封面 */
+  cover_image?: string | null
   circle_id?: number | null
   circle_name?: string | null
 }
@@ -30,6 +34,8 @@ export interface CommunityCircle {
   member_count: number
   joined: boolean
   is_owner: boolean
+  /** 由资讯账号自动生成的圈子（管理端画布同步用） */
+  is_media?: boolean
   created_at: string | null
 }
 
@@ -43,7 +49,7 @@ export interface CommunityComment {
   author_avatar: string | null
 }
 
-export const COMMUNITY_CATEGORIES = ['技术', '提问', '分享', '求助', '资讯']
+export const COMMUNITY_CATEGORIES = ['学习', '打卡', '技术', '提问', '分享', '求助', '资讯']
 
 export function getPosts(params?: { category?: string; circle_id?: number; q?: string; page?: number; page_size?: number; sort?: string }) {
   return request.get<CommunityPost[]>('/community/posts', { params })
@@ -69,6 +75,40 @@ export function getPost(id: number) {
   return request.get<CommunityPost>(`/community/posts/${id}`)
 }
 
+export interface CommunityPostSummary {
+  summary: string | null
+  ai_generated: boolean
+  source_links: { title: string; url: string }[]
+  source_url: string | null
+  /** 原文封面图：帖子本身没有图时用来补封面 */
+  cover_image?: string | null
+}
+
+/** 详情页摘要：正文没有摘要时后端会抓原文并生成（LLM 失败则本地抽取） */
+export function getPostSummary(id: number) {
+  // 后端可能要去抓原文，给足 30s；超时后详情页正文照常显示，只是没有摘要块
+  return request.get<CommunityPostSummary>(`/community/posts/${id}/summary`, { timeout: 30000 })
+}
+
+export interface TranslateResult {
+  translation: string
+  provider: string
+}
+
+/** 划词翻译：详情页选中英文后调用，后端优先走绵小城 LLM */
+export function translateSelection(text: string) {
+  return request.post<TranslateResult>('/community/translate', { text }, { timeout: 30000 })
+}
+
+/** 整页英文化：批量提交当前页面渲染出的中文文案 */
+export function translateTexts(texts: string[]) {
+  return request.post<{ translations: string[]; provider: string }>(
+    '/community/translate/batch',
+    { texts },
+    { timeout: 60000 },
+  )
+}
+
 /** 我发布的帖子（个人中心「我发布的」） */
 export function getMyPosts() {
   return request.get<CommunityPost[]>('/community/posts/mine')
@@ -90,7 +130,7 @@ export function getFollowingPosts(params?: { page?: number; page_size?: number }
   return request.get<CommunityPost[]>('/community/following', { params })
 }
 
-export function createPost(data: { category: string; title: string; content: string; images?: string[]; circle_id?: number | null }) {
+export function createPost(data: { category: string; title: string; content: string; cover_text?: string | null; images?: string[]; circle_id?: number | null }) {
   return request.post<CommunityPost>('/community/posts', data)
 }
 

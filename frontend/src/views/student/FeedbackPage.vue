@@ -2,7 +2,7 @@
   <div class="feedback-page">
     <SubPageHeader title="意见反馈" fallback="/student" />
     <div class="page-header">
-      <h2 class="text-gradient">意见反馈</h2>
+      <h2>意见反馈</h2>
       <p class="subtitle">您的意见是我们改进的动力</p>
     </div>
 
@@ -199,33 +199,37 @@ const pull = usePullRefresh(refreshAll, { enabled: () => isMobile.value })
   height: 100%;
   overflow-y: auto;
 }
+@media (min-width: 768px) {
+  .feedback-page {
+    width: min(calc(100% - 2 * var(--stu-gutter, 32px)), var(--stu-content-narrow, 960px));
+    margin: 0 auto;
+    padding: 24px 0;
+    box-sizing: border-box;
+  }
+}
 
 .page-header {
-  margin-bottom: 24px;
+  margin-bottom: 20px;
 }
 
 .page-header h2 {
-  font-size: 24px;
-  font-weight: 700;
+  font-size: var(--stu-title-page, 28px);
+  line-height: 1.25;
+  font-weight: 720;
+  letter-spacing: -0.02em;
   margin: 0 0 8px;
+  color: var(--stu-ink, #111318);
 }
 
 .subtitle {
-  color: #666;
-  font-size: 14px;
+  color: var(--stu-muted, #6b7280);
+  font-size: 13.5px;
   margin: 0;
-}
-
-.text-gradient {
-  background: linear-gradient(135deg, #409eff 0%, #67c23a 100%);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  background-clip: text;
 }
 
 .content-row {
   display: flex;
-  gap: 24px;
+  gap: 20px;
 }
 
 .form-section {
@@ -234,22 +238,23 @@ const pull = usePullRefresh(refreshAll, { enabled: () => isMobile.value })
 }
 
 .history-section {
-  width: 400px;
+  width: 380px;
   flex-shrink: 0;
 }
 
 .form-card, .history-card {
   background: #fff;
-  border-radius: 12px;
-  padding: 24px;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+  border: 1px solid #f0f1f3;
+  border-radius: var(--stu-radius-card, 16px);
+  padding: 20px;
+  box-shadow: var(--stu-shadow-sm, 0 1px 2px rgba(17, 19, 24, .04));
 }
 
 .form-card h3, .history-card h3 {
-  font-size: 16px;
-  font-weight: 600;
-  color: #1a1a2e;
-  margin: 0 0 20px;
+  font-size: 15px;
+  font-weight: 650;
+  color: var(--stu-ink, #111318);
+  margin: 0 0 18px;
 }
 
 .feedback-list {

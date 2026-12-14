@@ -4,6 +4,7 @@ from sqlalchemy.orm import Session
 from openpyxl import Workbook, load_workbook
 
 from app.models.user import User, UserRole
+from app.models.academic import ClassGroup, Major, College
 from app.core.security import hash_password
 
 
@@ -101,23 +102,6 @@ def export_users(db: Session, role: UserRole) -> bytes:
                 u.hometown or "",
                 u.qq or "",
             ])
-    else:
-        headers = ["工号", "姓名", "学院", "性别", "年龄", "职称", "所属单位", "联系电话", "QQ"]
-        ws.append(headers)
-        users = db.query(User).filter(User.role == UserRole.TEACHER).all()
-        for u in users:
-            ws.append([
-                u.username,
-                u.name,
-                u.college or "",
-                u.gender or "",
-                u.age or "",
-                u.title or "",
-                u.department or "",
-                u.phone or "",
-                u.qq or "",
-            ])
-
     buffer = io.BytesIO()
     wb.save(buffer)
     buffer.seek(0)
@@ -143,6 +127,20 @@ def import_users(db: Session, role: UserRole, file_content: bytes) -> dict:
     }
     # 文件内去重：同一文件中可能出现重复用户名
     file_usernames_seen: set[str] = set()
+
+    # 班级字典：支持「学院 + 班级名」精确匹配，以及班级名唯一时回退匹配
+    class_map: dict[tuple[str, str], tuple[ClassGroup, Major, College]] = {}
+    class_by_name: dict[str, tuple[ClassGroup, Major, College]] = {}
+    if role == UserRole.STUDENT:
+        for cg, major, college_obj in (
+            db.query(ClassGroup, Major, College)
+            .join(Major, Major.id == ClassGroup.major_id)
+            .join(College, College.id == Major.college_id)
+            .all()
+        ):
+            item = (cg, major, college_obj)
+            class_map[(college_obj.name, cg.name)] = item
+            class_by_name.setdefault(cg.name, item)
 
     for i, row in enumerate(rows, start=2):
         try:
@@ -244,6 +242,20 @@ def import_users(db: Session, role: UserRole, file_content: bytes) -> dict:
             if role == UserRole.STUDENT:
                 user.hometown = hometown
                 user.class_name = class_name
+                matched = class_map.get((college or "", class_name or "")) or (
+                    class_by_name.get(class_name or "") if class_name else None
+                )
+                if matched:
+                    cg, major, college_obj = matched
+                    user.class_group_id = cg.id
+                    user.major_id = cg.major_id
+                    user.department = major.name
+                    user.grade = str(cg.grade)
+                    user.college = college_obj.name
+                elif class_name:
+                    errors.append(
+                        f"第{i}行: 班级「{class_name}」未匹配到组织架构，已保留班级名，请后续手动关联"
+                    )
             else:
                 user.title = title
                 user.department = department

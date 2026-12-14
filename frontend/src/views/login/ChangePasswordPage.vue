@@ -99,7 +99,7 @@ async function loadCaptcha() {
   }
 }
 
-const roleHome: Record<string, string> = { teacher: '/teacher', admin: '/admin', student: '/student' }
+const roleHome: Record<string, string> = { admin: '/admin', student: '/student' }
 
 /** 与后端 /api/auth/change-password 的校验规则保持一致，避免提交后才报错 */
 function validate(): string | null {

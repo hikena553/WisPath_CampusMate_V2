@@ -96,7 +96,7 @@ def build_context_with_citations(
         from app.models.document import Document
         from app.services.knowledge_service import search_knowledge
 
-        results, _meta = search_knowledge(db, message, limit=5)
+        results, _meta = search_knowledge(db, message, limit=5, user=user)
         if not results:
             return "", []
 
@@ -134,6 +134,19 @@ def build_context_with_citations(
                         "title": doc_names.get(doc_id) or f"知识库文档 #{doc_id}",
                         "score": r.get("score"),
                         "url": None,
+                    })
+            elif r["type"] in ("feed", "study"):
+                label = "资讯参考" if r["type"] == "feed" else "学习资源"
+                context += f"[{label}] {r.get('title')}：{r.get('content')}\n\n"
+                key = (r["type"], r.get("id"))
+                if key not in seen:
+                    seen.add(key)
+                    citations.append({
+                        "source_type": r["type"],
+                        "source_id": r.get("id"),
+                        "title": r.get("title") or ("资讯" if r["type"] == "feed" else "学习资源"),
+                        "score": r.get("score"),
+                        "url": r.get("url"),
                     })
         return context, citations
     finally:
@@ -194,23 +207,33 @@ async def call_llm_with_tools(messages: list[dict], tools: list[dict]) -> tuple[
     return strip_control_tags(msg.content or ""), None
 
 
-async def call_llm_stream(messages: list[dict], tools: list[dict] | None = None, deep_think: bool = False):
-    """流式输出LLM响应，返回 ('chunk', 文本) 或 ('reasoning', 思考内容) 或 ('tool_calls', 列表) 或 ('done', 完整文本)。"""
+async def call_llm_stream(
+    messages: list[dict],
+    tools: list[dict] | None = None,
+    deep_think: bool = False,
+    model: str | None = None,
+    temperature: float | None = None,
+    max_tokens: int | None = None,
+):
+    """流式输出LLM响应，返回 ('chunk', 文本) 或 ('reasoning', 思考内容) 或 ('tool_calls', 列表) 或 ('done', 完整文本)。
+
+    model/temperature/max_tokens 可被子 Agent 覆盖；不传则沿用全局配置。
+    """
     config = _get_llm_config()
     kwargs = {
-        "model": config.get('agent_model') or config['model'],
+        "model": model or config.get('agent_model') or config['model'],
         "messages": messages,
         "stream": True,
     }
 
     # 深度思考模式使用更大的 max_tokens（思考+正文共享）
     if deep_think:
-        kwargs["max_tokens"] = config.get('max_tokens', 4096) * 2
+        kwargs["max_tokens"] = (max_tokens or config.get('max_tokens', 4096)) * 2
         kwargs["extra_body"] = {"thinking": {"type": "enabled"}}
         logger.info("Deep think enabled, model: %s, extra_body: %s", kwargs["model"], kwargs["extra_body"])
     else:
-        kwargs["max_tokens"] = config.get('max_tokens', 4096)
-        kwargs["temperature"] = config['temperature']
+        kwargs["max_tokens"] = max_tokens or config.get('max_tokens', 4096)
+        kwargs["temperature"] = temperature if temperature is not None else config['temperature']
         # 未开启深度思考时显式关闭思考，避免推理模型默认返回 reasoning_content
         kwargs["extra_body"] = {"thinking": {"type": "disabled"}}
 
@@ -355,7 +378,7 @@ async def _build_file_context(file_url: str, message: str) -> str:
     )
 
 
-async def chat(message: str, history: list[dict], user: User, conv_id: int | None = None, file_url: str | None = None, deep_think: bool = False, answer_mode: str = "normal"):
+async def chat(message: str, history: list[dict], user: User, conv_id: int | None = None, file_url: str | None = None, deep_think: bool = False, answer_mode: str = "normal", history_limit: int = 10):
     system_prompt = build_system_prompt(user)
 
     from app.services.student_profile_engine import get_latest_profile
@@ -386,7 +409,7 @@ async def chat(message: str, history: list[dict], user: User, conv_id: int | Non
         system_content += "\n" + answer_mode_note
 
     messages = [{"role": "system", "content": system_content}]
-    for h in history[-10:]:
+    for h in history[-max(2, min(int(history_limit), 100)):]:
         messages.append(h)
     user_content = message
     if file_url:

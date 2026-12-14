@@ -16,7 +16,7 @@ withDefaults(defineProps<{ rows?: number; height?: number; gap?: number }>(), {
 .stu-skel { display: flex; flex-direction: column; }
 .stu-skel-row {
   border-radius: var(--stu-radius-md, 14px);
-  background: linear-gradient(90deg, #f1f3f5 25%, #f8f9fb 37%, #f1f3f5 63%);
+  background: linear-gradient(90deg, var(--stu-skeleton-base, #eef0f3) 25%, var(--stu-skeleton-highlight, #f6f7f9) 37%, var(--stu-skeleton-base, #eef0f3) 63%);
   background-size: 400% 100%;
   animation: stu-skel 1.4s ease infinite;
 }

@@ -54,4 +54,39 @@ export const APPROVAL_KIND_LABEL: Record<string, string> = {
   leave: '请假申请',
   ticket: '办事工单',
   material: '材料档案',
+  schedule: '调课增课',
+}
+
+export interface ApprovalFlowNode {
+  id?: number
+  seq: number
+  name: string
+  approver_type: 'tutor' | 'admin' | 'teacher' | 'role' | 'user'
+  approver_id?: number | null
+  approver_role?: string | null
+  mode: 'any' | 'all'
+  /** 画布坐标（px），仅用于管理端可视化编辑 */
+  pos_x?: number | null
+  pos_y?: number | null
+}
+
+export interface ApprovalFlow {
+  id: number
+  business_type: string
+  name: string
+  enabled: boolean
+  nodes: ApprovalFlowNode[]
+}
+
+// 管理端：四类业务的审批流程（未配置的类型不返回，由页面补默认行）
+export function getApprovalFlows() {
+  return request.get<ApprovalFlow[]>('/approval/flows')
+}
+
+// 管理端：保存某类业务的审批节点
+export function saveApprovalFlow(
+  businessType: string,
+  payload: { name: string; enabled: boolean; nodes: ApprovalFlowNode[] },
+) {
+  return request.put(`/approval/flows/${businessType}`, payload)
 }

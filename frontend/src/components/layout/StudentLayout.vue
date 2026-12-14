@@ -1,98 +1,232 @@
 <template>
-  <div class="app-shell stu-app" :class="{ 'app-mobile': isMobile }">
-    <header class="topbar" :class="{ 'topbar-mobile': isMobile }">
-      <div class="topbar-left" style="cursor:pointer" @click="goHome">
-        <img src="/images/校徽_圆形.png" class="topbar-badge" />
-        <span class="logo">绵小城</span>
-        <template v-if="!isMobile">
-          <span class="logo-divider"></span>
-          <span class="motto">博学、笃行、严谨、创新</span>
-        </template>
-      </div>
-      <div class="topbar-nav">
-        <template v-if="!isMobile">
-          <div class="nav-item" :class="{ 'nav-active': route.path === '/student/today' }" @click="navTo('/student/today', '查看今天')">
-            <el-icon :size="16"><House /></el-icon>
-            <span>今天</span>
-          </div>
-          <div class="nav-item" :class="{ 'nav-active': (route.path.startsWith('/student/schedule') && route.query.tab !== 'growth') || route.path.startsWith('/student/grade') }" @click="navTo('/student/schedule', '进入学业中心')">
-            <el-icon :size="16"><Odometer /></el-icon>
-            <span>学业</span>
-          </div>
-          <div class="nav-item" :class="{ 'nav-active': route.path.startsWith('/student/growth') || route.query.tab === 'growth' }" @click="navTo('/student/growth', '查看成长档案')">
-            <el-icon :size="16"><TrendCharts /></el-icon>
-            <span>成长</span>
-          </div>
-          <div class="nav-item" :class="{ 'nav-active': route.path.startsWith('/student/campus') && route.query.tab !== 'community' }" @click="navTo('/student/campus', '浏览校园资讯')">
-            <el-icon :size="16"><Memo /></el-icon>
-            <span>资讯</span>
-          </div>
-          <div class="nav-item" :class="{ 'nav-active': route.path.startsWith('/student/circles') }" @click="navTo('/student/circles', '进入学习圈子')">
-            <el-icon :size="16"><ChatLineRound /></el-icon>
-            <span>社区</span>
-          </div>
-          <div class="nav-item" :class="{ 'nav-active': route.path.startsWith('/student/resources') }" @click="navTo('/student/resources', '浏览学习资源')">
-            <el-icon :size="16"><Reading /></el-icon>
-            <span>资源</span>
-          </div>
-          <div class="nav-item" :class="{ 'nav-active': route.path === '/student' || route.path.startsWith('/student/ai') || route.path.startsWith('/student/agent') }" @click="navTo('/student/ai', '和 AI 成长导师对话')">
-            <el-icon :size="16"><ChatDotRound /></el-icon>
-            <span>AI 导师</span>
-          </div>
-          <div class="nav-item" :class="{ 'nav-active': route.path.startsWith('/student/messages') }" @click="navTo('/student/messages', '查看消息')" style="position:relative">
-            <el-icon :size="16"><Message /></el-icon>
-            <span>消息</span>
-            <el-badge v-if="unreadCount" :value="unreadCount > 99 ? '99+' : unreadCount" class="contact-badge" title="点击清除未读提示" @click.stop="clearUnread" />
-          </div>
-        </template>
-      </div>
-      <div class="topbar-right">
-        <button v-if="auth.guest" type="button" class="guest-login-btn" @click="goLogin">
-          登录<span v-if="!isMobile"> / 解锁全部功能</span>
+  <div
+    class="app-shell stu-app"
+    :class="{ 'app-mobile': isMobile, 'is-desk-scaled': deskZoom < 1 }"
+    :style="{ '--desk-zoom': String(deskZoom) }"
+  >
+    <!-- 路由懒加载进度条：顶部 2px 品牌蓝，新页面 chunk 到达前给出可见反馈 -->
+    <div v-if="routeProgress" class="route-progress" aria-hidden="true"></div>
+    <!-- 桌面顶栏：通栏白底，内层与页面共用 1440 内容轴 -->
+    <header v-if="!isMobile" class="desktop-topbar" data-no-translate :class="{ 'is-elevated': headerScrolled }">
+      <div class="topbar-inner">
+        <button type="button" class="topbar-brand" @click="goHome">
+          <img src="/images/校徽_圆形.png" class="topbar-brand-logo" alt="绵小城" />
+          <span class="topbar-brand-copy"><b>绵小城</b><em>SMART CAMPUS</em></span>
         </button>
-        <button
-          v-else
-          type="button"
-          class="notice-btn"
-          :class="{ 'has-urgent': urgentUnread > 0 }"
-          title="通知中心"
-          @click="goTo('/student/notifications')"
-        >
-          <el-icon :size="18"><Bell /></el-icon>
-          <span v-if="noticeUnread" class="notice-badge">{{ noticeUnread > 99 ? '99+' : noticeUnread }}</span>
-        </button>
-        <template v-if="!isMobile">
-          <el-dropdown v-if="!auth.guest" trigger="click">
-            <span class="user-btn">
-              <el-avatar :size="28" :src="auth.user?.avatar || ''">{{ auth.userName?.[0] }}</el-avatar>
-              <span class="user-name">{{ auth.userName }}</span>
-            </span>
+
+        <form class="topbar-search" role="search" @submit.prevent="submitGlobalSearch">
+          <input
+            ref="globalSearchRef"
+            v-model="globalKeyword"
+            type="search"
+            :placeholder="searchPlaceholder"
+            :aria-label="t('topbar.search')"
+            @focus="globalSearchAssistOpen = true"
+            @blur="closeGlobalSearchAssist"
+            @keydown.esc="globalSearchAssistOpen = false"
+          />
+          <button
+            v-if="globalKeyword"
+            type="button"
+            class="topbar-search-clear"
+            aria-label="清空搜索"
+            @click="globalKeyword = ''"
+          >×</button>
+          <button type="submit" class="topbar-search-btn">
+            <SearchIcon :size="16" :stroke-width="1.8" />
+            <span>{{ t('topbar.searchBtn') }}</span>
+          </button>
+          <SearchAssistPanel
+            v-if="globalSearchAssistOpen && (globalSearchHistory.length || globalSearchRecommendations.length)"
+            :history="globalSearchHistory"
+            :recommendations="globalSearchRecommendations"
+            recommend-title="试试搜索"
+            @pick="pickGlobalSearch"
+            @remove-history="removeGlobalSearch"
+            @clear-history="clearGlobalSearch"
+          />
+        </form>
+
+        <div class="desktop-top-actions">
+          <span v-if="pageTranslating" class="topbar-translating">Translating…</span>
+          <!-- 抖音顶栏同款：图标 + 下方小字，顺序 客户端 / 壁纸 / 通知 / 投稿；
+               鼠标移上即弹出浮层，点击仍保留原来的直达动作 -->
+          <div
+            class="topbar-util-slot"
+            @mouseenter="openUtilCard('client')"
+            @mouseleave="closeUtilCard()"
+          >
+            <a
+              class="topbar-util"
+              :class="{ 'is-open': utilCard === 'client' }"
+              href="/download"
+              :aria-label="t('topbar.client')"
+            >
+              <MonitorDown :size="18" :stroke-width="1.8" />
+              <span>{{ t('topbar.client') }}</span>
+              <i class="topbar-util-new">NEW</i>
+            </a>
+            <Transition name="topbar-pop">
+              <div
+                v-if="utilCard === 'client'"
+                class="topbar-pop topbar-pop-client"
+                role="dialog"
+                aria-label="下载客户端"
+              >
+                <div class="topbar-pop-client-top">
+                  <span class="topbar-pop-appicon">
+                    <img src="/images/校徽_圆形.png" alt="" />
+                  </span>
+                  <div>
+                    <b class="topbar-pop-title">绵小城客户端</b>
+                    <span class="topbar-pop-sub">Android 版 · 校园服务随身带</span>
+                  </div>
+                </div>
+                <a class="topbar-pop-download" href="/download">
+                  <Download :size="15" :stroke-width="2" />
+                  下载安装包
+                </a>
+                <p class="topbar-pop-hint">适用于 Android 手机</p>
+              </div>
+            </Transition>
+          </div>
+          <div
+            class="topbar-util-slot"
+            @mouseenter="openUtilCard('wallpaper')"
+            @mouseleave="closeUtilCard()"
+          >
+            <button
+              type="button"
+              class="topbar-util"
+              :class="{ 'is-open': utilCard === 'wallpaper' || wallpaperOpen }"
+              aria-haspopup="dialog"
+              :aria-expanded="utilCard === 'wallpaper' || wallpaperOpen"
+              aria-label="壁纸"
+              @click="openWallpaperLibrary"
+            >
+              <ImageIcon :size="18" :stroke-width="1.8" />
+              <span>{{ t('topbar.wallpaper') }}</span>
+            </button>
+            <Transition name="topbar-pop">
+              <WallpaperHoverPanel
+                v-if="utilCard === 'wallpaper'"
+                class="topbar-pop-anchor"
+                @open="openWallpaperLibrary"
+              />
+            </Transition>
+          </div>
+          <button
+            type="button"
+            class="topbar-util"
+            :class="{ 'is-open': notifyOpen }"
+            aria-haspopup="dialog"
+            :aria-expanded="notifyOpen"
+            :aria-label="t('topbar.notify')"
+            @mouseenter="onNotifyHover"
+            @mouseleave="leaveNotificationsHover()"
+            @click="onNotifyClick"
+          >
+            <BellLine :size="18" :stroke-width="1.8" />
+            <span>{{ t('topbar.notify') }}</span>
+            <i v-if="noticeUnread" class="topbar-util-badge">{{ noticeUnread > 99 ? '99+' : noticeUnread }}</i>
+          </button>
+          <div
+            class="topbar-util-slot"
+            @mouseenter="openUtilCard('publish')"
+            @mouseleave="closeUtilCard()"
+          >
+            <button
+              type="button"
+              class="topbar-util"
+              :class="{ 'is-open': utilCard === 'publish' }"
+              :aria-label="t('topbar.publish')"
+              @click="goCompose"
+            >
+              <SquarePlus :size="18" :stroke-width="1.8" />
+              <span>{{ t('topbar.publish') }}</span>
+            </button>
+            <Transition name="topbar-pop">
+              <div
+                v-if="utilCard === 'publish'"
+                class="topbar-pop topbar-pop-menu"
+                role="menu"
+                aria-label="投稿"
+              >
+                <button type="button" class="topbar-pop-item" role="menuitem" @click="goCompose">
+                  <span class="topbar-pop-item-icon"><SquarePen :size="16" :stroke-width="1.8" /></span>
+                  <span class="topbar-pop-item-copy">
+                    <strong>发布动态</strong>
+                    <span>图文分享到交流社区</span>
+                  </span>
+                </button>
+                <button type="button" class="topbar-pop-item" role="menuitem" @click="goCommunity">
+                  <span class="topbar-pop-item-icon"><Compass :size="16" :stroke-width="1.8" /></span>
+                  <span class="topbar-pop-item-copy">
+                    <strong>进入交流社区</strong>
+                    <span>看看同学们的最新动态</span>
+                  </span>
+                </button>
+              </div>
+            </Transition>
+          </div>
+          <button v-if="auth.guest" type="button" class="guest-login-btn" @click="goLogin">
+            {{ t('topbar.guestLogin') }}
+          </button>
+          <el-dropdown v-else trigger="click">
+            <button type="button" class="topbar-user" title="账号">
+              <el-avatar :size="32" :src="auth.user?.avatar || ''">{{ auth.userName?.[0] }}</el-avatar>
+            </button>
             <template #dropdown>
               <el-dropdown-item @click="goTo('/student/profile')">
-                <el-icon style="margin-right:6px"><User /></el-icon>个人资料
+                <el-icon style="margin-right:6px"><User /></el-icon>{{ t('topbar.profile') }}
               </el-dropdown-item>
               <el-dropdown-item divided @click="logout">
-                <el-icon style="margin-right:6px"><SwitchButton /></el-icon>退出登录
+                <el-icon style="margin-right:6px"><SwitchButton /></el-icon>{{ t('topbar.logout') }}
               </el-dropdown-item>
             </template>
           </el-dropdown>
-        </template>
+        </div>
       </div>
+      <NotificationPanel />
     </header>
+
     <!-- 系统公告：与教师端同一份管理端配置，管理员发布后各端同步展示 -->
     <SiteAnnouncementBar />
-    <main class="main-area" :class="{ 'has-bottom-bar': isMobile }">
-      <router-view v-slot="{ Component }">
-        <!-- 两种过渡都用默认的「同时」模式（新旧同时在场），因此两者都必须让离场页脱流，
-              否则两个整页组件会在 .main-area（flex column）里分摊高度、互相挤压：
-              - route-subpage：离场页 absolute + inset:0（见 animations.css）
-              - page-card：离场页同样 absolute + inset:0
-              :duration 仅覆盖式滑动显式兜底移除，卡片切换交给 Vue 自动检测 -->
-        <Transition :name="pageTransition" :duration="transitionDuration">
-          <component :is="Component" />
-        </Transition>
-      </router-view>
-    </main>
+
+    <div class="app-body">
+      <StudentSideNav
+        v-if="!isMobile"
+        data-no-translate
+        :active-key="navActiveKey"
+        :academic-active="academicParentActive"
+        :academic-tab="academicTab"
+        :guest="auth.guest"
+        :unread-count="unreadCount"
+        @select="onSideNavSelect"
+        @login="goLogin"
+        @action="onSideAction"
+      />
+
+      <main ref="mainAreaRef" class="main-area" :class="{ 'has-bottom-bar': isMobile }">
+        <router-view v-slot="{ Component }">
+          <!-- 两种过渡都用默认的「同时」模式（新旧同时在场），因此两者都必须让离场页脱流，
+                否则两个整页组件会在 .main-area（flex column）里分摊高度、互相挤压：
+                - route-subpage：离场页 absolute + inset:0（见 animations.css）
+                - page-card：离场页同样 absolute + inset:0
+                :duration 仅覆盖式滑动显式兜底移除，卡片切换交给 Vue 自动检测 -->
+          <Transition :name="pageTransition" :duration="transitionDuration">
+            <component :is="Component" />
+          </Transition>
+        </router-view>
+
+        <!-- 绵小城 AI 悬浮助手：全局挂载，切页不重载；完整对话页有独立面板，隐藏它 -->
+        <StudentAiFab v-if="!isMobile && !route.path.startsWith('/student/ai')" />
+      </main>
+
+      <!-- 个人主页浮层：挂在内容区里，桌面端只盖住主内容，左侧导航保持可见（抖音式）。
+           不要再放回 .app-shell 根层，否则会盖住侧边栏。 -->
+      <UserHomepage />
+    </div>
 
     <!-- 移动端底部导航栏：只在「一级页面」显示（见 showTabBar）。
          显隐走 .dock-fade（animations.css）：淡出下沉 / 淡入上浮，
@@ -100,6 +234,7 @@
     <Transition name="dock-fade">
       <MobileTabBar
         v-if="showTabBar"
+        data-no-translate
         :class="{ 'is-pushed': isSubpagePushed }"
         :items="mobileNavItems"
         :active-key="activeNavKey"
@@ -108,8 +243,46 @@
       />
     </Transition>
 
-    <!-- 个人主页浮层：消息中心 / 社区等入口调用 openUserHomepage() 即拉起，全端共用一份 -->
-    <UserHomepage />
+    <!-- 壁纸画廊：抖音式深色全屏，数据来自校园图库 / 校园风光 -->
+    <WallpaperGallery />
+
+    <!-- 全局番茄钟：离开自习室后继续计时，右下角迷你条 -->
+    <MiniStudyTimer />
+
+    <!-- 关于我们：按小红书「关于」浮层的格式：品牌居中 + 版本 + 简介 + 链接行 -->
+    <el-dialog v-model="aboutOpen" width="420px" align-center append-to-body class="about-dialog">
+      <div class="about-app">
+        <img src="/images/校徽_圆形.png" alt="绵小城" class="about-app-logo" />
+        <h3>绵小城</h3>
+        <p class="about-app-version">{{ t('aboutDialog.version') }}</p>
+        <p class="about-app-desc">{{ t('aboutDialog.desc') }}</p>
+        <div class="about-app-rows">
+          <button type="button" @click="goFeedbackFromAbout">
+            <span><el-icon :size="16"><ChatLineSquare /></el-icon>{{ t('aboutDialog.feedback') }}</span>
+            <em>→</em>
+          </button>
+          <button type="button" @click="openExternal('https://www.mycc.edu.cn/')">
+            <span><el-icon :size="16"><Link /></el-icon>{{ t('aboutDialog.site') }}</span>
+            <em>↗</em>
+          </button>
+        </div>
+        <p class="about-app-copy">{{ t('aboutDialog.copyright') }}</p>
+      </div>
+    </el-dialog>
+
+    <!-- 更多菜单里的说明型浮层：联系我们 / 隐私协议 / 键盘快捷键 -->
+    <el-dialog
+      v-model="infoOpen"
+      :title="infoDialog.title"
+      width="440px"
+      align-center
+      append-to-body
+      class="info-dialog"
+    >
+      <div class="info-body">
+        <p v-for="(line, i) in infoDialog.lines" :key="i">{{ line }}</p>
+      </div>
+    </el-dialog>
 
     <!-- 勋章奖励动画：进入应用时结算一次，新解锁的勋章在此播放获得动画 -->
     <BadgeAwardOverlay :badge="currentAward" :remaining="awardRemaining" @next="consume" @skip="skipAll" />
@@ -117,10 +290,12 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, onUnmounted } from 'vue'
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
+import { ElMessage } from 'element-plus'
 import { useAuthStore } from '@/stores/auth'
 import { useUnreadSummary } from '@/composables/useUnreadSummary'
+import { useSearchHistory } from '@/composables/useSearchHistory'
 import { getCourses } from '@/api/academic'
 import { getGrowthProfile } from '@/api/growth'
 import { fetchProactiveActions } from '@/api/agent'
@@ -129,24 +304,345 @@ import { studentDataCache } from '@/utils/studentDataCache'
 import type { Course } from '@/types'
 // 校园资讯 Tab 图标用 Memo（册页/刊物）而不是 PictureFilled（相册）：
 // 这页现在是「资讯流 + 分类 + 互动」，图片图标会把人引到「校园图库」的错误预期。
-import { Bell, ChatDotRound, ChatLineRound, House, Memo, Message, Reading, TrendCharts, User, SwitchButton, Odometer } from '@element-plus/icons-vue'
+import { ChatLineSquare, Link, Memo, Message, Odometer, SwitchButton, User } from '@element-plus/icons-vue'
+import { Search as SearchIcon, Bell as BellLine, MonitorDown, SquarePlus, SquarePen, Compass, Download, Image as ImageIcon } from 'lucide-vue-next'
 import { useResponsive } from '@/composables/useResponsive'
 import { useDockInset } from '@/composables/useDockInset'
 import { hasOpenSubPage, isSubpagePushed } from '@/composables/useMobileSubPage'
 import { pageTransition, setPageTransition, resolvePageTransition } from '@/utils/routeTransition'
 import MobileTabBar from '@/components/responsive/MobileTabBar.vue'
+import StudentSideNav from '@/components/layout/StudentSideNav.vue'
+import StudentAiFab from '@/components/student/StudentAiFab.vue'
+import MiniStudyTimer from '@/components/growth/MiniStudyTimer.vue'
 import SiteAnnouncementBar from '@/components/common/SiteAnnouncementBar.vue'
+import SearchAssistPanel from '@/components/common/SearchAssistPanel.vue'
+import NotificationPanel from '@/components/notification/NotificationPanel.vue'
+import WallpaperGallery from '@/components/wallpaper/WallpaperGallery.vue'
+import WallpaperHoverPanel from '@/components/wallpaper/WallpaperHoverPanel.vue'
+import { useNotificationPanel } from '@/composables/useNotificationPanel'
+import { useWallpaperGallery } from '@/composables/useWallpaperGallery'
 import UserHomepage from '@/components/profile/UserHomepage.vue'
+import { closeUserHomepage } from '@/composables/useUserHomepage'
 import BadgeAwardOverlay from '@/components/profile/BadgeAwardOverlay.vue'
 import { useBadgeAward } from '@/composables/useBadgeAward'
 import { promptLogin } from '@/utils/loginGate'
 import { confirmLogout } from '@/utils/logout'
 import { onRealtimeData, startRealtime, stopRealtime } from '@/utils/realtime'
+import { useLocale } from '@/composables/useLocale'
+import { usePageTranslation } from '@/composables/usePageTranslation'
 
 const router = useRouter()
 const route = useRoute()
 const auth = useAuthStore()
 const { isMobile } = useResponsive()
+const { t, tl, locale } = useLocale()
+const {
+  open: notifyOpen,
+  hoverDriven: notifyHoverDriven,
+  show: showNotifications,
+  pin: pinNotifications,
+  close: closeNotifications,
+  leaveHover: leaveNotificationsHover,
+} = useNotificationPanel()
+const { open: wallpaperOpen, show: showWallpaper } = useWallpaperGallery()
+
+/* ===== 顶栏工具位悬停浮层（抖音式：鼠标移上就弹，不用点） =====
+   进入留 70ms、离开留 140ms：划过一行图标时不会误弹，从图标挪进
+   浮层（两者间有 8px 间隙）也不会闪一下又收起。 */
+type UtilCard = 'client' | 'wallpaper' | 'publish'
+const utilCard = ref<UtilCard | ''>('')
+let utilCardTimer: number | null = null
+
+function clearUtilCardTimer() {
+  if (utilCardTimer !== null) {
+    window.clearTimeout(utilCardTimer)
+    utilCardTimer = null
+  }
+}
+
+function openUtilCard(card: UtilCard) {
+  clearUtilCardTimer()
+  utilCardTimer = window.setTimeout(() => {
+    utilCardTimer = null
+    // 同一时刻只留一层浮层：通知面板可能常驻着，先收起再亮出新卡片
+    closeNotifications()
+    utilCard.value = card
+  }, 70)
+}
+
+function closeUtilCard(delay = 140) {
+  clearUtilCardTimer()
+  if (!utilCard.value) return
+  utilCardTimer = window.setTimeout(() => {
+    utilCardTimer = null
+    utilCard.value = ''
+  }, delay)
+}
+
+function dismissUtilCard() {
+  clearUtilCardTimer()
+  utilCard.value = ''
+}
+
+/** 铃铛点击：悬停打开时点击转为常驻（不反手关掉），已常驻时再点收起 */
+function onNotifyClick() {
+  // 游客点铃铛：直接去登录，不发通知请求（后端 401 会变成一条错误提示）
+  if (!auth.isLoggedIn) {
+    closeNotifications()
+    void router.push({ path: '/login', query: { reason: 'notification' } })
+    return
+  }
+  if (!notifyOpen.value) showNotifications('click')
+  else if (notifyHoverDriven.value) pinNotifications()
+  else closeNotifications()
+}
+
+/** 鼠标移上铃铛：先收掉其它工具位的浮层，再弹通知面板 */
+function onNotifyHover() {
+  if (!auth.isLoggedIn) return
+  dismissUtilCard()
+  showNotifications('hover')
+}
+
+function openWallpaperLibrary() {
+  dismissUtilCard()
+  closeNotifications()
+  showWallpaper()
+}
+
+function goCommunity() {
+  dismissUtilCard()
+  void navTo('/student/community', '交流社区')
+}
+
+/**
+ * 桌面整体缩放：窗口变窄时不重排，而是把完整布局等比缩小。
+ * 参考宽度 1024：常见笔记本/窄窗口下不再过度缩小，顶栏 72、侧栏 208
+ * 基本保持小红书同档位的观感；更窄时才按比例整体缩小。
+ */
+const DESKTOP_REF_WIDTH = 1024
+const deskZoom = ref(1)
+function updateDeskZoom() {
+  if (isMobile.value) {
+    deskZoom.value = 1
+    return
+  }
+  const raw = window.innerWidth / DESKTOP_REF_WIDTH
+  deskZoom.value = Math.round(Math.min(1, Math.max(0.5, raw)) * 1000) / 1000
+}
+watch(isMobile, updateDeskZoom)
+
+/* ===== 抬头边界：静止无边框，滚动 / 路由切换时才出现 =====
+   各页面的滚动容器不统一（有的整页、有的页根），用捕获阶段监听
+   .main-area 内所有 scroll，避免逐个页面接事件。 */
+const mainAreaRef = ref<HTMLElement | null>(null)
+/** English 全文：语言切到 en 时把页面与弹层里的中文文本批量翻成英文 */
+const { translating: pageTranslating, retranslate: retranslatePage } = usePageTranslation()
+let mainAreaEl: HTMLElement | null = null
+const headerScrolled = ref(false)
+
+function onMainAreaScroll(e: Event) {
+  const target = e.target
+  if (!(target instanceof HTMLElement)) return
+  headerScrolled.value = target.scrollTop > 4
+}
+
+watch(() => route.fullPath, () => {
+  headerScrolled.value = false
+})
+
+const academicTab = computed(() => {
+  const path = route.path
+  if (path.startsWith('/student/portfolio')) return 'portfolio'
+  if (path.startsWith('/student/plan')) return 'plan'
+  if (path.startsWith('/student/schedule')) {
+    return typeof route.query.tab === 'string' ? route.query.tab : 'schedule'
+  }
+  return ''
+})
+
+const academicParentActive = computed(() =>
+  route.path.startsWith('/student/schedule') ||
+  route.path.startsWith('/student/plan') ||
+  route.path.startsWith('/student/portfolio'),
+)
+
+const campusActive = computed(() =>
+  route.path.startsWith('/student/news') ||
+  route.path.startsWith('/student/resources') ||
+  route.path.startsWith('/student/campus'),
+)
+
+const communityActive = computed(() =>
+  route.path.startsWith('/student/community') ||
+  route.path.startsWith('/student/circles'),
+)
+
+/** 主导航当前选中的 key；AI 导师由侧栏主按钮承接，不参与主分组 */
+const navActiveKey = computed(() => {
+  if (route.path === '/student/today') return 'today'
+  if (academicParentActive.value) return 'academic'
+  if (route.path.startsWith('/student/growth')) return 'growth'
+  if (campusActive.value) return 'campus'
+  if (communityActive.value) return 'community'
+  return ''
+})
+
+/** 顶栏全局搜索：按当前页面切换搜索语境（小红书式单搜索入口） */
+const globalKeyword = ref('')
+const globalSearchRef = ref<HTMLInputElement | null>(null)
+/** 顶栏搜索的历史与推荐（与页面内搜索分开存，互不串味） */
+const {
+  items: globalSearchHistory,
+  add: rememberGlobalSearch,
+  remove: removeGlobalSearch,
+  clear: clearGlobalSearch,
+} = useSearchHistory('global')
+const globalSearchAssistOpen = ref(false)
+const globalSearchRecommendations = [
+  { id: 'holiday', title: '放假安排', subtitle: '校历与假期通知', icon: '假' },
+  { id: 'scholarship', title: '奖学金', subtitle: '评奖评优与公示', icon: '奖' },
+  { id: 'lecture', title: '讲座活动', subtitle: '本周校园活动', icon: '讲' },
+  { id: 'lost', title: '失物招领', subtitle: '社区失物 / 招领', icon: '失' },
+  { id: 'job', title: '招聘信息', subtitle: '实习与就业动态', icon: '聘' },
+]
+const infoOpen = ref(false)
+const infoDialog = ref({ title: '', lines: [] as string[] })
+
+const searchPlaceholder = computed(() => {
+  if (locale.value === 'en') return t('topbar.search')
+  if (route.path.startsWith('/student/messages/add')) return '搜索 学号 / 姓名'
+  if (route.path.startsWith('/student/messages')) return '搜索消息 / 联系人'
+  return '搜索校园资讯、社区动态'
+})
+
+function submitGlobalSearch() {
+  const q = globalKeyword.value.trim()
+  rememberGlobalSearch(q)
+  globalSearchAssistOpen.value = false
+  if (route.path.startsWith('/student/messages')) {
+    void router.push({ path: route.path, query: q ? { q } : {} })
+    return
+  }
+  void router.push({ path: '/student/news', query: q ? { q } : {} })
+}
+
+function pickGlobalSearch(word: string) {
+  globalKeyword.value = word
+  submitGlobalSearch()
+}
+
+/** 失焦延迟关闭：留出点击面板内条目的时间 */
+function closeGlobalSearchAssist() {
+  window.setTimeout(() => { globalSearchAssistOpen.value = false }, 120)
+}
+
+function focusGlobalSearch() {
+  globalSearchRef.value?.focus()
+  globalSearchRef.value?.select()
+}
+
+function openInfo(title: string, lines: string[]) {
+  infoDialog.value = { title, lines }
+  infoOpen.value = true
+}
+
+/** 侧栏「更多 / 关于我们」的动作：能落地的都接到真实页面/浮层，未开放的明确提示 */
+function onSideAction(key: string) {
+  switch (key) {
+    case 'intro':
+      aboutOpen.value = true
+      break
+    case 'news':
+      void navTo('/student/news', t('about.news'))
+      break
+    case 'responsibility':
+      openInfo(t('responsibility.title'), tl('responsibility.lines'))
+      break
+    case 'join':
+      openInfo(t('join.title'), tl('join.lines'))
+      break
+    case 'contact':
+      openInfo(t('contact.title'), tl('contact.lines'))
+      break
+    case 'privacy':
+      openInfo(t('privacy.title'), tl('privacy.lines'))
+      break
+    case 'help':
+      void navTo('/student/feedback', t('more.help'))
+      break
+    case 'shortcuts':
+      openInfo(t('shortcuts.title'), tl('shortcuts.lines'))
+      break
+    case 'search':
+      focusGlobalSearch()
+      break
+    case 'install':
+      handleInstall()
+      break
+    case 'popup':
+      openMiniWindow()
+      break
+  }
+}
+
+/** 添加到桌面：支持 PWA 安装时直接唤起，否则给出浏览器操作说明 */
+let installPrompt: any = null
+function onBeforeInstall(e: Event) {
+  e.preventDefault()
+  installPrompt = e
+}
+function handleInstall() {
+  if (installPrompt) {
+    installPrompt.prompt()
+    installPrompt = null
+    return
+  }
+  openInfo(t('install.title'), tl('install.lines'))
+}
+
+/** 小窗模式：浏览器允许时开一个窄窗口，适合边看资讯边做别的事 */
+function openMiniWindow() {
+  const win = window.open(
+    window.location.href,
+    'mian-mini',
+    'width=480,height=820,menubar=no,toolbar=no,location=no,status=no,resizable=yes,scrollbars=yes',
+  )
+  if (!win) ElMessage.warning('浏览器拦截了小窗，请允许本站弹出窗口后重试')
+}
+
+/** Ctrl / ⌘ + K：与小红书一致的全站搜索快捷键 */
+function onGlobalKeydown(e: KeyboardEvent) {
+  if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+    e.preventDefault()
+    focusGlobalSearch()
+  }
+}
+
+const aboutOpen = ref(false)
+function goFeedbackFromAbout() {
+  aboutOpen.value = false
+  goTo('/student/feedback')
+}
+function openExternal(url: string) {
+  aboutOpen.value = false
+  window.open(url, '_blank', 'noopener,noreferrer')
+}
+
+function onSideNavSelect(path: string, feature: string) {
+  void navTo(path, feature)
+}
+
+watch(() => route.fullPath, () => {
+  closeNotifications()
+  dismissUtilCard()
+  // 个人主页现在只盖住内容区，侧边栏仍可点：换路由时必须收起，否则会挡在新页面上
+  closeUserHomepage()
+  // 路由切换后页面内容陆续渲染：两次补翻译（首次可能只赶上骨架/旧页面）
+  window.setTimeout(() => retranslatePage(document.body), 100)
+  window.setTimeout(() => retranslatePage(document.body), 800)
+})
+
 
 // 路由过渡分方向（2026-10 起，与页内子页的覆盖式观感对齐）：三种过渡、一张层级表，
 // 配置在 utils/routeTransition.ts 的 ROUTE_NAV_DEPTH —— 校园资讯 / 消息 及其子页
@@ -180,6 +676,24 @@ const stopTransitionGuard = router.beforeEach((to, from) => {
   }))
 })
 onUnmounted(stopTransitionGuard)
+
+/* 路由进度条：懒加载 chunk 未到之前，顶部给出 2px 品牌蓝反馈（抖音式“切页有回应”） */
+const routeProgress = ref(false)
+let progressTimer: number | null = null
+const stopProgressStart = router.beforeEach((to, from) => {
+  if (to.path === from.path) return
+  if (progressTimer) { window.clearTimeout(progressTimer); progressTimer = null }
+  routeProgress.value = true
+})
+const stopProgressEnd = router.afterEach(() => {
+  if (progressTimer) window.clearTimeout(progressTimer)
+  progressTimer = window.setTimeout(() => { routeProgress.value = false }, 220)
+})
+onUnmounted(() => {
+  stopProgressStart()
+  stopProgressEnd()
+  if (progressTimer) window.clearTimeout(progressTimer)
+})
 
 /** 只有覆盖式过渡需要显式时长兜底移除（离场页脱流，见 animations.css）；
     卡片切换交给 Vue 自动检测，与 CSS 时长精确对齐 */
@@ -288,11 +802,9 @@ function goLogin() {
 const {
   msgTotal: unreadCount,
   notification: noticeUnread,
-  urgentUnread,
   refresh: refreshUnread,
   start: startUnreadWatch,
   stop: stopUnreadWatch,
-  clearAll: clearUnread,
 } = useUnreadSummary()
 
 /** 站内通知 SSE 订阅：通知落库后立即刷新铃铛，不依赖 5 秒轮询 */
@@ -317,6 +829,12 @@ function warmDashboardCache() {
 }
 
 onMounted(() => {
+  mainAreaEl = mainAreaRef.value
+  mainAreaEl?.addEventListener('scroll', onMainAreaScroll, true)
+  updateDeskZoom()
+  window.addEventListener('resize', updateDeskZoom)
+  window.addEventListener('keydown', onGlobalKeydown)
+  window.addEventListener('beforeinstallprompt', onBeforeInstall)
   // 游客只浏览公开内容，跳过所有需要登录态的请求（未读/勋章/数据预热）
   if (auth.guest) return
   startUnreadWatch()
@@ -329,6 +847,11 @@ onMounted(() => {
 })
 
 onUnmounted(() => {
+  mainAreaEl?.removeEventListener('scroll', onMainAreaScroll, true)
+  mainAreaEl = null
+  window.removeEventListener('resize', updateDeskZoom)
+  window.removeEventListener('keydown', onGlobalKeydown)
+  window.removeEventListener('beforeinstallprompt', onBeforeInstall)
   stopUnreadWatch()
   stopNoticeRealtime?.()
   stopNoticeRealtime = null
@@ -337,6 +860,10 @@ onUnmounted(() => {
 })
 
 function goTo(path: string) { router.push(path) }
+function goCompose() {
+  dismissUtilCard()
+  void navTo('/student/community?compose=1', '发布动态')
+}
 
 function logout() {
   confirmLogout()
@@ -344,11 +871,29 @@ function logout() {
 </script>
 
 <style scoped>
+.route-progress {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 4000;
+  height: 2px;
+  width: 0;
+  background: linear-gradient(90deg, #4d6bfe, #7c5cff);
+  border-radius: 0 2px 2px 0;
+  animation: route-progress-grow 1.4s cubic-bezier(.1, .7, .3, 1) forwards;
+  pointer-events: none;
+}
+@keyframes route-progress-grow {
+  0% { width: 0; opacity: 1; }
+  70% { width: 82%; }
+  100% { width: 92%; opacity: 1; }
+}
 .app-shell {
   display: flex;
   flex-direction: column;
+  width: 100%;
   height: 100vh;
-  background: #f5f6f7;
+  background: #ffffff;
 
   /* 底部导航选中态变量：MobileTabBar 是学生/教师共用组件，
      这里只覆盖学生端，其它端仍是品牌蓝 */
@@ -363,7 +908,15 @@ function logout() {
   overflow: hidden;
 }
 @media (min-width: 768px) {
-  .app-shell { background: var(--stu-bg, #f7f8fa); }
+  .app-shell { background: #ffffff; }
+}
+
+/* 桌面整体缩放：布局仍按 1440 CSS px 排版，再整体缩到视口宽度。
+   width/height 反向补偿，保证缩放后刚好铺满视口，不出现空白或滚动条。 */
+.app-shell.is-desk-scaled {
+  width: calc(100% / var(--desk-zoom));
+  height: calc(100vh / var(--desk-zoom));
+  zoom: var(--desk-zoom);
 }
 
 /* 移动(App)模式：宽屏下模拟手机容器，居中限宽。
@@ -391,6 +944,489 @@ function logout() {
 @media (max-width: 599px) {
   .app-shell { background: #fff; }
 }
+
+/* ===== 网页端：顶栏 + 左侧导航 + 右侧内容区 ===== */
+.app-body {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  height: auto;
+  display: flex;
+  flex-direction: row;
+  overflow: hidden;
+}
+.app-sidebar {
+  width: 224px;
+  flex: 0 0 224px;
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+  padding: 13px 11px 12px;
+  background: #15181f;
+  border-right: 1px solid #242933;
+  color: #8d95a3;
+  overflow: hidden;
+  transition: width .2s var(--stu-ease, ease), flex-basis .2s var(--stu-ease, ease);
+  z-index: 110;
+}
+.sidebar-collapsed .app-sidebar {
+  width: 72px;
+  flex-basis: 72px;
+  padding-left: 9px;
+  padding-right: 9px;
+}
+.side-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 4px 8px 15px;
+  border: 0;
+  background: transparent;
+  color: #fff;
+  text-align: left;
+  cursor: pointer;
+}
+.side-brand-logo {
+  width: 33px;
+  height: 33px;
+  flex: 0 0 33px;
+  border-radius: 10px;
+  object-fit: cover;
+  box-shadow: 0 4px 12px rgba(77, 107, 254, .28);
+}
+.side-brand-copy { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.side-brand-copy b { font-size: 15px; line-height: 1.2; letter-spacing: .2px; }
+.side-brand-copy em { color: #69717f; font-size: 8.5px; font-style: normal; letter-spacing: 1.2px; }
+.sidebar-collapsed .side-brand { justify-content: center; padding-left: 0; padding-right: 0; }
+.side-nav { flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: none; }
+.side-nav::-webkit-scrollbar { display: none; }
+.side-group { display: flex; flex-direction: column; }
+.side-label {
+  padding: 11px 10px 5px;
+  color: #5d6572;
+  font-size: 8.5px;
+  font-weight: 650;
+  letter-spacing: 1.3px;
+}
+.side-item,
+.side-sub-item {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  min-width: 0;
+  border: 0;
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+  font-family: inherit;
+  transition: background .16s ease, color .16s ease;
+}
+.side-item {
+  height: 37px;
+  padding: 0 10px;
+  border-radius: 8px;
+  color: #98a0ad;
+  font-size: 12.5px;
+  font-weight: 500;
+}
+.side-item:hover { background: #1d222c; color: #fff; }
+.side-item.is-active { background: #222834; color: #fff; }
+.side-item.is-active > .el-icon { color: #8ea2ff; }
+.side-item > .el-icon { flex-shrink: 0; color: #7e8795; font-size: 16px; }
+.side-chevron { margin-left: auto; color: #5f6775 !important; font-size: 12px !important; }
+.side-sub { margin: 3px 0 3px 17px; padding-left: 8px; border-left: 1px solid #2b303b; }
+.side-sub-item {
+  height: 31px;
+  padding: 0 9px;
+  border-radius: 7px;
+  color: #8d95a3;
+  font-size: 11.5px;
+  font-weight: 450;
+}
+.side-sub-item:hover { background: #1d222c; color: #fff; }
+.side-sub-item.is-active {
+  background: rgba(77, 107, 254, .14);
+  color: #aab8ff;
+  box-shadow: inset 2px 0 0 #5f7aff;
+}
+.side-sub-item.is-active .el-icon { color: #aab8ff; }
+.side-sub-item .el-icon { flex-shrink: 0; font-size: 14px; color: #6f7786; }
+.sidebar-collapsed .side-item { justify-content: center; padding: 0; }
+.sidebar-collapsed .side-sub { display: none; }
+.side-bottom { margin-top: auto; padding-top: 10px; border-top: 1px solid #252a34; }
+.side-user {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  padding: 9px 8px 2px;
+  border: 0;
+  background: transparent;
+  color: #e7e9ee;
+  text-align: left;
+  cursor: pointer;
+}
+.sidebar-collapsed .side-user { justify-content: center; padding-left: 0; padding-right: 0; }
+.side-user-copy { display: flex; flex: 1; flex-direction: column; gap: 1px; min-width: 0; }
+.side-user-copy b { overflow: hidden; font-size: 10.5px; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+.side-user-copy em { color: #626a78; font-size: 8.5px; font-style: normal; }
+.side-user-setting { color: #626a78; font-size: 14px; }
+.side-login {
+  width: 100%;
+  height: 34px;
+  border: 1px solid #343a47;
+  border-radius: 8px;
+  background: #20242e;
+  color: #fff;
+  font-family: inherit;
+  font-size: 11px;
+  cursor: pointer;
+}
+
+/* 恢复浅色侧栏：白底、黑字、黑色选中胶囊 */
+.app-sidebar {
+  background: #fff;
+  border-right: 1px solid var(--stu-border, #e9ebee);
+  color: var(--stu-muted, #6b7280);
+  box-shadow: 1px 0 0 rgba(17, 19, 24, .01);
+}
+.side-brand { color: var(--stu-ink, #111318); }
+.side-brand-copy b { color: var(--stu-ink, #111318); }
+.side-brand-copy em { color: var(--stu-subtle, #9aa0a6); }
+.side-label { color: var(--stu-subtle, #9aa0a6); }
+.side-item { color: var(--stu-muted, #6b7280); }
+.side-item > .el-icon { color: #9aa0a6; }
+.side-item:hover { background: #f5f6f8; color: var(--stu-ink, #111318); }
+.side-item.is-active {
+  background: var(--stu-ink, #111318);
+  color: #fff;
+  box-shadow: 0 4px 12px rgba(17, 19, 24, .14);
+}
+.side-item.is-active > .el-icon { color: #fff; }
+.side-item.is-parent-active {
+  background: #f4f5f7;
+  color: var(--stu-ink, #111318);
+}
+.side-item.is-parent-active > .el-icon { color: var(--stu-primary, #4d6bfe); }
+.side-chevron { color: var(--stu-subtle, #9aa0a6) !important; }
+.side-sub { border-left: 1px solid #eef0f3; }
+.side-sub-item { color: var(--stu-muted, #6b7280); }
+.side-sub-item .el-icon { color: #9aa0a6; }
+.side-sub-item:hover { background: #f5f6f8; color: var(--stu-ink, #111318); }
+.side-sub-item.is-active {
+  background: var(--stu-ink, #111318);
+  color: #fff;
+  box-shadow: none;
+}
+.side-sub-item.is-active .el-icon { color: #fff; }
+.side-bottom { border-top: 1px solid #eef0f3; }
+.side-user { color: var(--stu-ink, #111318); }
+.side-user-copy b { color: var(--stu-ink, #111318); }
+.side-user-copy em { color: var(--stu-subtle, #9aa0a6); }
+.side-user-setting { color: var(--stu-subtle, #9aa0a6); }
+.side-login {
+  border-color: var(--stu-border, #e9ebee);
+  background: #fff;
+  color: var(--stu-ink, #111318);
+}
+.topbar-brand {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font-family: inherit;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+.topbar-brand-logo {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  object-fit: cover;
+  box-shadow: 0 0 0 1px rgba(17, 19, 24, .06);
+}
+.topbar-brand-copy { display: flex; flex-direction: column; gap: 1px; text-align: left; }
+.topbar-brand-copy b {
+  color: var(--stu-ink, #111318);
+  font-family: "StuBrandDisplay", var(--stu-brand-font, var(--stu-font, sans-serif));
+  font-size: 20px;
+  line-height: 1.15;
+  letter-spacing: .03em;
+  font-weight: 400;
+}
+.topbar-brand-copy em { display: none; }
+
+/* 顶栏通栏：白底 + 细分割线；内层与页面共用 1440 内容轴 */
+.desktop-topbar {
+  position: relative;
+  z-index: 120;
+  height: var(--stu-header-h, 64px);
+  flex-shrink: 0;
+  background: #fff;
+  border-bottom: 0;
+  transition: box-shadow .2s ease;
+}
+.desktop-topbar.is-elevated {
+  box-shadow: 0 6px 18px rgba(17, 19, 24, .05);
+}
+.topbar-inner {
+  width: min(100% - 2 * var(--stu-gutter, 32px), var(--stu-content-max, 1440px));
+  height: 100%;
+  margin: 0 auto;
+  display: flex;
+  align-items: center;
+  gap: clamp(14px, 2vw, 28px);
+}
+.topbar-search {
+  position: relative;
+  flex: 0 1 620px;
+  min-width: 220px;
+  height: 40px;
+  margin-inline: auto;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0 0 0 18px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  background: #f5f5f5;
+  color: var(--stu-subtle, #9aa0a6);
+  overflow: hidden;
+  transition: background .2s ease, border-color .2s ease, box-shadow .2s ease;
+}
+.topbar-search:focus-within {
+  background: #fff;
+  border-color: #e3e3e3;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, .04);
+}
+.topbar-search input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--stu-ink, #111318);
+  font-family: inherit;
+  font-size: 13.5px;
+}
+.topbar-search input::placeholder { color: var(--stu-subtle, #9aa0a6); }
+.topbar-search input::-webkit-search-cancel-button { display: none; }
+/* 右侧「搜索」按钮：与抖音一致，竖线分隔 + 放大镜 + 文案 */
+.topbar-search-btn {
+  align-self: stretch;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  margin-left: 8px;
+  padding: 0 18px;
+  border: 0;
+  border-left: 1px solid #e3e3e3;
+  background: transparent;
+  color: #1f2329;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 550;
+  cursor: pointer;
+}
+.topbar-search-btn:hover { color: #fe2c55; }
+.topbar-search-clear {
+  border: 0;
+  background: transparent;
+  color: var(--stu-subtle, #9aa0a6);
+  font-size: 18px;
+  line-height: 1;
+  cursor: pointer;
+}
+.topbar-search-clear:hover { color: var(--stu-ink, #111318); }
+
+.desktop-top-actions { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+/* 抖音顶栏同款工具位：图标在上、文字在下，紧凑尺寸 */
+.topbar-util {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  min-width: 42px;
+  height: 48px;
+  padding: 0 3px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: #4b5563;
+  font-family: inherit;
+  font-size: 10px;
+  line-height: 1.2;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background .16s ease, color .16s ease;
+}
+.topbar-util:hover { background: #f5f5f5; color: #111318; }
+.topbar-util.is-open { background: #f5f5f5; color: #111318; }
+
+/* 抖音式悬停浮层：鼠标移上工具位即弹出，离开缓冲区后收起 */
+.topbar-util-slot { position: relative; display: flex; }
+.topbar-pop {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  z-index: 60;
+  border: 1px solid #f0f1f3;
+  border-radius: 12px;
+  background: #fff;
+  box-shadow: 0 16px 40px rgba(17, 19, 24, .16);
+}
+.topbar-pop-enter-active,
+.topbar-pop-leave-active { transition: opacity .14s ease, transform .14s ease; }
+.topbar-pop-enter-from,
+.topbar-pop-leave-to { opacity: 0; transform: translateY(-6px); }
+/* 深色壁纸预览自带底色/描边：这里只给定位，样式全部交给子组件 */
+.topbar-pop-anchor {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  z-index: 60;
+}
+
+.topbar-pop-client { width: 262px; padding: 14px; }
+.topbar-pop-client-top { display: flex; align-items: center; gap: 10px; }
+.topbar-pop-appicon {
+  width: 40px;
+  height: 40px;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  border-radius: 10px;
+  background: #fff5f7;
+}
+.topbar-pop-appicon img { width: 32px; height: 32px; object-fit: contain; }
+.topbar-pop-title { display: block; color: #111318; font-size: 13.5px; font-weight: 700; }
+.topbar-pop-sub { display: block; margin-top: 2px; color: #9aa0a6; font-size: 11.5px; }
+.topbar-pop-download {
+  height: 36px;
+  margin-top: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  border-radius: 8px;
+  background: #fe2c55;
+  color: #fff;
+  font-size: 12.5px;
+  font-weight: 600;
+  text-decoration: none;
+  transition: background .16s ease;
+}
+.topbar-pop-download:hover { background: #e6244b; }
+.topbar-pop-hint { margin: 8px 0 0; color: #9aa0a6; font-size: 11px; text-align: center; }
+
+.topbar-pop-menu { width: 224px; padding: 6px; }
+.topbar-pop-item {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 10px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background .16s ease;
+}
+.topbar-pop-item:hover { background: #fafafa; }
+.topbar-pop-item-icon {
+  width: 30px;
+  height: 30px;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  border-radius: 8px;
+  background: #f4f4f5;
+  color: #111318;
+}
+.topbar-pop-item-copy strong { display: block; color: #111318; font-size: 12.5px; font-weight: 600; }
+.topbar-pop-item-copy span { display: block; margin-top: 1px; color: #9aa0a6; font-size: 11px; }
+.topbar-util svg { color: #1f2329; }
+.topbar-util-badge {
+  position: absolute;
+  top: 3px;
+  right: 3px;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 4px;
+  border-radius: 999px;
+  background: #fe2c55;
+  color: #fff;
+  font-size: 9.5px;
+  font-style: normal;
+  font-weight: 600;
+  line-height: 16px;
+  text-align: center;
+}
+.topbar-util-new {
+  position: absolute;
+  top: 0;
+  right: 0;
+  padding: 0 4px;
+  border-radius: 4px;
+  background: #fe2c55;
+  color: #fff;
+  font-size: 8px;
+  font-style: normal;
+  line-height: 12px;
+}
+.topbar-translating {
+  display: inline-flex;
+  align-items: center;
+  height: 28px;
+  padding: 0 12px;
+  border-radius: 999px;
+  background: var(--stu-primary-weak, #eef2ff);
+  color: var(--stu-primary, #4d6bfe);
+  font-size: 11.5px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.topbar-user {
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  cursor: pointer;
+}
+.topbar-user:hover { background: #f3f4f6; }
+.desktop-top-actions .guest-login-btn {
+  height: 40px;
+  padding: 0 18px;
+  border: 1px solid var(--stu-border, #e9ebee);
+  border-radius: 999px;
+  background: #fff;
+  color: var(--stu-ink, #111318);
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.desktop-top-actions .guest-login-btn:hover { border-color: #d6dbe6; background: #fafbfc; }
+
+/* 桌面缩放模式下顶栏布局固定，不再按视口宽度隐藏品牌/缩短搜索框 */
+@media (max-width: 767px) {
+  .app-body { height: auto; }
+}
 .topbar {
   display: flex; align-items: center; justify-content: space-between;
   padding: 0 24px; height: 56px;
@@ -405,9 +1441,9 @@ function logout() {
 @media (max-width: 767px) {
   .topbar { display: none; }
 }
-.topbar-left { display: flex; align-items: center; gap: 8px; cursor: pointer; position: relative; z-index: 101; }
+.topbar-left { display: flex; align-items: center; gap: 8px; cursor: pointer; position: relative; z-index: 101; flex-shrink: 0; }
 .topbar-badge { height: 36px; width: 36px; border-radius: 50%; object-fit: cover; filter: brightness(0.85) saturate(1.3); }
-.logo { font-size: 18px; font-weight: 720; color: var(--stu-ink, #111318); letter-spacing: .5px; }
+.logo { font-size: 18px; font-weight: 720; color: var(--stu-ink, #111318); letter-spacing: .5px; white-space: nowrap; }
 .logo-divider { width: 1px; height: 18px; background: var(--stu-border-strong, #dfe3e8); margin: 0 6px; }
 .motto {
   font-size: 12px; font-weight: 500;
@@ -415,54 +1451,173 @@ function logout() {
   letter-spacing: 2px;
 }
 .topbar-nav {
-  display: flex; align-items: center; gap: 4px;
+  display: flex; align-items: center; gap: 10px;
   margin-left: auto;
 }
+.nav-list {
+  position: relative;
+  display: flex; align-items: center; gap: 2px;
+  padding: 4px;
+  border-radius: 999px;
+  background: rgba(243, 244, 246, 0.9);
+  border: 1px solid rgba(17, 19, 24, 0.04);
+}
+/* 黑色胶囊是唯一的激活背景，滑动时只动这一层，文字颜色交叉淡入 */
+.nav-indicator {
+  position: absolute;
+  left: 0;
+  top: 4px;
+  bottom: 4px;
+  width: 0;
+  border-radius: 999px;
+  background: var(--stu-ink, #111318);
+  box-shadow: 0 2px 8px rgba(17, 19, 24, 0.18);
+  opacity: 0;
+  transform: translateX(0);
+  transition:
+    transform 0.42s cubic-bezier(0.22, 1, 0.36, 1),
+    width 0.42s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.18s ease;
+  will-change: transform, width;
+  pointer-events: none;
+}
+.nav-indicator.is-ready { opacity: 1; }
 .nav-item {
-  display: flex; align-items: center; gap: 4px;
-  padding: 5px 9px; border-radius: 8px;
-  color: var(--stu-muted, #6b7280); font-size: 12.5px; font-weight: 550;
-  cursor: pointer; transition: all 0.2s ease; white-space: nowrap;
+  position: relative;
+  z-index: 1;
+  display: flex; align-items: center; gap: 6px;
+  padding: 7px 14px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--stu-muted, #6b7280);
+  font-family: inherit;
+  font-size: 13px; font-weight: 600;
+  line-height: 1;
+  cursor: pointer; white-space: nowrap;
+  transition: color 0.24s ease, transform 0.24s ease, background 0.24s ease;
+  animation: navItemIn 0.5s var(--stu-ease, cubic-bezier(.2, .8, .2, 1)) both;
 }
+.nav-item .el-icon { transition: transform 0.24s ease; }
 .nav-item:hover {
-  background: #f3f4f6; color: var(--stu-ink, #111318);
+  color: var(--stu-ink, #111318);
+  transform: translateY(-1px);
+  background: rgba(17, 19, 24, 0.05);
 }
-.nav-active {
-  background: var(--stu-ink, #111318) !important; color: #fff !important;
+.nav-item.nav-active,
+.nav-item.nav-active:hover {
+  color: #fff;
+  background: transparent;
+  transform: none;
 }
-.nav-active .el-icon { color: #fff; }
-.topbar-right { display: flex; align-items: center; gap: 4px; }
+.nav-item.nav-active .el-icon { transform: scale(1.08); }
+.nav-divider {
+  width: 1px; height: 20px;
+  background: var(--stu-border-strong, #dfe3e8);
+  margin: 0 1px;
+}
+/* AI 是唯一强调按钮：深色底 + 扫光，激活时切换为品牌渐变 */
+.ai-nav-btn {
+  position: relative;
+  display: flex; align-items: center; gap: 7px;
+  height: 36px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #111318 0%, #2b3040 100%);
+  color: #fff;
+  font-family: inherit;
+  font-size: 13px; font-weight: 650;
+  letter-spacing: 0.1px;
+  cursor: pointer;
+  overflow: hidden;
+  isolation: isolate;
+  box-shadow: 0 4px 14px rgba(17, 19, 24, 0.18);
+  transition: transform 0.25s ease, box-shadow 0.25s ease, background 0.25s ease;
+  animation: navItemIn 0.5s var(--stu-ease, cubic-bezier(.2, .8, .2, 1)) 0.14s both;
+}
+.ai-nav-btn::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(110deg, transparent 20%, rgba(255, 255, 255, 0.24) 45%, transparent 70%);
+  transform: translateX(-120%);
+  transition: transform 0.65s ease;
+}
+.ai-nav-btn:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 8px 22px rgba(77, 107, 254, 0.26);
+}
+.ai-nav-btn:hover::after { transform: translateX(120%); }
+.ai-nav-btn.is-active {
+  background: linear-gradient(135deg, var(--stu-primary, #4d6bfe) 0%, var(--stu-accent, #7c5cff) 100%);
+  box-shadow: 0 6px 20px rgba(77, 107, 254, 0.3);
+}
+@keyframes navItemIn {
+  from { opacity: 0; transform: translateY(-6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .nav-indicator,
+  .nav-item,
+  .ai-nav-btn,
+  .ai-nav-btn::after { animation: none; transition: none; }
+}
+/* 中等宽度（平板横屏 / 小笔记本）：先收口号，再收用户名和 AI 文案，
+   保证 768px 仍是一行顶栏，而不是把 Logo 挤成竖排。 */
+@media (max-width: 1180px) {
+  .logo-divider,
+  .motto { display: none; }
+}
+@media (max-width: 960px) {
+  .topbar { padding: 0 16px; }
+  .topbar-left { gap: 6px; }
+  .nav-item { gap: 4px; padding: 7px 10px; font-size: 12.5px; }
+  .nav-list { gap: 0; }
+  .ai-nav-btn {
+    width: 36px;
+    padding: 0;
+    justify-content: center;
+  }
+  .ai-nav-btn span { display: none; }
+  .user-name { display: none; }
+  .topbar-right { margin-left: 4px; }
+}
+.topbar-right { display: flex; align-items: center; gap: 2px; margin-left: 8px; }
 .notice-btn,
 .mobile-notice-btn {
   position: relative;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 36px;
-  height: 36px;
+  width: 34px;
+  height: 34px;
   border: 0;
-  border-radius: 50%;
+  border-radius: 10px;
   background: transparent;
   color: var(--stu-ink-2, #374151);
   cursor: pointer;
   transition: background .2s ease, color .2s ease;
 }
-.notice-btn:hover { background: #f3f4f6; color: var(--stu-ink, #111318); }
+.notice-btn:hover { background: #f5f6f8; color: var(--stu-ink, #111318); }
 .notice-btn.has-urgent { color: #b91c1c; }
 .notice-badge {
   position: absolute;
-  top: 1px;
+  top: 0;
   right: 0;
   min-width: 16px;
   height: 16px;
   padding: 0 4px;
   border-radius: 999px;
+  border: 2px solid #fff;
   background: #ef4444;
   color: #fff;
-  font-size: 10px;
-  line-height: 16px;
+  font-size: 9.5px;
+  line-height: 12px;
   text-align: center;
   font-weight: 700;
+  box-sizing: border-box;
 }
 .mobile-notice-btn,
 .mobile-msg-btn {
@@ -503,6 +1658,70 @@ function logout() {
 :deep(.topbar-right .el-button) { color: rgba(255,255,255,0.85); }
 :deep(.topbar-right .el-button:hover) { color: #ffffff; background: rgba(255,255,255,0.2); }
 :deep(.topbar-right .el-divider--vertical) { border-color: rgba(255,255,255,0.3); }
+
+/* 关于我们：小红书式居中信息浮层 */
+.about-app {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 2px 10px 6px;
+  text-align: center;
+}
+.about-app-logo {
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  object-fit: cover;
+  box-shadow: 0 8px 24px rgba(17, 19, 24, .12), 0 0 0 1px rgba(17, 19, 24, .04);
+}
+.about-app h3 {
+  margin: 14px 0 5px;
+  color: #111318;
+  font-size: 20px;
+  font-weight: 720;
+  letter-spacing: -.02em;
+}
+.about-app-version { margin: 0; color: #9aa0a6; font-size: 12px; letter-spacing: .4px; }
+.about-app-desc {
+  margin: 16px 0 18px;
+  color: #5f6673;
+  font-size: 13.5px;
+  line-height: 1.8;
+  text-align: left;
+}
+.about-app-rows { width: 100%; display: flex; flex-direction: column; border-top: 1px solid #f0f1f3; }
+.about-app-rows button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  height: 46px;
+  padding: 0 4px;
+  border: 0;
+  border-bottom: 1px solid #f5f6f8;
+  background: transparent;
+  color: #1f2329;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: color .16s ease;
+}
+.about-app-rows button span { display: flex; align-items: center; gap: 9px; }
+.about-app-rows button .el-icon { color: #6b7280; transition: color .16s ease; }
+.about-app-rows button em { color: #9aa0a6; font-style: normal; }
+.about-app-rows button:hover { color: var(--stu-primary, #4d6bfe); }
+.about-app-rows button:hover .el-icon { color: var(--stu-primary, #4d6bfe); }
+.about-app-copy { margin: 16px 0 0; color: #b0b4bb; font-size: 11px; }
+
+/* 说明型浮层正文 */
+.info-body p {
+  margin: 0 0 10px;
+  color: #5f6673;
+  font-size: 13.5px;
+  line-height: 1.8;
+}
+.info-body p:last-child { margin-bottom: 0; }
 </style>
 
 <style>
@@ -513,11 +1732,34 @@ html, body, #app {
   height: 100vh;
   overflow: hidden;
   margin: 0;
-  background-color: #f5f6f7;
+  background-color: #ffffff;
 }
 @media (min-width: 600px) {
   html, body, #app { background-color: #0f172a; }
 }
 .el-drawer__header { margin-bottom: 0 !important; padding: 6px 16px !important; }
 .el-drawer__body { padding: 0 !important; }
+
+/* 关于我们：Element Plus 弹窗 teleport 到 body，需全局样式 */
+.about-dialog.el-dialog {
+  border-radius: 18px;
+  overflow: hidden;
+}
+.about-dialog .el-dialog__header {
+  margin: 0;
+  padding: 12px 14px 0;
+}
+.about-dialog .el-dialog__headerbtn {
+  top: 8px;
+  right: 8px;
+  width: 34px;
+  height: 34px;
+}
+.about-dialog .el-dialog__body { padding: 4px 26px 26px; }
+
+/* 联系我们 / 隐私协议 / 快捷键说明浮层 */
+.info-dialog.el-dialog { border-radius: 16px; overflow: hidden; }
+.info-dialog .el-dialog__header { margin: 0; padding: 18px 22px 6px; }
+.info-dialog .el-dialog__title { font-size: 16px; font-weight: 700; color: #111318; }
+.info-dialog .el-dialog__body { padding: 8px 22px 22px; }
 </style>

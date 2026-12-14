@@ -29,6 +29,11 @@ class Settings(BaseSettings):
     # 留空时回退到 DASHSCOPE_API_KEY / LLM_API_KEY
     VOICE_API_KEY: str = ""
     VOICE_BASE_URL: str = ""
+    # 本地语音 sidecar（Python 3.10，推荐部署 SenseVoice + CosyVoice）
+    # 留空则继续使用主进程 SenseVoice / Edge TTS / Token Plan 链路。
+    VOICE_SIDECAR_URL: str = ""
+    VOICE_SIDECAR_TOKEN: str = ""
+    VOICE_SIDECAR_TIMEOUT: float = 120.0
     LLM_MODEL: str = "qwen3.7-flash-2026-07-15"
     LLM_AGENT_MODEL: str = "qwen3.7-flash-2026-07-15"
     LLM_VISION_MODEL: str = "qwen3.8-max"

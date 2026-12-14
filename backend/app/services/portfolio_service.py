@@ -52,7 +52,7 @@ def create_certificate(db: Session, current_user: User, req: CertificateCreate) 
         date=_parse_date(req.date),
         description=req.description,
         image_url=req.image_url,
-        status=CertStatus.APPROVED,  # 学生自主维护，直接生效
+        status=CertStatus.PENDING,  # 学生提交后由管理员审核
     )
     db.add(cert)
     db.commit()

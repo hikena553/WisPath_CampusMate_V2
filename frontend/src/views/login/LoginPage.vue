@@ -306,7 +306,7 @@ watch(
   { immediate: true }
 )
 
-const roleMap: Record<string, string> = { student: '/student', teacher: '/teacher', admin: '/admin' }
+const roleMap: Record<string, string> = { student: '/student', admin: '/admin' }
 
 function afterLogin(res: any) {
   // 同一会话只处理一次登录结果：回车与按钮点击可能并发触发，避免重复提示

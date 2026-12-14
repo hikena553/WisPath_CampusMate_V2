@@ -38,3 +38,11 @@ class FeedbackOut(BaseModel):
     created_at: str
 
     model_config = ConfigDict(from_attributes=True)
+
+
+class FeedbackPageOut(BaseModel):
+    items: list[FeedbackOut]
+    total: int
+    page: int
+    page_size: int
+    stats: dict[str, int]

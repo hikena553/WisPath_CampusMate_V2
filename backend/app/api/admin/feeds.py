@@ -49,6 +49,8 @@ class FeedSourceUpdate(BaseModel):
 
 class FeedItemUpdate(BaseModel):
     is_highlight: bool | None = None
+    review_status: str | None = None
+    review_note: str | None = None
 
 
 def _src_to_dict(s: FeedSource, item_count: int, last_ingested_at) -> dict:
@@ -82,6 +84,8 @@ def _item_to_dict(it: ExternalFeedItem) -> dict:
         "author": it.author,
         "source_name": it.source_name,
         "is_highlight": it.is_highlight,
+        "review_status": getattr(it, "review_status", "approved"),
+        "review_note": getattr(it, "review_note", None),
         "meta": it.meta or {},
         "published_at": it.published_at.isoformat() if it.published_at else None,
         "created_at": it.created_at.isoformat() if it.created_at else None,
@@ -213,6 +217,7 @@ def list_feed_items(
     source_type: str = Query("all"),
     q: str = Query("", max_length=60),
     feed_key: str | None = Query(None, max_length=50),
+    review_status: str | None = Query(None, description="pending/approved/rejected"),
     page: int = Query(1, ge=1),
     page_size: int = Query(20, ge=1, le=200),
     user: User = Depends(require_role(UserRole.ADMIN)),
@@ -226,6 +231,8 @@ def list_feed_items(
         raise HTTPException(status_code=400, detail="不支持的资讯类型")
     if feed_key:
         query = query.filter(ExternalFeedItem.feed_key == feed_key)
+    if review_status in ("pending", "approved", "rejected"):
+        query = query.filter(ExternalFeedItem.review_status == review_status)
     kw = q.strip()
     if kw:
         like = f"%{kw}%"
@@ -236,7 +243,11 @@ def list_feed_items(
     total = query.count()
     total_pages = (total + page_size - 1) // page_size
     rows = (
-        query.order_by(ExternalFeedItem.published_at.desc(), ExternalFeedItem.id.desc())
+        query.order_by(
+            ExternalFeedItem.is_highlight.desc(),
+            ExternalFeedItem.published_at.desc(),
+            ExternalFeedItem.id.desc(),
+        )
         .offset((page - 1) * page_size)
         .limit(page_size)
         .all()
@@ -263,6 +274,10 @@ def update_feed_item(
         raise HTTPException(status_code=404, detail="资讯条目不存在")
     if body.is_highlight is not None:
         item.is_highlight = body.is_highlight
+    if body.review_status in ("pending", "approved", "rejected"):
+        item.review_status = body.review_status
+    if body.review_note is not None:
+        item.review_note = body.review_note[:200]
     db.commit()
     db.refresh(item)
     return _item_to_dict(item)

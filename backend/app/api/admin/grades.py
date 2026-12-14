@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import csv
 import io
+from collections import defaultdict
 from datetime import date, datetime, time
 from typing import Any
 
@@ -17,8 +18,20 @@ from sqlalchemy.orm import Session
 
 from app.core.database import get_db
 from app.core.deps import require_role
-from app.models.academic import Exam, Grade
+from app.models.academic import ClassGroup, College, Course, Exam, Grade, Major, Semester
+from app.models.notification import NotificationType
 from app.models.user import User, UserRole
+from app.services import academic_warning_service
+from app.services.academic_calendar import (
+    semester_end as _semester_end,
+    semester_label as _semester_label,
+)
+from app.services.grade_status import (
+    course_row as _course_row,
+    student_course_rows as _student_course_rows,
+    student_summary as _student_summary,
+)
+from app.services.notification_service import send_notification
 
 router = APIRouter(tags=["admin"])
 
@@ -39,6 +52,10 @@ class ImportResult(BaseModel):
     skipped: int = 0
     errors: list[dict[str, Any]] = []
     unmatched_students: list[str] = []
+    #: 成绩导入后自动触发的学业预警统计
+    warnings_created: int = 0
+    warnings_updated: int = 0
+    warnings_dismissed: int = 0
 
 
 def _norm(value: Any) -> str:
@@ -129,6 +146,197 @@ def _gpa_fallback(score: float) -> float:
     return round(max(0.0, min(4.0, (score - 50) / 10)), 2)
 
 
+def _managed_semester_label(db: Session, value: str) -> str:
+    """管理端配置过显示名时优先用配置名，与学生端 /api/academic/semesters 一致。"""
+    row = db.query(Semester).filter(Semester.value == value).first()
+    return row.label if row else _semester_label(value)
+
+
+def _exam_text(exam: Exam) -> str:
+    return (
+        f"{exam.course_name}：{exam.exam_date.isoformat()} "
+        f"{exam.start_time.strftime('%H:%M')}-{exam.end_time.strftime('%H:%M')}，"
+        f"{exam.location}"
+    )
+
+
+def _notify_exam(db: Session, exam: Exam, title: str, sender_id: int) -> None:
+    send_notification(
+        db,
+        exam.student_id,
+        title=title,
+        content=_exam_text(exam),
+        notification_type=NotificationType.SYSTEM,
+        link="/student/schedule?tab=grades",
+        related_id=exam.id,
+        sender_id=sender_id,
+    )
+
+
+class GradeNotifyIn(BaseModel):
+    student_ids: list[int] = Field(min_length=1, max_length=500)
+    semester: str = Field(min_length=1, max_length=20)
+
+
+class GradeUpdateIn(BaseModel):
+    """管理员纠错：只改分数/学分/绩点，课程名与学期仍由导入或课程维护决定。"""
+
+    score: float = Field(ge=0, le=100)
+    credit: float | None = Field(default=None, ge=0, le=30)
+    gpa: float | None = Field(default=None, ge=0, le=5)
+
+
+@router.get("/class-groups/{class_group_id}/teaching")
+def admin_class_teaching(
+    class_group_id: int,
+    semester: str = Query(..., min_length=1, max_length=20),
+    user: User = Depends(require_role(UserRole.ADMIN)),
+    db: Session = Depends(get_db),
+):
+    """班级教学详情：课表课程 + 每个学生的学期出分/未结束/未录入状态。"""
+    class_group = db.get(ClassGroup, class_group_id)
+    if not class_group:
+        raise HTTPException(404, detail="班级不存在")
+    major = db.get(Major, class_group.major_id) if class_group.major_id else None
+    college = db.get(College, major.college_id) if major else None
+
+    courses = (
+        db.query(Course)
+        .filter(Course.class_group_id == class_group_id, Course.semester == semester)
+        .order_by(Course.day_of_week, Course.start_period)
+        .all()
+    )
+    students = (
+        db.query(User)
+        .filter(User.role == UserRole.STUDENT, User.class_group_id == class_group_id)
+        .order_by(User.username)
+        .all()
+    )
+    student_ids = [student.id for student in students]
+    grades = (
+        db.query(Grade)
+        .filter(
+            Grade.student_id.in_(student_ids),
+            Grade.semester == semester,
+        )
+        .all()
+        if student_ids
+        else []
+    )
+    grades_by_student: dict[int, list[Grade]] = defaultdict(list)
+    for grade in grades:
+        grades_by_student[grade.student_id].append(grade)
+
+    end_date = _semester_end(semester)
+    ended = end_date is not None and date.today() > end_date
+
+    rows = []
+    for student in students:
+        course_rows = _student_course_rows(
+            courses, grades_by_student.get(student.id, []), ended
+        )
+        rows.append(
+            {
+                "student_id": student.id,
+                "name": student.name,
+                "username": student.username,
+                "class_name": student.class_name or class_group.name,
+                "courses": course_rows,
+                **_student_summary(course_rows),
+            }
+        )
+
+    return {
+        "class": {
+            "id": class_group.id,
+            "name": class_group.name,
+            "grade": class_group.grade,
+            "college_name": college.name if college else "",
+            "major_name": major.name if major else "",
+            "student_count": len(students) or class_group.student_count or 0,
+        },
+        "semester": semester,
+        "semester_label": _managed_semester_label(db, semester),
+        "semester_ended": ended,
+        "semester_end_date": end_date.isoformat() if end_date else None,
+        "course_count": len(courses),
+        "students": rows,
+    }
+
+
+@router.post("/grades/notify")
+def admin_notify_grades(
+    payload: GradeNotifyIn,
+    user: User = Depends(require_role(UserRole.ADMIN)),
+    db: Session = Depends(get_db),
+):
+    """把学生本学期成绩（或未结束/未录入状态）通过站内通知发送给学生。"""
+    students = (
+        db.query(User)
+        .filter(User.id.in_(payload.student_ids), User.role == UserRole.STUDENT)
+        .all()
+    )
+    found = {student.id: student for student in students}
+    end_date = _semester_end(payload.semester)
+    ended = end_date is not None and date.today() > end_date
+    label = _managed_semester_label(db, payload.semester)
+    sent = 0
+    skipped = 0
+
+    for student_id in payload.student_ids:
+        student = found.get(student_id)
+        if not student:
+            skipped += 1
+            continue
+        courses = (
+            db.query(Course)
+            .filter(
+                Course.class_group_id == student.class_group_id,
+                Course.semester == payload.semester,
+            )
+            .order_by(Course.day_of_week, Course.start_period)
+            .all()
+            if student.class_group_id
+            else []
+        )
+        grades = (
+            db.query(Grade)
+            .filter(
+                Grade.student_id == student.id,
+                Grade.semester == payload.semester,
+            )
+            .all()
+        )
+        rows = _student_course_rows(courses, grades, ended)
+        graded = [row for row in rows if row["status"] == "graded"]
+        if graded:
+            details = "；".join(
+                f"{row['course_name']} {row['score']} 分" for row in graded[:8]
+            )
+            more = "更多课程请登录查看。" if len(graded) > 8 else ""
+            title = f"{label}成绩通知"
+            content = f"{label}成绩：{details}。{more}"
+        elif ended:
+            title = f"{label}成绩待录入"
+            content = f"{label}成绩尚未录入，请联系教务确认。"
+        else:
+            title = f"{label}课程进行中"
+            content = f"{label}课程尚未结束，成绩发布后会在这里更新。"
+
+        send_notification(
+            db,
+            student.id,
+            title=title,
+            content=content,
+            notification_type=NotificationType.SYSTEM,
+            link="/student/schedule?tab=grades",
+            sender_id=user.id,
+        )
+        sent += 1
+
+    return {"sent": sent, "skipped": skipped}
+
+
 @router.get("/grades")
 def admin_list_grades(
     student_id: int | None = Query(None),
@@ -167,6 +375,39 @@ def admin_list_grades(
     return result
 
 
+@router.put("/grades/{grade_id}")
+def admin_update_grade(
+    grade_id: int,
+    payload: GradeUpdateIn,
+    user: User = Depends(require_role(UserRole.ADMIN)),
+    db: Session = Depends(get_db),
+):
+    """单条成绩纠错：分数必填，学分/绩点不传则保留原值并重算绩点。"""
+    row = db.get(Grade, grade_id)
+    if not row:
+        raise HTTPException(404, detail="成绩记录不存在")
+    row.score = payload.score
+    if payload.credit is not None:
+        row.credit = payload.credit
+    row.gpa = payload.gpa if payload.gpa is not None else _gpa_fallback(payload.score)
+    db.commit()
+    db.refresh(row)
+    stats = academic_warning_service.scan(
+        db, student_ids=[row.student_id], semester=row.semester
+    )
+    return {
+        "id": row.id,
+        "student_id": row.student_id,
+        "course_name": row.course_name,
+        "score": row.score,
+        "credit": row.credit,
+        "gpa": row.gpa,
+        "semester": row.semester,
+        "warnings_created": stats["created"],
+        "warnings_dismissed": stats["dismissed"],
+    }
+
+
 @router.delete("/grades/{grade_id}")
 def admin_delete_grade(
     grade_id: int,
@@ -176,8 +417,10 @@ def admin_delete_grade(
     row = db.get(Grade, grade_id)
     if not row:
         raise HTTPException(404, detail="成绩记录不存在")
+    student_id, semester = row.student_id, row.semester
     db.delete(row)
     db.commit()
+    academic_warning_service.scan(db, student_ids=[student_id], semester=semester)
     return {"ok": True}
 
 
@@ -204,6 +447,7 @@ async def admin_import_grades(
         raise HTTPException(400, detail="Excel 缺少必要列：学号、课程名称、成绩")
 
     result = ImportResult()
+    affected: dict[str, set[int]] = {}
     for row_idx, row in enumerate(rows, start=2):
         student_no = _norm(_cell(row, idx_no))
         course_name = _norm(_cell(row, idx_course))
@@ -220,12 +464,16 @@ async def admin_import_grades(
         if score is None:
             result.errors.append({"row": row_idx, "msg": "成绩不是有效数字"})
             continue
+        if score < 0 or score > 100:
+            result.errors.append({"row": row_idx, "msg": "成绩需在 0-100 之间"})
+            continue
         credit = _to_float(_cell(row, idx_credit))
         if credit is None or credit < 0:
             result.errors.append({"row": row_idx, "msg": "学分不是有效数字"})
             continue
         gpa = _to_float(_cell(row, idx_gpa))
         sem = _norm(_cell(row, idx_semester)) or (semester or "未设置")
+        affected.setdefault(sem, set()).add(student.id)
         result.total += 1
         existing = (
             db.query(Grade)
@@ -252,12 +500,22 @@ async def admin_import_grades(
             ))
             result.created += 1
     db.commit()
+
+    # 成绩导入后立即评估预警；按学期分组，避免拿错学期
+    for sem, student_ids in affected.items():
+        stats = academic_warning_service.scan(
+            db, student_ids=sorted(student_ids), semester=sem
+        )
+        result.warnings_created += stats["created"]
+        result.warnings_updated += stats["updated"]
+        result.warnings_dismissed += stats["dismissed"]
     return result
 
 
 @router.get("/exams")
 def admin_list_exams(
     student_id: int | None = Query(None),
+    class_group_id: int | None = Query(None),
     limit: int = Query(500, ge=1, le=2000),
     user: User = Depends(require_role(UserRole.ADMIN)),
     db: Session = Depends(get_db),
@@ -265,6 +523,19 @@ def admin_list_exams(
     query = db.query(Exam)
     if student_id:
         query = query.filter(Exam.student_id == student_id)
+    if class_group_id:
+        student_ids = [
+            uid
+            for (uid,) in db.query(User.id)
+            .filter(
+                User.class_group_id == class_group_id,
+                User.role == UserRole.STUDENT,
+            )
+            .all()
+        ]
+        if not student_ids:
+            return []
+        query = query.filter(Exam.student_id.in_(student_ids))
     rows = query.order_by(Exam.exam_date, Exam.start_time).limit(limit).all()
     users = {
         u.id: u
@@ -300,6 +571,7 @@ def admin_create_exam(
     db.add(exam)
     db.commit()
     db.refresh(exam)
+    _notify_exam(db, exam, "新增考试安排", user.id)
     return {"id": exam.id}
 
 
@@ -318,6 +590,8 @@ def admin_update_exam(
     for key, value in payload.model_dump().items():
         setattr(exam, key, value)
     db.commit()
+    db.refresh(exam)
+    _notify_exam(db, exam, "考试安排变更", user.id)
     return {"ok": True}
 
 
@@ -330,8 +604,18 @@ def admin_delete_exam(
     exam = db.get(Exam, exam_id)
     if not exam:
         raise HTTPException(404, detail="考试不存在")
+    snapshot = Exam(
+        student_id=exam.student_id,
+        course_name=exam.course_name,
+        exam_date=exam.exam_date,
+        start_time=exam.start_time,
+        end_time=exam.end_time,
+        location=exam.location,
+    )
+    snapshot.id = exam.id
     db.delete(exam)
     db.commit()
+    _notify_exam(db, snapshot, "考试安排取消", user.id)
     return {"ok": True}
 
 

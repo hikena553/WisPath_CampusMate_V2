@@ -122,7 +122,7 @@ def _alert_out(db: Session, a: AIDialogSummary) -> AIDialogSummaryOut:
 def get_crisis_analytics(
     days: int = 30,
     top_n: int = 40,
-    user: User = Depends(require_role(UserRole.TEACHER, UserRole.ADMIN)),
+    user: User = Depends(require_role(UserRole.ADMIN)),
     db: Session = Depends(get_db),
 ):
     """心理预警聚合分析：等级分布 / 处置阶段 / 趋势 / 敏感词 / 处置时限。
@@ -138,7 +138,7 @@ def get_crisis_analytics(
 @router.get("/analytics/insight", response_model=CrisisInsightOut)
 async def get_crisis_insight(
     days: int = 30,
-    user: User = Depends(require_role(UserRole.TEACHER, UserRole.ADMIN)),
+    user: User = Depends(require_role(UserRole.ADMIN)),
     db: Session = Depends(get_db),
 ):
     """处置态势智能分析：基于聚合指标生成态势研判与今日处置建议。
@@ -153,7 +153,7 @@ async def get_crisis_insight(
 @router.get("/follow-up-due", response_model=list[AIDialogSummaryOut])
 def list_follow_up_due(user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     """待随访列表：随访日期已到期且未办结的预警，供"待随访"视图与首页提醒使用。"""
-    if user.role != UserRole.TEACHER and user.role != UserRole.ADMIN:
+    if user.role != UserRole.ADMIN:
         raise HTTPException(status_code=403, detail="仅教师可查看")
     today = date.today()
     query = (
@@ -171,7 +171,7 @@ def list_follow_up_due(user: User = Depends(get_current_user), db: Session = Dep
 
 @router.get("/alerts", response_model=list[AIDialogSummaryOut])
 def list_alerts(resolved: bool | None = None, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
-    if user.role != UserRole.TEACHER and user.role != UserRole.ADMIN:
+    if user.role != UserRole.ADMIN:
         raise HTTPException(status_code=403, detail="仅教师可查看")
     query = db.query(AIDialogSummary).order_by(AIDialogSummary.created_at.desc())
     query = _filter_by_tutor(query, user, db)
@@ -182,7 +182,7 @@ def list_alerts(resolved: bool | None = None, user: User = Depends(get_current_u
 
 @router.get("/students/{student_id}/alerts", response_model=list[AIDialogSummaryOut])
 def list_student_alerts(student_id: int, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
-    if user.role != UserRole.TEACHER and user.role != UserRole.ADMIN:
+    if user.role != UserRole.ADMIN:
         raise HTTPException(status_code=403, detail="仅教师可查看")
     if user.role != UserRole.ADMIN:
         student = db.query(User).filter(User.id == student_id).first()
@@ -216,7 +216,7 @@ def get_monthly_report(
     month: str | None = None,
     class_group_id: int | None = None,
     days: int = 30,
-    user: User = Depends(require_role(UserRole.TEACHER, UserRole.ADMIN)),
+    user: User = Depends(require_role(UserRole.ADMIN)),
     db: Session = Depends(get_db),
 ):
     """月度心理工作月报数据：等级分布 / 处置阶段 / SLA / 高频信号（按月聚合）。
@@ -261,7 +261,7 @@ def get_monthly_report(
 @router.get("/{alert_id}/advice")
 async def get_alert_advice(alert_id: int, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     """AI 处置建议：scheme/steps/rationale/taboo（severe 强制附 24h 面谈；模型不可用走规则）。"""
-    if user.role != UserRole.TEACHER and user.role != UserRole.ADMIN:
+    if user.role != UserRole.ADMIN:
         raise HTTPException(status_code=403, detail="仅教师可查看")
     alert = db.query(AIDialogSummary).filter(AIDialogSummary.id == alert_id).first()
     if not alert:
@@ -338,7 +338,7 @@ def export_student_crisis_archive(
     from datetime import datetime as _dt
     from openpyxl import Workbook
 
-    if user.role != UserRole.TEACHER and user.role != UserRole.ADMIN:
+    if user.role != UserRole.ADMIN:
         raise HTTPException(status_code=403, detail="仅教师可导出")
     student = db.query(User).filter(User.id == student_id).first()
     if not student:
@@ -427,7 +427,7 @@ def _get_operable_alert(alert_id: int, user: User, db: Session) -> AIDialogSumma
 @router.get("/{alert_id}/interventions")
 def list_interventions(alert_id: int, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     """危机干预历史：按时间倒序返回，供工作台回看。"""
-    if user.role not in (UserRole.TEACHER, UserRole.ADMIN):
+    if user.role != UserRole.ADMIN:
         raise HTTPException(status_code=403, detail="仅教师可查看")
     _get_operable_alert(alert_id, user, db)
     rows = (
@@ -452,7 +452,7 @@ def list_interventions(alert_id: int, user: User = Depends(get_current_user), db
 
 @router.post("/{alert_id}/resolve")
 def resolve_alert(alert_id: int, req: CrisisResolve, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
-    if user.role != UserRole.TEACHER and user.role != UserRole.ADMIN:
+    if user.role != UserRole.ADMIN:
         raise HTTPException(status_code=403, detail="仅教师可操作")
     alert = _get_operable_alert(alert_id, user, db)
     if req.resolved:
@@ -475,12 +475,14 @@ def resolve_alert(alert_id: int, req: CrisisResolve, user: User = Depends(get_cu
     db.commit()
     crisis_service.sync_crisis_task(db, alert)
     crisis_service.broadcast_crisis_change(db, alert)
+    if req.resolved:
+        crisis_service.notify_student_care(db, alert.id, alert.student_id)
     return {"message": "已更新"}
 
 
 @router.post("/{alert_id}/intervene")
 def intervene_alert(alert_id: int, req: CrisisInterveneIn, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
-    if user.role != UserRole.TEACHER and user.role != UserRole.ADMIN:
+    if user.role != UserRole.ADMIN:
         raise HTTPException(status_code=403, detail="仅教师可操作")
     alert = _get_operable_alert(alert_id, user, db)
     try:
@@ -514,6 +516,7 @@ def intervene_alert(alert_id: int, req: CrisisInterveneIn, user: User = Depends(
     db.commit()
     crisis_service.sync_crisis_task(db, alert)
     crisis_service.broadcast_crisis_change(db, alert)
+    crisis_service.notify_student_care(db, alert.id, alert.student_id)
     # 家校沟通挂接点（A9）：干预类型为「约谈家长」时同步生成沟通台账
     if req.intervention_type == InterventionType.PARENT_MEETING.value:
         try:

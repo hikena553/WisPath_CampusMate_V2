@@ -91,6 +91,13 @@ class PlanTaskCreate(BaseModel):
     due_date: str | None = None
     priority: str = "medium"
     order_index: int = 0
+    estimated_minutes: int = 0
+    estimated_pomodoros: int = 0
+    tags: str | None = None
+    kind: str = "study"
+    platform_id: int | None = None
+    metric: str = "minutes"
+    target_value: int | None = None
 
 
 class QuickTaskCreate(BaseModel):
@@ -108,6 +115,13 @@ class PlanTaskUpdate(BaseModel):
     status: str | None = None
     order_index: int | None = None
     stage_id: int | None = None
+    estimated_minutes: int | None = None
+    estimated_pomodoros: int | None = None
+    tags: str | None = None
+    kind: str | None = None
+    platform_id: int | None = None
+    metric: str | None = None
+    target_value: int | None = None
 
 
 class PlanTaskOut(BaseModel):
@@ -123,6 +137,44 @@ class PlanTaskOut(BaseModel):
     created_at: datetime | None = None
     plan_title: str | None = None
     checked_today: bool = False
+    estimated_minutes: int = 0
+    estimated_pomodoros: int = 0
+    tags: str | None = None
+    focus_minutes_today: int = 0
+    focus_sessions_today: int = 0
+    kind: str = "study"
+    platform_id: int | None = None
+    platform_name: str | None = None
+    metric: str = "minutes"
+    target_value: int | None = None
+    current_value: int = 0
+    progress_pct: int = 0
+    record_count: int = 0
+
+    model_config = ConfigDict(from_attributes=True)
+
+
+class TaskRecordIn(BaseModel):
+    metric: str | None = None
+    value: int = 0
+    passed: bool = False
+    note: str | None = None
+    study_date: str | None = None
+    platform_id: int | None = None
+
+
+class TaskRecordOut(BaseModel):
+    id: int
+    task_id: int
+    metric: str
+    value: int
+    passed: bool = False
+    note: str | None = None
+    study_date: date
+    current_value: int = 0
+    target_value: int | None = None
+    progress_pct: int = 0
+    task_done: bool = False
 
     model_config = ConfigDict(from_attributes=True)
 
@@ -220,6 +272,19 @@ class TodayTaskOut(BaseModel):
     plan_title: str = ""
     checked_today: bool = False
     checkin_id: int | None = None
+    estimated_minutes: int = 0
+    estimated_pomodoros: int = 0
+    tags: str | None = None
+    focus_minutes_today: int = 0
+    focus_sessions_today: int = 0
+    kind: str = "study"
+    platform_id: int | None = None
+    platform_name: str | None = None
+    metric: str = "minutes"
+    target_value: int | None = None
+    current_value: int = 0
+    progress_pct: int = 0
+    record_count: int = 0
 
 
 class AISuggestItem(BaseModel):

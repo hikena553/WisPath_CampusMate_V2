@@ -23,7 +23,7 @@ logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/api/care-center", tags=["care-center"])
 
-_teacher_only = require_role(UserRole.TEACHER, UserRole.ADMIN)
+_teacher_only = require_role(UserRole.ADMIN)
 
 
 def _assert_student_visible(db: Session, user: User, student_id: int) -> None:
@@ -43,7 +43,7 @@ def get_overview(
     user: User = Depends(_teacher_only),
     db: Session = Depends(get_db),
 ):
-    return care_center_service.overview(db, user.id, month)
+    return care_center_service.overview(db, None if user.role == UserRole.ADMIN else user.id, month)
 
 
 # ── 关怀日历 ──────────────────────────────────────────────────
@@ -58,7 +58,7 @@ def list_events(
 ):
     if student_id is not None:
         _assert_student_visible(db, user, student_id)
-    return care_center_service.list_events(db, user.id, month, student_id=student_id)
+    return care_center_service.list_events(db, None if user.role == UserRole.ADMIN else user.id, month, student_id=student_id)
 
 
 @router.post("/events", response_model=CareEventOut)
@@ -75,6 +75,7 @@ def create_event(
         title=payload.title,
         event_date=payload.event_date,
         event_type=payload.event_type,
+        care_method=payload.care_method,
         note=payload.note,
         student_id=payload.student_id,
     )
@@ -129,7 +130,7 @@ def list_visits(
 ):
     if student_id is not None:
         _assert_student_visible(db, user, student_id)
-    return care_center_service.list_visits(db, user.id, student_id=student_id)
+    return care_center_service.list_visits(db, None if user.role == UserRole.ADMIN else user.id, student_id=student_id)
 
 
 @router.post("/visits", response_model=HomeVisitOut)
@@ -196,7 +197,7 @@ def list_praises(
 ):
     if student_id is not None:
         _assert_student_visible(db, user, student_id)
-    return care_center_service.list_praises(db, user.id, student_id=student_id)
+    return care_center_service.list_praises(db, None if user.role == UserRole.ADMIN else user.id, student_id=student_id)
 
 
 @router.post("/praises", response_model=PraiseOut)

@@ -19,6 +19,7 @@ from app.schemas.leave import (
 )
 from app.services import teacher_task_service
 from app.services import learning_event_service
+from app.services.leave_suggestion import build_leave_suggestion
 from app.services.realtime import hub as realtime_hub
 from app.services.llm_service import _get_client, _get_llm_config
 from app.services.prompts import build_leave_analysis_prompt
@@ -132,20 +133,23 @@ def create_leave(req: LeaveRequestCreate, user: User = Depends(get_current_user)
 
 @router.delete("/{leave_id}")
 def delete_leave(leave_id: int, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    """学生撤销请假：只允许撤销待审批记录，已通过/已驳回的假条是审批留痕。"""
     leave = db.query(LeaveRequest).filter(LeaveRequest.id == leave_id, LeaveRequest.student_id == user.id).first()
     if not leave:
         raise HTTPException(status_code=404, detail="请假申请不存在")
+    if leave.status != LeaveStatus.PENDING:
+        raise HTTPException(status_code=400, detail="只能撤销待审批的请假申请")
     db.delete(leave)
     db.commit()
     if user.tutor_id:
         realtime_hub.publish(user.tutor_id, ["teacher-approval", "teacher-dashboard"])
-    return {"message": "已删除"}
+    return {"message": "已撤销"}
 
 
 @router.get("/pending", response_model=list[LeaveRequestOut])
 def list_pending(
     student_id: int | None = Query(None, description="按学生过滤，闭环用"),
-    user: User = Depends(require_role(UserRole.TEACHER, UserRole.ADMIN)),
+    user: User = Depends(require_role(UserRole.ADMIN)),
     db: Session = Depends(get_db),
 ):
     query = db.query(LeaveRequest).filter(LeaveRequest.status == LeaveStatus.PENDING)
@@ -166,7 +170,7 @@ def list_pending(
 
 
 @router.post("/{leave_id}/review")
-def review_leave(leave_id: int, req: LeaveApprove, user: User = Depends(require_role(UserRole.TEACHER, UserRole.ADMIN)), db: Session = Depends(get_db)):
+def review_leave(leave_id: int, req: LeaveApprove, user: User = Depends(require_role(UserRole.ADMIN)), db: Session = Depends(get_db)):
     leave = db.query(LeaveRequest).filter(LeaveRequest.id == leave_id).first()
     if not leave:
         raise HTTPException(status_code=404, detail="请假申请不存在")
@@ -286,7 +290,7 @@ def confirm_return(leave_id: int, user: User = Depends(get_current_user), db: Se
 def list_all_requests(
     status: str | None = None,
     student_id: int | None = Query(None, description="按学生过滤，闭环用"),
-    user: User = Depends(require_role(UserRole.TEACHER, UserRole.ADMIN)),
+    user: User = Depends(require_role(UserRole.ADMIN)),
     db: Session = Depends(get_db),
 ):
     query = db.query(LeaveRequest)
@@ -309,7 +313,7 @@ def list_all_requests(
 
 
 @router.get("/stats", response_model=LeaveStats)
-def leave_stats(user: User = Depends(require_role(UserRole.TEACHER, UserRole.ADMIN)), db: Session = Depends(get_db)):
+def leave_stats(user: User = Depends(require_role(UserRole.ADMIN)), db: Session = Depends(get_db)):
     """请假统计报表：按类型 / 按班级聚合，供审批页统计 Tab 使用。"""
     query = db.query(LeaveRequest)
     students = db.query(User)
@@ -365,8 +369,24 @@ def _bump(item: LeaveStatsItem, status: str) -> None:
         item.pending += 1
 
 
+@router.get("/{leave_id}/suggest")
+def suggest_leave(
+    leave_id: int,
+    user: User = Depends(require_role(UserRole.ADMIN)),
+    db: Session = Depends(get_db),
+):
+    """请假审批建议：本地规则引擎，返回评分、通过/复核/驳回建议与理由。"""
+    leave = db.query(LeaveRequest).filter(LeaveRequest.id == leave_id).first()
+    if not leave:
+        raise HTTPException(status_code=404, detail="请假申请不存在")
+    student = db.query(User).filter(User.id == leave.student_id).first()
+    if user.role != UserRole.ADMIN and (not student or student.tutor_id != user.id):
+        raise HTTPException(status_code=403, detail="无权查看该请假建议")
+    return build_leave_suggestion(db, leave, student)
+
+
 @router.get("/{id}/analyze")
-async def analyze_leave(id: int, user: User = Depends(require_role(UserRole.TEACHER, UserRole.ADMIN)), db: Session = Depends(get_db)):
+async def analyze_leave(id: int, user: User = Depends(require_role(UserRole.ADMIN)), db: Session = Depends(get_db)):
     leave = db.query(LeaveRequest).filter(LeaveRequest.id == id).first()
     if not leave:
         raise HTTPException(status_code=404, detail="请假申请不存在")

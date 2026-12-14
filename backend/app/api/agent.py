@@ -20,6 +20,7 @@ from app.models.leave import LeaveRequest, LeaveStatus
 from app.models.plan import PlanTask, StudyPlan, TaskStatus
 from app.schemas.agent import ChatRequest
 from app.services.agent_service import chat, generate_reply
+from app.services.agent_orchestrator import orchestrate_chat
 from app.services.llm_service import speech_to_text, build_system_prompt
 from app.services.proactive_engine import evaluate_student
 from app.services.proactive_insight import generate_insight, get_cached_insight
@@ -52,6 +53,9 @@ async def chat_api(
     check_rate_limit(f"agent:chat:ip:{_client_ip(request)}", RATE_CHAT_PER_MIN * 3, 60, "当前网络请求过于频繁，请稍候再试")
     if len(req.message) > settings.LLM_MAX_INPUT_CHARS:
         raise HTTPException(400, f"消息过长，最多允许 {settings.LLM_MAX_INPUT_CHARS} 字")
+    from app.services.setting_service import get_int_setting
+
+    history_limit = get_int_setting(db, "max_chat_history", 50, 2, 100)
     conv_id = req.conversation_id
     if req.skip_conversation:
         conv_id = None
@@ -69,24 +73,67 @@ async def chat_api(
         conv_id = conv.id
 
     async def generate():
-        async for event in chat(req.message, req.history, user, conv_id=conv_id, file_url=req.file_url, deep_think=req.deep_think, answer_mode=req.answer_mode):
-            if isinstance(event, dict):
-                if event["type"] == "reasoning":
-                    yield f"event: reasoning\ndata: {json.dumps(event['content'], ensure_ascii=False)}\n\n"
-                elif event["type"] == "content":
-                    yield f"event: content\ndata: {json.dumps(event['content'], ensure_ascii=False)}\n\n"
-                elif event["type"] == "meta":
-                    # 会话元信息（conversation_id / title / saved）：前端用于即时同步标题与保存状态
-                    yield f"event: meta\ndata: {json.dumps(event, ensure_ascii=False)}\n\n"
-            else:
-                # 兼容旧的 __SUGGESTIONS__ 格式
-                if isinstance(event, str) and event.startswith("__SUGGESTIONS__:"):
-                    suggestions_data = event[len("__SUGGESTIONS__:"):]
-                    yield f"event: suggestions\ndata: {suggestions_data}\n\n"
+        sent_any = False
+        use_multi = (
+            req.multi_agent
+            and user.role.value == "student"
+            and not req.file_url
+        )
+        stream = (
+            orchestrate_chat(
+                req.message, req.history, user, db,
+                conv_id=conv_id, deep_think=req.deep_think,
+                answer_mode=req.answer_mode, scene=req.scene, agent_code=req.agent,
+                history_limit=history_limit,
+            )
+            if use_multi else
+            chat(req.message, req.history, user, conv_id=conv_id, file_url=req.file_url,
+                 deep_think=req.deep_think, answer_mode=req.answer_mode, history_limit=history_limit)
+        )
+        try:
+            async for event in stream:
+                if isinstance(event, dict):
+                    if event["type"] == "reasoning":
+                        yield f"event: reasoning\ndata: {json.dumps(event['content'], ensure_ascii=False)}\n\n"
+                    elif event["type"] == "content":
+                        sent_any = True
+                        yield f"event: content\ndata: {json.dumps(event['content'], ensure_ascii=False)}\n\n"
+                    elif event["type"] == "agent":
+                        yield f"event: agent\ndata: {json.dumps(event['content'], ensure_ascii=False)}\n\n"
+                    elif event["type"] == "meta":
+                        # 会话元信息（conversation_id / title / saved）：前端用于即时同步标题与保存状态
+                        yield f"event: meta\ndata: {json.dumps(event, ensure_ascii=False)}\n\n"
                 else:
-                    # 纯文本兜底（如 agent_service 的异常文案）：必须补 SSE 帧，
-                    # 裸写前端解析不到，会表现为「空回复 + 输入中动画一直转」
-                    yield "event: content\ndata: " + json.dumps(str(event), ensure_ascii=False) + "\n\n"
+                    # 兼容旧的 __SUGGESTIONS__ 格式
+                    if isinstance(event, str) and event.startswith("__SUGGESTIONS__:"):
+                        suggestions_data = event[len("__SUGGESTIONS__:"):]
+                        yield f"event: suggestions\ndata: {suggestions_data}\n\n"
+                    else:
+                        # 纯文本兜底（如 agent_service 的异常文案）：必须补 SSE 帧，
+                        # 裸写前端解析不到，会表现为「空回复 + 输入中动画一直转」
+                        sent_any = True
+                        yield "event: content\ndata: " + json.dumps(str(event), ensure_ascii=False) + "\n\n"
+        except Exception:
+            logger.exception("多 Agent 编排失败")
+            # 尚未输出内容时整体回退单 Agent；已输出则不再重复
+            if use_multi and not sent_any:
+                async for event in chat(
+                    req.message, req.history, user, conv_id=conv_id,
+                    file_url=req.file_url, deep_think=req.deep_think,
+                    answer_mode=req.answer_mode,
+                ):
+                    if isinstance(event, dict):
+                        if event["type"] == "content":
+                            yield f"event: content\ndata: {json.dumps(event['content'], ensure_ascii=False)}\n\n"
+                        elif event["type"] == "meta":
+                            yield f"event: meta\ndata: {json.dumps(event, ensure_ascii=False)}\n\n"
+                        elif event["type"] == "reasoning":
+                            yield f"event: reasoning\ndata: {json.dumps(event['content'], ensure_ascii=False)}\n\n"
+                    elif isinstance(event, str):
+                        if event.startswith("__SUGGESTIONS__:"):
+                            yield f"event: suggestions\ndata: {event[len('__SUGGESTIONS__:'):]}\n\n"
+                        else:
+                            yield "event: content\ndata: " + json.dumps(str(event), ensure_ascii=False) + "\n\n"
 
     return StreamingResponse(
         generate(),
@@ -146,12 +193,6 @@ DEFAULT_RECOMMENDATIONS: dict[UserRole, list[str]] = {
         "我今天的计划任务有哪些",
         "查一下我的作品集",
         "社区最近有什么热门帖子",
-    ],
-    UserRole.TEACHER: [
-        "帮我查看今天的待办任务",
-        "我的学生情况如何",
-        "有哪些学生请假待我审批",
-        "有哪些学生求助待我受理",
     ],
     UserRole.ADMIN: [
         "帮我查看今天的待办任务",
@@ -407,10 +448,8 @@ async def get_proactive_actions(
     if user.role == UserRole.STUDENT:
         # 先按受众过滤再截断：避免教师级动作挤占学生可见名额
         actions = evaluate_student(db, user, target_role="student")
-    elif user.role in (UserRole.TEACHER, UserRole.ADMIN):
+    elif user.role == UserRole.ADMIN:
         students = db.query(User).filter(User.role == UserRole.STUDENT)
-        if user.role == UserRole.TEACHER:
-            students = students.filter(User.tutor_id == user.id)
         if student_id is not None:
             students = students.filter(User.id == student_id)
         for student in students.all():
@@ -470,6 +509,6 @@ async def get_teacher_daily_report(user: User = Depends(get_current_user), db: S
     LLM 不可用时自动降级为规则文案，接口始终返回可渲染的内容。
     刷新会带 ``?refresh=1`` 绕过前端缓存，服务端 10 分钟内的事实相同即复用。
     """
-    if user.role not in (UserRole.TEACHER, UserRole.ADMIN):
+    if user.role != UserRole.ADMIN:
         raise HTTPException(status_code=403, detail="教师日报仅教师可用")
     return await build_teacher_daily_report(db, user)

@@ -7,7 +7,10 @@ import logging
 import re
 from datetime import date
 
-from app.models.plan import StudyPlan, PlanStage, PlanTask, TaskStatus, StageStatus, TaskPriority
+from app.models.plan import (
+    StudyPlan, PlanStage, PlanTask, TaskStatus, StageStatus, TaskPriority,
+    TaskKind, TaskMetric,
+)
 from app.services.llm_service import _get_llm_config, _get_client
 from app.services.prompts import build_plan_stages_prompt, build_stage_evaluation_prompt
 
@@ -604,6 +607,22 @@ def persist_generated_stages(db, plan: StudyPlan, stages: list[dict], student_id
                 priority=TaskPriority.MEDIUM,
                 order_index=j,
             ))
+        # 每关附一个阶段自测，避免整条计划全是学习任务。
+        # 计分由前端「闪卡速记/配对挑战」完成，80 分达标自动完成任务。
+        db.add(PlanTask(
+            plan_id=plan.id,
+            stage_id=st.id,
+            title=f"{s['title']} · 阶段自测",
+            description="用闪卡/配对游戏复盘本关任务，80 分即可通关。",
+            priority=TaskPriority.MEDIUM,
+            order_index=99,
+            estimated_minutes=15,
+            tags="自测",
+            kind=TaskKind.QUIZ.value,
+            metric=TaskMetric.SCORE.value,
+            target_value=80,
+            due_date=plan.end_date,
+        ))
         created.append(st)
     # 解锁第一个阶段
     if created:

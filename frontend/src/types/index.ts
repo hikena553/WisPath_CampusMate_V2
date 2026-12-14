@@ -20,7 +20,12 @@ export interface UserInfo {
   qq_bound?: boolean
   qq_nickname?: string | null
   department?: string | null
+  major_id?: number | null
+  grade?: string | null
+  education?: string | null
   class_name?: string | null
+  is_active?: boolean
+  last_active_at?: string | null
   password_changed?: boolean
   /** 个性签名：个人中心可编辑，他人点开个人主页时展示 */
   signature?: string | null
@@ -83,6 +88,9 @@ export interface LeaveRequestOut {
   leave_type: string
   status: string
   reject_reason: string | null
+  /** 销假：审批通过后学生确认返校 */
+  return_confirmed?: boolean
+  return_confirmed_at?: string | null
   created_at: string
   /** 审批处理时间（通过 / 拒绝会刷新），台账按它倒序排 */
   updated_at?: string

@@ -32,14 +32,12 @@ import { ref, computed, onMounted } from 'vue'
 import Sidebar from './Sidebar.vue'
 import ChatPanel from './ChatPanel.vue'
 import { useConversationStore, type Conversation } from '@/stores/conversation'
-import { useTeacherConversationStore } from '@/stores/teacherConversation'
 import { useAgentStore } from '@/stores/agent'
-import { useTeacherAgentStore } from '@/stores/teacherAgent'
 import { useResponsive } from '@/composables/useResponsive'
 
-const props = withDefaults(defineProps<{ role?: 'student' | 'teacher'; pullRefresh?: boolean }>(), { role: 'student', pullRefresh: false })
-const store = props.role === 'teacher' ? useTeacherConversationStore() : useConversationStore()
-const agentStore = props.role === 'teacher' ? useTeacherAgentStore() : useAgentStore()
+withDefaults(defineProps<{ role?: 'student'; pullRefresh?: boolean }>(), { role: 'student', pullRefresh: false })
+const store = useConversationStore()
+const agentStore = useAgentStore()
 const { isMobile } = useResponsive()
 const collapsed = computed(() => store.sidebarCollapsed)
 const chatKey = ref(0)

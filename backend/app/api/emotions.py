@@ -2,7 +2,7 @@
 from datetime import datetime, timezone, timedelta
 from typing import Optional
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.orm import Session
 
 from app.core.database import get_db
@@ -18,7 +18,7 @@ def _naive_utc_now() -> datetime:
     # 内存比较需与读回的 naive created_at 保持一致
     return datetime.now(timezone.utc).replace(tzinfo=None)
 
-# face-expression-net 的 7 类情绪
+# face-expression-net 的 7 类情绪；negative 来自 AI 对话危机台账
 EMOTION_LABELS = {
     "neutral": "平静",
     "happy": "开心",
@@ -27,6 +27,7 @@ EMOTION_LABELS = {
     "fearful": "害怕",
     "disgusted": "厌恶",
     "surprised": "惊讶",
+    "negative": "低落",
 }
 
 
@@ -36,10 +37,11 @@ def record_emotion(
     confidence: float = 0,
     source: Optional[str] = "voice_call",
     conversation_id: Optional[int] = None,
+    note: Optional[str] = Query(None, max_length=200),
     user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
-    """记录一次情绪识别结果"""
+    """记录一次情绪识别结果；note 存情绪回收站里写的便签原文"""
     if emotion not in EMOTION_LABELS:
         emotion = "neutral"
     rec = EmotionRecord(
@@ -48,6 +50,7 @@ def record_emotion(
         confidence=round(max(0.0, min(1.0, confidence)), 4),
         source=source,
         conversation_id=conversation_id,
+        note=(note or "").strip()[:200] or None,
     )
     db.add(rec)
     db.commit()
@@ -83,18 +86,20 @@ def record_emotion_batch(
 def emotion_history(
     days: int = Query(30, ge=1, le=3650),
     limit: int = Query(200, ge=1, le=1000),
+    status: str = Query("all", pattern="^(all|pending|resolved)$"),
     user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
-    """情绪历史记录（情绪垃圾桶回看）"""
+    """情绪历史记录（情绪回收站回看）：可按待消化/已消化筛选"""
     since = _naive_utc_now() - timedelta(days=days)
-    rows = (
-        db.query(EmotionRecord)
-        .filter(EmotionRecord.user_id == user.id, EmotionRecord.created_at >= since)
-        .order_by(EmotionRecord.created_at.desc())
-        .limit(limit)
-        .all()
+    q = db.query(EmotionRecord).filter(
+        EmotionRecord.user_id == user.id, EmotionRecord.created_at >= since
     )
+    if status == "pending":
+        q = q.filter(EmotionRecord.resolved_at.is_(None))
+    elif status == "resolved":
+        q = q.filter(EmotionRecord.resolved_at.isnot(None))
+    rows = q.order_by(EmotionRecord.created_at.desc()).limit(limit).all()
     return [
         {
             "id": r.id,
@@ -102,6 +107,8 @@ def emotion_history(
             "label": EMOTION_LABELS.get(r.emotion, r.emotion),
             "confidence": r.confidence,
             "source": r.source,
+            "note": r.note,
+            "resolved_at": r.resolved_at,
             "conversation_id": r.conversation_id,
             "created_at": r.created_at,
         }
@@ -151,7 +158,35 @@ def emotion_stats(
                 "emotion": top,
                 "label": EMOTION_LABELS.get(top, top),
             })
-    return {"total": total, "breakdown": breakdown, "trending": trending}
+    resolved = sum(1 for r in rows if r.resolved_at is not None)
+    return {
+        "total": total,
+        "pending": len(rows) - resolved,
+        "resolved": resolved,
+        "breakdown": breakdown,
+        "trending": trending,
+    }
+
+
+@router.put("/{record_id}/resolve")
+def resolve_emotion(
+    record_id: int,
+    body: dict,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """情绪回收站：标记/取消「已消化」"""
+    rec = (
+        db.query(EmotionRecord)
+        .filter(EmotionRecord.id == record_id, EmotionRecord.user_id == user.id)
+        .first()
+    )
+    if not rec:
+        raise HTTPException(404, "情绪记录不存在")
+    resolved = bool(body.get("resolved", True))
+    rec.resolved_at = _naive_utc_now() if resolved else None
+    db.commit()
+    return {"ok": True, "resolved_at": rec.resolved_at}
 
 
 @router.delete("/clear")

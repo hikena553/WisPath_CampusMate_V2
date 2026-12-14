@@ -7,7 +7,10 @@
 """
 from app.models.user import UserRole
 
-PUBLIC_KEYS = {"site_name", "site_logo", "site_mascot", "site_announcement", "agent_name"}
+PUBLIC_KEYS = {
+    "site_name", "site_logo", "site_mascot", "site_announcement", "agent_name",
+    "site_domain", "icp_number", "police_number",
+}
 
 
 def test_public_settings_readable_without_auth(client):

@@ -2,6 +2,7 @@
 import asyncio
 import contextlib
 import logging
+import os
 
 logger = logging.getLogger(__name__)
 
@@ -14,8 +15,13 @@ RESOURCE_PROBE_INTERVAL_SECONDS = 600
 MEDIA_PUBLISH_INTERVAL_SECONDS = 1800
 # 聊天文件到期清理：每小时扫一次，删除超过 7 天的聊天文件
 CHAT_FILE_CLEANUP_INTERVAL_SECONDS = 3600
+# 资讯保留：每周清理一次超过 7 天的校园资讯
+IMPRESSION_PURGE_INTERVAL_SECONDS = 7 * 24 * 3600
 # 学习计划提醒：每小时检查一次，按“对象+当天”去重
 PLAN_REMINDER_INTERVAL_SECONDS = 3600
+# 限流命中记录：每 10 分钟清理 1 小时前的行（与 rate_limiter 的保留期一致）
+RATE_LIMIT_PRUNE_INTERVAL_SECONDS = 600
+RATE_LIMIT_RETENTION_SECONDS = 3600
 
 
 def _process_stats() -> tuple[float, int] | None:
@@ -54,6 +60,18 @@ async def _periodic_impression_refresh() -> None:
         except Exception:
             logger.exception("后台定期刷新任务异常")
         await asyncio.sleep(REFRESH_INTERVAL_SECONDS)
+
+
+async def _periodic_impression_purge() -> None:
+    """每周清理一次超过保留期的校园资讯（增量入库，不再全表替换）。"""
+    from app.services.impression_crawler import purge_expired_impressions
+
+    while True:
+        try:
+            await asyncio.to_thread(purge_expired_impressions)
+        except Exception:
+            logger.exception("资讯保留清理任务异常")
+        await asyncio.sleep(IMPRESSION_PURGE_INTERVAL_SECONDS)
 
 
 def _station_runtime() -> dict:
@@ -136,25 +154,65 @@ async def _periodic_chat_file_cleanup() -> None:
         await asyncio.sleep(CHAT_FILE_CLEANUP_INTERVAL_SECONDS)
 
 
+async def _periodic_profile_refresh() -> None:
+    """学生画像每日刷新：行为数据进入画像，供推荐/Agent/RAG 使用。"""
+    from datetime import date
+
+    from app.services.student_profile_engine import refresh_all_profiles
+
+    last_day = None
+    while True:
+        today = date.today()
+        if last_day != today:
+            try:
+                await refresh_all_profiles()
+                last_day = today
+                logger.info("[画像] 每日刷新完成 date=%s", today)
+            except Exception:
+                logger.exception("[画像] 每日刷新异常")
+        await asyncio.sleep(3600)
+
+
+async def _periodic_rate_limit_prune() -> None:
+    from app.utils.rate_limiter import prune_expired_rate_limits
+
+    while True:
+        if os.environ.get("TESTING") != "1":
+            try:
+                await asyncio.to_thread(prune_expired_rate_limits, RATE_LIMIT_RETENTION_SECONDS)
+            except Exception:
+                logger.exception("[限流] 过期记录清理异常")
+        await asyncio.sleep(RATE_LIMIT_PRUNE_INTERVAL_SECONDS)
+
+
 def start_periodic_tasks() -> list[asyncio.Task]:
     """创建全部周期任务，返回任务句柄供应用生命周期管理。"""
     from app.tasks.learning_alert import _periodic_learning_alert
+    from app.tasks.academic_warning import _periodic_academic_warning
 
     return [
         asyncio.create_task(_periodic_impression_refresh()),
+        # 资讯保留：每周清理超过 7 天的旧条目，累计抓取/清理量记录在系统设置
+        asyncio.create_task(_periodic_impression_purge()),
         asyncio.create_task(_periodic_feed_refresh()),
         # 资讯账号：转发新资讯 + 每日 8 点后补发汇总帖（与抓取同节奏）
         asyncio.create_task(_periodic_media_publish()),
         # 学习预警 pipeline：每小时检查，内部按「每日一次」标记真正执行
         asyncio.create_task(_periodic_learning_alert()),
+        # 学业预警：每日兜底扫描成绩（导入/改分时也会即时触发）
+        asyncio.create_task(_periodic_academic_warning()),
         # AI 主动触达：每 30 分钟扫描全体学生，命中规则落到站内通知
         asyncio.create_task(_periodic_proactive_push()),
         # 学习计划：每小时检查到期/逾期并按天去重提醒
         asyncio.create_task(_periodic_plan_reminders()),
         # 聊天文件：每小时清理超过 7 天的文件（启动时先立即扫一遍）
         asyncio.create_task(_periodic_chat_file_cleanup()),
+        # 学生画像：每天刷新一次（启动时先跑一遍，避免新部署画像为空）
+        asyncio.create_task(_periodic_profile_refresh()),
         # 资源探针：每 10 分钟记录 RSS / 线程数，用于判断进程是否被内存拖死
         asyncio.create_task(_periodic_resource_probe()),
+        # 限流记录：每 10 分钟清理 1 小时前的行（多 worker 下幂等）
+        asyncio.create_task(_periodic_rate_limit_prune()),
     ]
 
 

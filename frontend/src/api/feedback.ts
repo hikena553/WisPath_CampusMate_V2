@@ -28,6 +28,14 @@ export interface FeedbackReply {
   status?: string
 }
 
+export interface FeedbackPage {
+  items: Feedback[]
+  total: number
+  page: number
+  page_size: number
+  stats: Record<string, number>
+}
+
 export interface FeedbackWord {
   word: string
   count: number
@@ -36,6 +44,17 @@ export interface FeedbackWord {
 // 提交反馈
 export function createFeedback(data: FeedbackCreate) {
   return request.post<Feedback>('/feedbacks', data)
+}
+
+// 管理端服务端分页 + 全局统计
+export function getFeedbackPage(params?: {
+  status?: string
+  type?: string
+  q?: string
+  page?: number
+  page_size?: number
+}) {
+  return request.get<FeedbackPage>('/feedbacks/page', { params })
 }
 
 // 获取反馈列表
@@ -51,6 +70,11 @@ export function getFeedbacks(params?: {
 // 获取反馈详情
 export function getFeedback(id: number) {
   return request.get<Feedback>(`/feedbacks/${id}`)
+}
+
+// 标记处理中（管理员）
+export function markFeedbackProcessing(id: number) {
+  return request.put<Feedback>(`/feedbacks/${id}/processing`)
 }
 
 // 回复反馈（管理员）

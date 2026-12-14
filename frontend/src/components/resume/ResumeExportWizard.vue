@@ -2,7 +2,7 @@
   <Teleport to="body">
     <transition name="rw-fade">
       <div v-if="modelValue" class="rw-mask" @click.self="close">
-        <div class="rw-panel" role="dialog" aria-modal="true" aria-label="导出简历">
+        <div class="rw-panel" :class="{ 'is-brand': tone === 'brand' }" role="dialog" aria-modal="true" aria-label="导出简历">
           <!-- ── 顶部：返回 / 标题 / 关闭 ── -->
           <header class="rw-head">
             <button v-if="step > 1" class="rw-back" type="button" aria-label="上一步" @click="goBack">‹</button>
@@ -254,7 +254,10 @@ import {
   type ResumeMatch, type ResumeOptions, type ResumeFile,
 } from '@/api/portfolio'
 
-const props = defineProps<{ modelValue: boolean }>()
+const props = withDefaults(defineProps<{ modelValue: boolean; tone?: 'growth' | 'brand' }>(), {
+  // growth = 移动端「我的 → 我的简历」的成长绿；brand = 网页端成长页的品牌蓝
+  tone: 'growth',
+})
 const emit = defineEmits<{ (e: 'update:modelValue', v: boolean): void; (e: 'generated'): void }>()
 
 const step = ref(1)
@@ -309,6 +312,12 @@ const canNext = computed(() => !!form.industry && (form.job_key === 'custom' ? !
 
 const ringColor = computed(() => {
   const s = match.value?.score ?? 0
+  if (props.tone === 'brand') {
+    if (s >= 80) return '#4d6bfe'
+    if (s >= 65) return '#6d84ff'
+    if (s >= 50) return '#d97706'
+    return '#dc2626'
+  }
   if (s >= 80) return '#0f7a58'
   if (s >= 65) return '#3f8f6b'
   if (s >= 50) return '#b0761c'
@@ -576,6 +585,26 @@ watch(photoUrl, () => {
   box-shadow: 0 -10px 30px rgba(16, 30, 24, .16);
   overflow: hidden;
 }
+
+/* ── 品牌蓝主题：网页端成长页复用同一向导（默认 growth 保持移动端绿） ── */
+.rw-panel.is-brand .rw-progress span.on { background: #4d6bfe; }
+.rw-panel.is-brand .rw-chip.on { border-color: #4d6bfe; background: #eef2ff; color: #3247c4; }
+.rw-panel.is-brand .rw-input:focus { border-color: #a9b8ff; }
+.rw-panel.is-brand .rw-photo-btn { border-color: #4d6bfe; background: #4d6bfe; }
+.rw-panel.is-brand .rw-photo-btn.is-ghost { background: #fff; border-color: #dfe3e8; color: #6b747c; }
+.rw-panel.is-brand .rw-photo-box { border-color: #c3ccf5; background: #f7f9ff; }
+.rw-panel.is-brand .rw-dim-bar i { background: linear-gradient(90deg, #9db0ff, #4d6bfe); }
+.rw-panel.is-brand .rw-suggest-row.on { border-color: #c7d2ff; background: #f6f8ff; }
+.rw-panel.is-brand .rw-suggest-row.on .rw-suggest-rank { background: #4d6bfe; }
+.rw-panel.is-brand .rw-suggest-score { color: #4d6bfe; }
+.rw-panel.is-brand .rw-tpl-card.on {
+  border-color: #4d6bfe; background: #f7f9ff;
+  box-shadow: 0 0 0 2.5px rgba(77, 107, 254, .12);
+}
+.rw-panel.is-brand .rw-tpl-card.on .rw-tpl-main b em { background: #e6ebff; color: #3247c4; }
+.rw-panel.is-brand .rw-tpl-loading { color: #4d6bfe; }
+.rw-panel.is-brand .rw-done { background: #f2f5ff; color: #3247c4; }
+.rw-panel.is-brand .rw-btn.primary { border-color: #4d6bfe; background: #4d6bfe; }
 
 /* ── 头部 ── */
 .rw-head {
@@ -881,6 +910,63 @@ watch(photoUrl, () => {
   transition: transform .26s cubic-bezier(.32, .72, 0, 1);
 }
 .rw-fade-enter-from .rw-panel, .rw-fade-leave-to .rw-panel { transform: translateY(24px); }
+
+/* ── 深色模式：弹层 Teleport 在 body 下，不在 .stu-app 作用域里，需单独适配 ── */
+html.dark .rw-panel {
+  background: #1a1d23;
+  border: 1px solid #2a2f39;
+  box-shadow: 0 -10px 30px rgba(0, 0, 0, .5);
+}
+html.dark .rw-panel .rw-title { color: #e8eaee; }
+html.dark .rw-panel .rw-sub,
+html.dark .rw-panel .rw-hint,
+html.dark .rw-panel .rw-dim-note,
+html.dark .rw-panel .rw-loading,
+html.dark .rw-panel .rw-tpl-main i,
+html.dark .rw-panel .rw-score-txt i,
+html.dark .rw-panel .rw-suggest-main em,
+html.dark .rw-panel .rw-tpl-note { color: #9aa3af; }
+html.dark .rw-panel .rw-label { color: #9aa3af; }
+html.dark .rw-panel .rw-label em { color: #727b87; }
+html.dark .rw-panel .rw-back { background: #22272f; color: #c6ccd5; }
+html.dark .rw-panel .rw-close { color: #9aa3af; }
+html.dark .rw-panel .rw-progress span { background: #2a2f39; }
+html.dark .rw-panel .rw-chip { border-color: #2f3540; background: #22272f; color: #c6ccd5; }
+html.dark .rw-panel .rw-chip.on {
+  border-color: #7f96ff; background: rgba(77, 107, 254, .22); color: #c3ccff;
+}
+html.dark .rw-panel .rw-chip.is-plain { border-color: #2f3540; background: #22272f; color: #9aa3af; }
+html.dark .rw-panel .rw-input { border-color: #2f3540; background: #1f232a; color: #e8eaee; }
+html.dark .rw-panel .rw-input:focus { border-color: #5b6ee0; background: #22272f; }
+html.dark .rw-panel .rw-photo-box { border-color: #3a4150; background: #1f232a; }
+html.dark .rw-panel .rw-photo-empty { color: #727b87; }
+html.dark .rw-panel .rw-photo-btn.is-ghost { background: #22272f; border-color: #2f3540; color: #c6ccd5; }
+html.dark .rw-panel .rw-photo-err,
+html.dark .rw-panel .rw-error { background: rgba(220, 38, 38, .16); color: #f1998f; }
+html.dark .rw-panel .rw-score-txt b { color: #e8eaee; }
+html.dark .rw-panel .rw-score-job { color: #c6ccd5; }
+html.dark .rw-panel .rw-ring-bg { stroke: #262b34; }
+html.dark .rw-panel .rw-dim-top { color: #9aa3af; }
+html.dark .rw-panel .rw-dim-top b { color: #e8eaee; }
+html.dark .rw-panel .rw-dim-bar { background: #262b34; }
+html.dark .rw-panel .rw-suggest-row { border-color: #2a2f39; background: #1f232a; }
+html.dark .rw-panel .rw-suggest-main b { color: #e8eaee; }
+html.dark .rw-panel .rw-suggest-rank { background: #262b34; color: #9aa3af; }
+html.dark .rw-panel .rw-tips { background: #1f232a; color: #9aa3af; }
+html.dark .rw-panel .rw-tpl-card { border-color: #2a2f39; background: #1f232a; }
+html.dark .rw-panel .rw-tpl-card.on { background: #20283a; }
+html.dark .rw-panel .rw-tpl-shot { background: #262b34; }
+html.dark .rw-panel .rw-tpl-main b { color: #e8eaee; }
+html.dark .rw-panel .rw-tpl-main b em { background: #262b34; color: #9aa3af; }
+html.dark .rw-panel .rw-tpl-card.on .rw-tpl-main b em { background: rgba(77, 107, 254, .24); color: #aab9ff; }
+html.dark .rw-panel .rw-tpl-skeleton {
+  background: linear-gradient(100deg, #2a303a 40%, #343b47 50%, #2a303a 60%) no-repeat;
+  background-size: 200% 100%;
+}
+html.dark .rw-panel .rw-done { background: rgba(22, 163, 74, .14); color: #7fd3a0; }
+html.dark .rw-panel .rw-foot { border-top-color: #262b34; background: #1a1d23; }
+html.dark .rw-panel .rw-btn { border-color: #2f3540; background: #22272f; color: #c6ccd5; }
+html.dark .rw-panel .rw-btn.primary { background: #4d6bfe; border-color: #4d6bfe; color: #fff; }
 
 @media (prefers-reduced-motion: reduce) {
   .rw-fade-enter-active, .rw-fade-leave-active,

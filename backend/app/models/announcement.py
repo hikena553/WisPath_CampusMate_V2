@@ -25,6 +25,10 @@ class TeacherAnnouncement(Base):
         Integer, index=True, default=None,
         comment="发布目标班级；NULL 表示发给名下全体学生（历史数据即为此语义）",
     )
+    status: Mapped[str] = mapped_column(
+        String(20), default="published", server_default="published", index=True,
+        comment="published=已发布 / withdrawn=已撤回",
+    )
     created_at: Mapped[datetime] = mapped_column(DateTime, default=lambda: datetime.now(timezone.utc))
     updated_at: Mapped[datetime] = mapped_column(DateTime, default=lambda: datetime.now(timezone.utc), onupdate=lambda: datetime.now(timezone.utc))
 

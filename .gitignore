@@ -170,6 +170,10 @@ backend/models/*.pt
 backend/models/*.onnx
 backend/models/*.pth
 
+# 语音 sidecar：模型权重（约 180MB+）与本地虚拟环境不入库，按 README 下载
+backend/sidecar/models/
+backend/sidecar/.venv/
+
 # ML 表情识别模块：只保留「最终结果模型」，训练过程 / 测试页面 / 数据集全部不入库
 #   保留：frontend/public/models/ 下的模型文件（最终交付物，前端运行时依赖）
 #   忽略：训练过程产物（权重、训练曲线、混淆矩阵、指标 JSON、分类报告、日志）
@@ -329,3 +333,10 @@ backend/.htaccess
 deploy/keystore-info.txt
 # 升级/替换前的临时备份文件
 *.bak
+
+# ---------- ZCode 工作区 / 临时构建输出 / Office 锁文件 ----------
+.zcode/
+frontend/vite.out
+frontend/dist-verify-tmp/
+docs/~$*
+

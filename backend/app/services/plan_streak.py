@@ -7,9 +7,12 @@
 """
 from datetime import date, datetime, timedelta, timezone
 
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from app.models.plan import PlanCheckin
+from app.models.plan import DailyPresence, PlanCheckin
+from app.models.study_session import StudySession
+from app.models.user import User, UserRole
 
 try:
     from zoneinfo import ZoneInfo
@@ -30,10 +33,63 @@ def checkin_days(db: Session, student_id: int) -> set[date]:
     return {r[0] for r in rows if r[0]}
 
 
+def presence_days(db: Session, student_id: int) -> set[date]:
+    """该学生所有「上线出勤」日期。"""
+    rows = db.query(DailyPresence.check_date).filter(DailyPresence.student_id == student_id).all()
+    return {r[0] for r in rows if r[0]}
+
+
+def focus_days(db: Session, student_id: int) -> set[date]:
+    """有有效专注的日期：至少 5 分钟，避免误触 1 分钟点亮连击。"""
+    rows = (
+        db.query(StudySession.study_date)
+        .filter(
+            StudySession.student_id == student_id,
+            StudySession.mode == "focus",
+            StudySession.actual_minutes >= 5,
+        )
+        .distinct()
+        .all()
+    )
+    return {r[0] for r in rows if r[0]}
+
+
+def activity_days(db: Session, student_id: int) -> set[date]:
+    """连续学习口径：任务打卡 ∪ 每日出勤 ∪ 有效专注。"""
+    return checkin_days(db, student_id) | presence_days(db, student_id) | focus_days(db, student_id)
+
+
+def ensure_daily_presence(db: Session, user: User, day: date | None = None) -> bool:
+    """每天第一次上线记一条出勤打卡（幂等，返回是否新写入）。
+
+    独立于 PlanCheckin：0 分钟、不关联计划，删计划不会清掉出勤历史。
+    并发场景由 (student_id, check_date) 唯一约束兜底，冲突即视为已打卡。
+    """
+    role = getattr(user, "role", None)
+    if role != UserRole.STUDENT and getattr(role, "value", None) != "student":
+        return False
+    day = day or local_today()
+    exists = (
+        db.query(DailyPresence.id)
+        .filter(DailyPresence.student_id == user.id, DailyPresence.check_date == day)
+        .first()
+    )
+    if exists:
+        return False
+    db.add(DailyPresence(student_id=user.id, check_date=day, source="login"))
+    try:
+        db.commit()
+    except IntegrityError:
+        # 并发请求同时插入：唯一约束挡住后按已打卡处理
+        db.rollback()
+        return False
+    return True
+
+
 def compute_streak(db: Session, student_id: int, today: date | None = None) -> dict:
     """计算当前连击 / 历史最长连击 / 今日是否打卡 / 全部打卡日期。"""
     today = today or local_today()
-    days = checkin_days(db, student_id)
+    days = activity_days(db, student_id)
 
     # 当前连续：今天未打卡则从昨天起算（1 天宽限），昨天也没打才算断签
     current = 0

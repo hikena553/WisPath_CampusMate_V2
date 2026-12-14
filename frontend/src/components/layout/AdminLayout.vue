@@ -122,10 +122,11 @@ import { confirmLogout } from '@/utils/logout'
 import AdminMessageBell from '@/views/admin/components/AdminMessageBell.vue'
 import ChangePasswordDialog from '@/components/common/ChangePasswordDialog.vue'
 import {
-  House, Library, TriangleAlert,
-  User, Users, Building2,
-  CalendarDays, CalendarClock, MessageSquare, Settings, GraduationCap, BookOpen, Bot,
-  LogOut, PanelLeftClose, PanelLeftOpen, X, Rss, Activity, KeyRound
+  House, Library,
+  Users, Building2, ClipboardCheck, HeartHandshake, FileQuestion, Megaphone,
+  CalendarDays, MessageSquare, Settings, Bot,
+  LogOut, PanelLeftClose, PanelLeftOpen, X, Rss, Activity, KeyRound, BookOpen, RotateCcw,
+  Award, Contact, ListTodo
 } from 'lucide-vue-next'
 
 const route = useRoute()
@@ -150,14 +151,18 @@ onMounted(() => { void loadSiteConfig(true) })
 const ADMIN_PAGE_LOADERS: Array<() => Promise<unknown>> = [
   () => import('@/views/admin/HomePage.vue'),
   () => import('@/views/admin/KnowledgePage.vue'),
-  () => import('@/views/admin/FeedSourcesPage.vue'),
+  () => import('@/views/admin/ContentAdminPage.vue'),
   () => import('@/views/admin/CrisisMonitorPage.vue'),
-  () => import('@/views/admin/TeachersPage.vue'),
   () => import('@/views/admin/StudentsPage.vue'),
+  () => import('@/views/admin/ApprovalCenterPage.vue'),
+  () => import('@/views/admin/CareAdminPage.vue'),
+  () => import('@/views/admin/SurveyAdminPage.vue'),
+  () => import('@/views/admin/AnnouncementAdminPage.vue'),
+  () => import('@/views/admin/AiAdminPage.vue'),
   () => import('@/views/admin/OrganizationsPage.vue'),
   () => import('@/views/admin/CourseSchedulePage.vue'),
   () => import('@/views/admin/FeedbackPage.vue'),
-  () => import('@/views/admin/SystemMonitorPage.vue'),
+  () => import('@/views/admin/SystemOpsPage.vue'),
   () => import('@/views/admin/SettingPage.vue'),
 ]
 
@@ -226,34 +231,49 @@ const navGroups: NavGroup[] = [
     label: '概览',
     items: [
       { path: '/admin', label: '首页', icon: House },
-      { path: '/admin/knowledge', label: '知识库', icon: Library },
-      { path: '/admin/feeds', label: '资讯管理', icon: Rss },
-      { path: '/admin/crisis', label: '危机预警', icon: TriangleAlert },
     ],
   },
   {
-    label: '人员管理',
+    label: '内容与知识',
     items: [
-      { path: '/admin/teachers', label: '教师管理', icon: User },
+      { path: '/admin/knowledge', label: '知识库', icon: Library },
+      { path: '/admin/content', label: '内容管理', icon: Rss },
+      { path: '/admin/announcements', label: '公告发布', icon: Megaphone },
+    ],
+  },
+  {
+    label: '学生服务',
+    items: [
       { path: '/admin/students', label: '学生管理', icon: Users },
+      { path: '/admin/approvals', label: '审批中心', icon: ClipboardCheck },
+      { path: '/admin/care', label: '关怀与求助', icon: HeartHandshake },
+      { path: '/admin/surveys', label: '匿名问卷', icon: FileQuestion },
+      { path: '/admin/certificates', label: '证书审核', icon: Award },
+      { path: '/admin/guardians', label: '家校台账', icon: Contact },
+      { path: '/admin/tasks', label: '跟进任务', icon: ListTodo },
+      { path: '/admin/feedbacks', label: '反馈管理', icon: MessageSquare },
       { path: '/admin/organizations', label: '院系班级', icon: Building2 },
     ],
   },
   {
     label: '教务管理',
     items: [
-      { path: '/admin/courses', label: '课程表管理', icon: CalendarDays },
-      { path: '/admin/grades', label: '成绩与考试', icon: GraduationCap },
-      { path: '/admin/resources', label: '学习资源', icon: BookOpen },
-      { path: '/admin/mentor', label: 'AI 导师', icon: Bot },
-      { path: '/admin/schedule-approval', label: '调课增课审批', icon: CalendarClock },
+      { path: '/admin/courses', label: '课程与成绩', icon: CalendarDays },
+      { path: '/admin/curriculum', label: '培养方案', icon: BookOpen },
+      { path: '/admin/retakes', label: '重修意向', icon: RotateCcw },
+      { path: '/admin/platforms', label: '学习平台', icon: Rss },
+    ],
+  },
+  {
+    label: 'AI 与模型',
+    items: [
+      { path: '/admin/ai', label: 'AI 配置', icon: Bot },
     ],
   },
   {
     label: '系统管理',
     items: [
-      { path: '/admin/feedbacks', label: '反馈管理', icon: MessageSquare },
-      { path: '/admin/system', label: '系统监控', icon: Activity },
+      { path: '/admin/system-ops', label: '系统运维', icon: Activity },
       { path: '/admin/settings', label: '系统设置', icon: Settings },
     ],
   },
@@ -386,6 +406,8 @@ body { overflow: hidden; margin: 0; }
   padding: 10px 10px 4px;
   white-space: nowrap; overflow: hidden;
   max-height: 40px;
+  /* 菜单项总高超出可视区时不允许被 flex 压缩（否则分组文字会被裁成一条线） */
+  flex-shrink: 0;
 }
 /* 折叠态：仅淡出文字（高度不变），避免分组标题收缩引起内容向上跳动 */
 .sidebar.collapsed .nav-group-label {
@@ -400,6 +422,7 @@ body { overflow: hidden; margin: 0; }
   text-decoration: none; font-size: 14px; font-weight: 500;
   color: rgba(203, 213, 225, 0.75);
   transition: all 0.15s ease; position: relative; white-space: nowrap;
+  flex-shrink: 0;
 }
 .sidebar.collapsed .nav-item {
   justify-content: center; gap: 0; padding: 9px;

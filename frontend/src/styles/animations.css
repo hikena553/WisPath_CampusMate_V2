@@ -259,7 +259,7 @@
   .route-subpage-enter-active {
     position: relative !important;
     z-index: 2 !important;
-    background: #f5faff;
+    background: var(--stu-bg, #f5f5f7);
   }
   .route-subpage-leave-active {
     position: absolute !important;
@@ -267,12 +267,12 @@
     z-index: 1 !important;
     overflow: hidden !important;
     pointer-events: none !important;
-    background: #f5faff;
+    background: var(--stu-bg, #f5f5f7);
   }
   .route-subpage-back-enter-active {
     position: relative !important;
     z-index: 1 !important;
-    background: #f5faff;
+    background: var(--stu-bg, #f5f5f7);
   }
   .route-subpage-back-leave-active {
     position: absolute !important;
@@ -280,7 +280,7 @@
     z-index: 2 !important;
     overflow: hidden !important;
     pointer-events: none !important;
-    background: #f5faff;
+    background: var(--stu-bg, #f5f5f7);
   }
 }
 
@@ -350,39 +350,37 @@
    各业务组件内部的装饰动画（GrowthDashboard / BadgeAwardOverlay 等）仍各自保留
    自己的 reduced-motion 降级，不受影响。 */
 
-/* Page Transition - 同级页面切换（底部导航 / 顶栏之间，如校园资讯 ↔ 驾驶舱 ↔ 工作台）：卡片式切换
-   新页像一张卡片从下方浮起并放大到位：scale(.94) + 上移 16px + 投影 → 铺满，
-   旧页作为底下的卡片略微缩小（scale .97）并淡出，形成「抽换卡片」的层次感。
+/* Page Transition - 同级页面切换（顶栏 / 底部导航之间）
+   2026-12-12 按小红书网页端改为「快速淡入 + 轻微上浮」：0.2s、8px，不再缩放/投影。
+   小红书切页是即时感，过重的卡片抽换（scale .94 + 16px + 阴影）会显得拖沓。
    旧页绝对定位脱离文档流，因此新旧同时在场也不会互相挤压（此前的叠页问题即源于两页都在流内）；
    离场页 pointer-events:none，动画期间不会挡住新页的点击。
 
    移动端（≤767px）不跑这套动画：手机上页面本来就是铺满整屏的，缩放 + 移动
-   会露出 .main-area 底下的浅蓝底色（#f5faff / app-shell 渐变），在视觉上表现为
-   「页面四周浮着一圈蓝边」；而且 .page-card-enter-active 把背景写死成 #f5faff，
-   会把页面自身的白底盖掉。移动端直接用 opacity 淡入淡出，只做透明度、不动几何。 */
+   会露出 .main-area 底下的浅蓝底色，在视觉上表现为「页面四周浮着一圈蓝边」；
+   而且 .page-card-enter-active 把背景写死成浅灰，会把页面自身的白底盖掉。
+   移动端直接用 opacity 淡入淡出，只做透明度、不动几何。 */
 .page-card-enter-active {
   position: relative !important;
   z-index: 2 !important;
-  background: #f5faff;
-  transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1) !important,
-    opacity 0.3s ease !important,
-    box-shadow 0.3s ease !important;
+  background: var(--stu-bg, #f5f5f7);
+  transition: transform 0.2s cubic-bezier(0.22, 0.61, 0.36, 1) !important,
+    opacity 0.2s ease !important;
   will-change: transform, opacity;
 }
 .page-card-enter-from {
-  transform: scale(0.94) translateY(16px) !important;
+  transform: translateY(8px) !important;
   opacity: 0 !important;
-  box-shadow: 0 10px 30px rgba(15, 40, 80, 0.14) !important;
 }
 .page-card-leave-active {
   position: absolute !important;
   inset: 0 !important;
   z-index: 1 !important;
   pointer-events: none !important;
-  transition: transform 0.22s ease !important, opacity 0.22s ease !important;
-  will-change: transform, opacity;
+  transition: opacity 0.14s ease !important;
+  will-change: opacity;
 }
-.page-card-leave-to { transform: scale(0.97) !important; opacity: 0 !important; }
+.page-card-leave-to { opacity: 0 !important; }
 
 /* 移动端：只淡入淡出，不缩放、不带背景色、不投影 —— 避免露出外层底色形成「蓝边」 */
 @media (max-width: 767px) {

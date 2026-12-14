@@ -1,77 +1,95 @@
+from datetime import date
+
 from fastapi import APIRouter, Depends, HTTPException, Query
+from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
 from app.core.database import get_db
 from app.core.deps import get_current_user
-from app.models.academic import Course, Grade, Exam
+from app.models.academic import Course, Exam, Grade, Semester, StudentSemesterGoal
 from app.models.user import User, UserRole
-from app.schemas.academic import CourseOut, GradeOut, ExamOut
-from app.services.teaching_scope import my_courses
+from app.schemas.academic import (
+    AcademicSemesterOut,
+    CourseOut,
+    CourseProgressOut,
+    ExamOut,
+    GradeOut,
+)
+from app.services.academic_calendar import (
+    current_semester_value,
+    semester_end,
+    semester_label,
+)
+from app.services.grade_status import student_course_rows, student_summary
 
 router = APIRouter(prefix="/api/academic", tags=["academic"])
+
+
+class SemesterGoalIn(BaseModel):
+    target_gpa: float = Field(ge=0, le=5)
+
+
+@router.get("/semester-goals")
+def list_semester_goals(
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    rows = (
+        db.query(StudentSemesterGoal)
+        .filter(StudentSemesterGoal.student_id == current_user.id)
+        .order_by(StudentSemesterGoal.semester.desc())
+        .all()
+    )
+    return [
+        {"semester": row.semester, "target_gpa": row.target_gpa}
+        for row in rows
+    ]
+
+
+@router.put("/semester-goals/{semester}")
+def save_semester_goal(
+    semester: str,
+    payload: SemesterGoalIn,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    semester = semester.strip()
+    if not semester or len(semester) > 20:
+        raise HTTPException(status_code=400, detail="学期值不合法")
+    row = (
+        db.query(StudentSemesterGoal)
+        .filter(
+            StudentSemesterGoal.student_id == current_user.id,
+            StudentSemesterGoal.semester == semester,
+        )
+        .first()
+    )
+    if row:
+        row.target_gpa = payload.target_gpa
+    else:
+        db.add(
+            StudentSemesterGoal(
+                student_id=current_user.id,
+                semester=semester,
+                target_gpa=payload.target_gpa,
+            )
+        )
+    db.commit()
+    return {"semester": semester, "target_gpa": payload.target_gpa}
 
 
 @router.get("/courses", response_model=list[CourseOut])
 def list_courses(
     semester: str | None = Query(None, description="学期筛选"),
-    scope: str = Query(
-        "all",
-        description="教师视角：all=我带的班+我教的课 / taught=只我教的课 / tutored=只我带的学生所在班",
-    ),
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    """获取课程列表。
-
-    教师侧从 v3 起有两个不同口径，必须分清：
-
-    - **我教的课**（``taught``）：``courses.teacher_id`` 指向我，这是教师端
-      「我的教学」的数据源，也是课表里显示「任课教师」的依据；
-    - **我带的班**（``tutored``）：``users.tutor_id`` 指向我的学生所在班级的课，
-      同一门课可能由别的老师任教——这是「看学生上什么课」，不是「我要上什么课」。
-
-    两者混在一起是旧实现的问题所在：教师打开课程列表看到的是全班的课，
-    分不清哪门是自己的。默认 ``all`` 保留原有行为（首页班级图表依赖它）。
-    """
+    """获取课程列表：管理员看全部，学生只看本班课程。"""
     if current_user.role == UserRole.ADMIN:
         query = db.query(Course)
         if semester:
             query = query.filter(Course.semester == semester)
         return query.order_by(Course.day_of_week, Course.start_period).all()
-
-    if current_user.role == UserRole.TEACHER:
-        if scope == "taught":
-            return my_courses(db, current_user, semester)
-
-        student_class_ids = [
-            s.class_group_id for s in
-            db.query(User).filter(
-                User.tutor_id == current_user.id,
-                User.class_group_id.isnot(None),
-            ).all()
-        ]
-        if scope == "tutored":
-            if not student_class_ids:
-                return []
-            query = db.query(Course).filter(Course.class_group_id.in_(student_class_ids))
-            if semester:
-                query = query.filter(Course.semester == semester)
-            return query.order_by(Course.day_of_week, Course.start_period).all()
-
-        # all：并集。先取「我教的」，再补「我带班的班里的课」，按课程 id 去重
-        mine = my_courses(db, current_user, semester)
-        seen = {c.id for c in mine}
-        merged = list(mine)
-        if student_class_ids:
-            query = db.query(Course).filter(Course.class_group_id.in_(student_class_ids))
-            if semester:
-                query = query.filter(Course.semester == semester)
-            for c in query.order_by(Course.day_of_week, Course.start_period).all():
-                if c.id not in seen:
-                    seen.add(c.id)
-                    merged.append(c)
-        merged.sort(key=lambda c: (c.day_of_week, c.start_period))
-        return merged
 
     # 学生: 通过班级查看课程
     if not current_user.class_group_id:
@@ -80,6 +98,35 @@ def list_courses(
     if semester:
         query = query.filter(Course.semester == semester)
     return query.order_by(Course.day_of_week, Course.start_period).all()
+
+
+@router.get("/semesters", response_model=list[AcademicSemesterOut])
+def list_semesters(
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """学生端学期下拉：管理端配置的显示名优先，未配置时用通用名兜底。"""
+    managed = {row.value: row.label for row in db.query(Semester).all()}
+
+    values: set[str] = set()
+    if current_user.role == UserRole.ADMIN or current_user.class_group_id:
+        query = db.query(Course.semester)
+        if current_user.role != UserRole.ADMIN:
+            query = query.filter(Course.class_group_id == current_user.class_group_id)
+        values.update(value for (value,) in query.distinct().all() if value)
+
+    values.update(managed)
+    current = current_semester_value()
+    values.add(current)
+
+    return [
+        AcademicSemesterOut(
+            value=value,
+            label=managed.get(value) or semester_label(value),
+            current=value == current,
+        )
+        for value in sorted(values, reverse=True)
+    ]
 
 
 @router.get("/grades", response_model=list[GradeOut])
@@ -92,9 +139,6 @@ def list_grades(
 
     if current_user.role == UserRole.ADMIN:
         pass
-    elif current_user.role == UserRole.TEACHER:
-        student_ids = [s.id for s in db.query(User).filter(User.tutor_id == current_user.id).all()]
-        query = query.filter(Grade.student_id.in_(student_ids))
     else:
         query = query.filter(Grade.student_id == current_user.id)
 
@@ -104,6 +148,60 @@ def list_grades(
         query = query.filter(Grade.student_id == student_id)
 
     return query.order_by(Grade.semester.desc()).all()
+
+
+@router.get("/course-progress", response_model=CourseProgressOut)
+def course_progress(
+    semester: str | None = Query(None, max_length=20, description="学期，默认当前学期"),
+    student_id: int | None = Query(None, description="管理员可指定学生"),
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """本学期修读进度：已出分 / 未结束 / 未录入。
+
+    与管理端班级详情共用 ``grade_status`` 的判定，避免两边对同一门课
+    给出不同状态。管理员可传 ``student_id`` 查看指定学生。
+    """
+    target_id = current_user.id
+    if student_id is not None and student_id != current_user.id:
+        if current_user.role != UserRole.ADMIN:
+            raise HTTPException(status_code=403, detail="无权访问其他学生的数据")
+        target_id = student_id
+
+    student = db.get(User, target_id)
+    if not student:
+        raise HTTPException(status_code=404, detail="学生不存在")
+
+    sem = semester or current_semester_value()
+    courses: list[Course] = []
+    if student.class_group_id:
+        courses = (
+            db.query(Course)
+            .filter(
+                Course.class_group_id == student.class_group_id,
+                Course.semester == sem,
+            )
+            .order_by(Course.day_of_week, Course.start_period)
+            .all()
+        )
+    grades = (
+        db.query(Grade)
+        .filter(Grade.student_id == target_id, Grade.semester == sem)
+        .all()
+    )
+
+    end_date = semester_end(sem)
+    ended = end_date is not None and date.today() > end_date
+    rows = student_course_rows(courses, grades, ended)
+
+    return CourseProgressOut(
+        semester=sem,
+        semester_label=semester_label(sem),
+        semester_ended=ended,
+        semester_end_date=end_date,
+        rows=rows,
+        summary=student_summary(rows),
+    )
 
 
 @router.get("/exams", response_model=list[ExamOut])
@@ -116,9 +214,6 @@ def list_exams(
 
     if current_user.role == UserRole.ADMIN:
         pass
-    elif current_user.role == UserRole.TEACHER:
-        student_ids = [s.id for s in db.query(User).filter(User.tutor_id == current_user.id).all()]
-        query = query.filter(Exam.student_id.in_(student_ids))
     else:
         query = query.filter(Exam.student_id == current_user.id)
 
@@ -127,4 +222,4 @@ def list_exams(
             raise HTTPException(status_code=403, detail="无权访问其他学生的数据")
         query = query.filter(Exam.student_id == student_id)
 
-    return query.all()
+    return query.order_by(Exam.exam_date.asc(), Exam.start_time.asc()).all()

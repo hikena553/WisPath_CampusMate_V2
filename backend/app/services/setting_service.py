@@ -32,3 +32,13 @@ def get_public_settings(db: Session) -> dict[str, str]:
     )
     stored = {row.key: (row.value or "") for row in rows}
     return {key: stored.get(key, "") for key in PUBLIC_SETTING_KEYS}
+
+
+def get_int_setting(db: Session, key: str, default: int, minimum: int = 0, maximum: int = 1000) -> int:
+    """读取整型系统设置，非法值回退默认值并夹到安全区间。"""
+    row = db.query(SystemSetting).filter(SystemSetting.key == key).first()
+    try:
+        value = int((row.value if row else "").strip())
+    except (TypeError, ValueError):
+        value = default
+    return max(minimum, min(maximum, value))

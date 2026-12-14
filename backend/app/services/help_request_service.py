@@ -3,7 +3,7 @@ from datetime import datetime
 from typing import Optional
 
 from fastapi import HTTPException
-from sqlalchemy import desc
+from sqlalchemy import desc, case
 from sqlalchemy.orm import Session
 
 from app.models.help_request import HelpRequest, HelpRequestStatus
@@ -65,6 +65,9 @@ def serialize(db: Session, r: HelpRequest, *, reveal: bool) -> dict:
         "teacher_name": _name_of(db, r.teacher_id),
         "reply": r.reply,
         "replied_at": _fmt(r.replied_at),
+        "ai_level": r.ai_level,
+        "ai_reason": r.ai_reason,
+        "ai_handled": bool(r.ai_handled),
         "created_at": _fmt(r.created_at),
     }
 
@@ -119,36 +122,41 @@ def list_mine(db: Session, student_id: int, limit: int = 100) -> list[dict]:
 
 
 def list_for_teacher(
-    db: Session, teacher_id: int, *, status: str | None = None, limit: int = 200
+    db: Session, teacher_id: int, *, status: str | None = None, limit: int = 200,
+    is_admin: bool = False,
 ) -> list[dict]:
-    """辅导员查看自己名下学生的求助；匿名求助隐去姓名。"""
-    student_ids = _my_student_ids(db, teacher_id)
-    if not student_ids:
-        return []
-    query = db.query(HelpRequest).filter(
-        HelpRequest.student_id.in_(student_ids),
-        HelpRequest.is_deleted.is_(False),
-    )
+    """管理员查看全部求助；历史教师查看名下学生。匿名求助隐去姓名。"""
+    query = db.query(HelpRequest).filter(HelpRequest.is_deleted.is_(False))
+    if not is_admin:
+        student_ids = _my_student_ids(db, teacher_id)
+        if not student_ids:
+            return []
+        query = query.filter(HelpRequest.student_id.in_(student_ids))
     if status in {s.value for s in HelpRequestStatus}:
         query = query.filter(HelpRequest.status == HelpRequestStatus(status))
     records = (
-        query.order_by(desc(HelpRequest.created_at), desc(HelpRequest.id)).limit(limit).all()
+        query.order_by(
+            case(
+                (HelpRequest.ai_level == "severe", 0),
+                (HelpRequest.ai_level == "moderate", 1),
+                (HelpRequest.ai_level == "mild", 2),
+                else_=3,
+            ),
+            desc(HelpRequest.created_at),
+            desc(HelpRequest.id),
+        ).limit(limit).all()
     )
     return [serialize(db, r, reveal=not r.anonymous) for r in records]
 
 
-def overview_for_teacher(db: Session, teacher_id: int) -> dict:
-    student_ids = _my_student_ids(db, teacher_id)
-    if not student_ids:
-        return {"pending": 0, "processing": 0, "resolved": 0, "total": 0}
-    rows = (
-        db.query(HelpRequest.status)
-        .filter(
-            HelpRequest.student_id.in_(student_ids),
-            HelpRequest.is_deleted.is_(False),
-        )
-        .all()
-    )
+def overview_for_teacher(db: Session, teacher_id: int, *, is_admin: bool = False) -> dict:
+    query = db.query(HelpRequest.status).filter(HelpRequest.is_deleted.is_(False))
+    if not is_admin:
+        student_ids = _my_student_ids(db, teacher_id)
+        if not student_ids:
+            return {"pending": 0, "processing": 0, "resolved": 0, "total": 0}
+        query = query.filter(HelpRequest.student_id.in_(student_ids))
+    rows = query.all()
     counts = {"pending": 0, "processing": 0, "resolved": 0}
     for (st,) in rows:
         key = st.value if st else "pending"

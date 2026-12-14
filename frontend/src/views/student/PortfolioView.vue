@@ -15,7 +15,21 @@
     </SubPageHeader>
     <!-- 移动端下拉刷新：吉祥物指示器（与学业中心 / 工作台共用同一模块） -->
     <PullRefreshIndicator :indicator-style="pull.indicatorStyle" :active="pull.active" />
-    <!-- 顶部标题（桌面端） -->
+    <!-- 网页端页头：与成长档案页统一；移动端仍用下面的旧标题行 -->
+    <StuPageHeader
+      v-if="!isMobile"
+      title="我的作品集"
+      subtitle="项目经历、证书荣誉与个人简历，一处维护，生成简历时自动取用"
+    >
+      <template #actions>
+        <StuButton variant="ghost" size="sm" :disabled="aiLoading" @click="openAISuggest">
+          <AiMascotMark :size="14" style="margin-right:4px" />AI 优化建议
+        </StuButton>
+        <StuButton variant="primary" size="sm" @click="openProjectDialog()">添加项目</StuButton>
+      </template>
+    </StuPageHeader>
+    <div v-if="loading" class="ps-overlay"><PageSkeleton variant="cards" :rows="3" :columns="3" /></div>
+    <!-- 顶部标题（移动端） -->
     <div class="portfolio-header">
       <div>
         <h2 class="portfolio-title">我的作品集</h2>
@@ -24,6 +38,13 @@
       <el-button type="primary" round :loading="aiLoading" @click="openAISuggest">
         <AiMascotMark :size="14" style="margin-right:4px" />AI 优化建议
       </el-button>
+    </div>
+
+    <div v-if="!isMobile" class="portfolio-stats">
+      <StuStat label="项目经历" :value="projects.length" unit="个" hint="项目墙与简历共用" tone="primary" />
+      <StuStat label="证书荣誉" :value="certificates.length" unit="项" hint="含待审核证书" tone="success" />
+      <StuStat label="个人简历" :value="resumes.length" unit="份" hint="可上传多版本" tone="warning" />
+      <StuStat label="学习经历" :value="experiences.length" unit="条" hint="来自成长档案" />
     </div>
 
     <!-- 项目经历 -->
@@ -87,6 +108,24 @@
         </div>
       </div>
       </div><!-- /.projects-wall -->
+    </div>
+
+    <!-- 学习经历（来自成长档案的实践 / 实习 / 学习记录） -->
+    <div class="card">
+      <div class="card-head">
+        <span class="head-bar"></span>
+        <span class="head-title">学习经历</span>
+        <el-button size="small" text type="primary" @click="router.push('/student/growth')">去成长档案维护</el-button>
+      </div>
+      <div v-if="!experiences.length" class="empty-tip">还没有学习经历，可在成长档案里记录实践、实习与学习项目。</div>
+      <div v-for="e in experiences.slice(0, 6)" :key="e.id" class="experience-row">
+        <div class="experience-date">{{ e.date }}</div>
+        <div class="experience-main">
+          <b>{{ e.title }}</b>
+          <p v-if="e.description">{{ e.description }}</p>
+        </div>
+        <el-tag size="small" effect="plain">{{ e.type === 'practice' ? '实践' : '学习' }}</el-tag>
+      </div>
     </div>
 
     <!-- 证书荣誉 -->
@@ -313,21 +352,27 @@
 
 <script setup lang="ts">
 import { ref, reactive, onMounted, nextTick } from 'vue'
+import { useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { Document, Link, Paperclip, Plus } from '@element-plus/icons-vue'
-import AiMascotMark from '@/components/teacher/ui/AiMascotMark.vue'
+import AiMascotMark from '@/components/common/AiMascotMark.vue'
 import SubPageHeader from '@/components/common/SubPageHeader.vue'
+import StuPageHeader from '@/components/student/ui/StuPageHeader.vue'
+import StuButton from '@/components/student/ui/StuButton.vue'
+import StuStat from '@/components/student/ui/StuStat.vue'
 import PullRefreshIndicator from '@/components/common/PullRefreshIndicator.vue'
 import { usePullRefresh } from '@/composables/usePullRefresh'
 import { useResponsive } from '@/composables/useResponsive'
+import PageSkeleton from '@/components/student/ui/PageSkeleton.vue'
 // v6.1 弹窗减负：重表单走全屏子页，轻内容走底部动作面板，删除确认用 actionConfirm（简历相关弹窗保持原样）
 import ResponsivePopup from '@/components/common/ResponsivePopup.vue'
 import ActionSheet from '@/components/common/ActionSheet.vue'
 import { actionConfirm } from '@/composables/useActionSheet'
 import {
-  getProjects, createProject, updateProject, deleteProject,
+  getGrowthRecords, getProjects, createProject, updateProject, deleteProject,
   type StudentProject,
 } from '@/api/growth'
+import type { GrowthRecord } from '@/types'
 import {
   getCertificates, createCertificate, updateCertificate, deleteCertificate,
   getResumes, createResume, setCurrentResume, deleteResume,
@@ -336,9 +381,11 @@ import {
 import { uploadFile } from '@/api/upload'
 
 // ---------- 状态 ----------
+const router = useRouter()
 const projects = ref<StudentProject[]>([])
 const certificates = ref<Certificate[]>([])
 const resumes = ref<Resume[]>([])
+const experiences = ref<GrowthRecord[]>([])
 
 const awardLevels = [
   { value: 'school', label: '校级' },
@@ -367,11 +414,18 @@ function splitTags(s: string) {
 }
 
 // ---------- 数据加载 ----------
+const loading = ref(true)
 async function refreshAll() {
-  const [ps, cs, rs] = await Promise.all([getProjects(), getCertificates(), getResumes()])
-  projects.value = ps
-  certificates.value = cs
-  resumes.value = rs
+  loading.value = true
+  try {
+    const [ps, cs, rs, gs] = await Promise.all([getProjects(), getCertificates(), getResumes(), getGrowthRecords()])
+    experiences.value = (gs || []).filter((g: any) => ['practice', 'internship', 'study'].includes(String(g.type)))
+    projects.value = ps
+    certificates.value = cs
+    resumes.value = rs
+  } finally {
+    loading.value = false
+  }
 }
 onMounted(refreshAll)
 
@@ -589,12 +643,14 @@ function copyToProjectForm() {
 
 <style scoped>
 .portfolio-page {
+  position: relative;
   padding: 16px;
   background: #f8f9fc;
   min-height: 100vh;
   min-height: 100dvh;
   color: #1a1a2e;
 }
+html.dark .portfolio-page { background: #14171c; color: #e8eaee; }
 
 /* 移动端：整屏覆盖子页（与资讯搜索/详情子页同一形式）——
    滑入/滑出时连顶栏与底部导航一起盖住，返回走页面顶部的 SubPageHeader。
@@ -801,6 +857,7 @@ function copyToProjectForm() {
   .pf-ai-btn:disabled { opacity: .5; }
 
   /* 分区：全部透明，靠发丝线与小标题分区 */
+
   .portfolio-page .card {
     background: transparent;
     border: 0;
@@ -994,5 +1051,243 @@ function copyToProjectForm() {
 
   /* 荣誉等级胶囊：整行可换行，触控目标 ≥ 34px */
   .pf-form .pf-chip { padding: 9px 15px; font-size: 13px; }
+}
+/* ===== 网页端：作品集统一到学业中心的白卡体系 ===== */
+@media (min-width: 768px) {
+  .portfolio-stats {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
+    margin-bottom: 12px;
+  }
+  .portfolio-stats article {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    height: 68px;
+    padding: 0 12px;
+    border: 1px solid var(--stu-border, #e9ebee);
+    border-radius: 12px;
+    background: #fff;
+    box-shadow: var(--stu-shadow-sm, 0 1px 2px rgba(17, 19, 24, .04));
+  }
+  .portfolio-stats .ps-icon {
+    flex: 0 0 31px;
+    width: 31px;
+    height: 31px;
+    display: grid;
+    place-items: center;
+    border-radius: 8px;
+    font-size: 11px;
+    font-weight: 700;
+  }
+  .portfolio-stats .ps-icon.blue { background: var(--stu-primary-weak, #eef2ff); color: var(--stu-primary, #4d6bfe); }
+  .portfolio-stats .ps-icon.amber { background: var(--stu-warning-weak, #fffaeb); color: var(--stu-warning, #d97706); }
+  .portfolio-stats .ps-icon.green { background: var(--stu-success-weak, #ecfdf3); color: var(--stu-success, #16a34a); }
+  .portfolio-stats small { display: block; color: var(--stu-muted, #6b7280); font-size: 10px; }
+  .portfolio-stats b { display: block; margin-top: 2px; color: var(--stu-ink, #111318); font-size: 20px; line-height: 1; font-weight: 750; font-variant-numeric: tabular-nums; }
+  .portfolio-stats b em { color: var(--stu-subtle, #9aa0a6); font-size: 9px; font-style: normal; font-weight: 500; }
+  .portfolio-stats article > div > em { display: block; overflow: hidden; margin-top: 3px; color: var(--stu-subtle, #9aa0a6); font-size: 8.5px; font-style: normal; text-overflow: ellipsis; white-space: nowrap; }
+
+
+  .portfolio-page {
+    position: relative;
+    inset: auto;
+    z-index: auto;
+    width: min(calc(100% - 2 * var(--stu-gutter, 32px)), var(--stu-content-max, 1440px));
+    max-width: none;
+    height: 100%;
+    min-height: 0;
+    margin: 0 auto;
+    padding: 24px 0;
+    overflow-y: auto;
+    box-sizing: border-box;
+    background: var(--stu-bg, #f7f8fa);
+    color: var(--stu-ink, #111318);
+  }
+  .portfolio-header {
+    align-items: flex-end;
+    margin-bottom: 14px;
+  }
+  .portfolio-title {
+    font-size: 26px;
+    line-height: 1.2;
+    font-weight: 750;
+    letter-spacing: -.03em;
+    color: var(--stu-ink, #111318);
+  }
+  .portfolio-sub {
+    margin: 5px 0 0;
+    font-size: 12px;
+    color: var(--stu-muted, #6b7280);
+  }
+  .portfolio-page .card {
+    margin-bottom: 12px;
+    padding: 14px 16px;
+    border: 1px solid var(--stu-border, #e9ebee);
+    border-radius: 14px;
+    background: #fff;
+    box-shadow: var(--stu-shadow-sm, 0 1px 2px rgba(17, 19, 24, .04));
+  }
+  .portfolio-page .card-head { margin-bottom: 8px; }
+  .portfolio-page .head-bar {
+    width: 3px;
+    height: 14px;
+    background: linear-gradient(180deg, var(--stu-primary, #4d6bfe), var(--stu-accent, #7c5cff));
+  }
+  .portfolio-page .head-title { font-size: 14px; font-weight: 700; color: var(--stu-ink, #111318); }
+  .portfolio-page .projects-wall {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+    gap: 10px;
+  }
+  .portfolio-page .project-card {
+    padding: 12px;
+    border: 1px solid var(--stu-border, #e9ebee);
+    border-radius: 12px;
+    background: #fbfcfe;
+    box-shadow: none;
+  }
+  .portfolio-page .cert-card {
+    padding: 10px 12px;
+    border: 1px solid var(--stu-border, #e9ebee);
+    border-radius: 10px;
+    background: #fbfcfe;
+  }
+  .portfolio-page .resume-card {
+    border-radius: 10px;
+    border-color: var(--stu-border, #e9ebee);
+    background: #fbfcfe;
+  }
+  .portfolio-page .project-title,
+  .portfolio-page .cert-title { color: var(--stu-ink, #111318); font-size: 12.5px; }
+  .portfolio-page .project-desc,
+  .portfolio-page .cert-desc { color: var(--stu-muted, #6b7280); font-size: 11px; }
+  .portfolio-page .empty-tip { padding: 16px 0; color: var(--stu-subtle, #9aa0a6); font-size: 11.5px; }
+}
+
+.experience-row { display: flex; align-items: flex-start; gap: 12px; padding: 12px 0; border-bottom: 1px dashed #eef0f3; }
+.experience-row:last-child { border-bottom: none; }
+.experience-date { width: 92px; flex-shrink: 0; color: #9ca3af; font-size: 12px; }
+.experience-main { flex: 1; min-width: 0; }
+.experience-main b { display: block; color: #111318; font-size: 14px; }
+.experience-main p { margin: 4px 0 0; color: #6b7280; font-size: 12px; line-height: 1.6; }
+
+/* ===== 网页端视觉升级（2026-12）=====
+   页头与统计换成 Stu 原子组件，旧蓝竖条/图标统计退役；
+   项目墙补真实封面（与成长档案页一致），证书与简历卡统一白卡圆角。 */
+@media (min-width: 768px) {
+  .portfolio-header { display: none; }
+  .portfolio-stats { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; margin-bottom: 18px; }
+
+  .portfolio-page .card {
+    padding: 18px 20px;
+    border: 1px solid #f0f1f3;
+    border-radius: 16px;
+    margin-bottom: 16px;
+  }
+  .portfolio-page .card-head { margin-bottom: 14px; gap: 10px; }
+  .portfolio-page .head-bar { display: none; }
+  .portfolio-page .head-title { font-size: 15px; font-weight: 650; letter-spacing: -.01em; }
+
+  /* 项目墙：卡片顶部显示真实封面，无图用首字占位 */
+  .portfolio-page .projects-wall { grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 14px; }
+  .portfolio-page .project-card {
+    padding: 0;
+    border: 1px solid #f0f1f3;
+    border-radius: 14px;
+    background: #fff;
+    overflow: hidden;
+    transition: box-shadow .18s var(--stu-ease, ease), transform .18s var(--stu-ease, ease);
+  }
+  .portfolio-page .project-card:hover {
+    box-shadow: var(--stu-shadow-md, 0 8px 24px rgba(17, 19, 24, .06));
+    transform: translateY(-1px);
+  }
+  .portfolio-page .project-cover {
+    display: block;
+    position: relative;
+    height: 126px;
+    border-radius: 0;
+    overflow: hidden;
+    background: linear-gradient(135deg, #eef2ff, #f6f2ff);
+  }
+  .portfolio-page .project-cover-img { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  .portfolio-page .project-cover-img :deep(img) { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .portfolio-page .project-cover-fallback { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; }
+  .portfolio-page .project-cover-fallback span { font-size: 34px; font-weight: 700; color: #b9c3ff; }
+  .portfolio-page .project-cover-grad { display: none; }
+  .portfolio-page .project-cover-badge {
+    position: absolute; right: 8px; bottom: 8px;
+    padding: 1px 6px; border-radius: 6px;
+    background: rgba(17, 19, 24, .6); color: #fff; font-size: 10px;
+  }
+  .portfolio-page .project-cover-txt,
+  .portfolio-page .project-cover-acts { display: none; }
+
+  .portfolio-page .project-card > .project-head,
+  .portfolio-page .project-card > .project-meta,
+  .portfolio-page .project-card > .project-tags,
+  .portfolio-page .project-card > .project-desc,
+  .portfolio-page .project-card > .project-links { padding-left: 16px; padding-right: 16px; }
+  .portfolio-page .project-card > .project-head { padding-top: 14px; }
+  .portfolio-page .project-card > .project-links { padding-bottom: 14px; }
+
+  .portfolio-page .project-title,
+  .portfolio-page .cert-title { font-size: 14px; }
+  .portfolio-page .project-meta,
+  .portfolio-page .cert-meta { font-size: 12px; color: var(--stu-muted, #6b7280); }
+  .portfolio-page .project-desc,
+  .portfolio-page .cert-desc { font-size: 12.5px; line-height: 1.65; color: var(--stu-muted, #6b7280); }
+  .portfolio-page .project-tags { gap: 6px; margin-top: 8px; }
+
+  .portfolio-page .cert-card {
+    padding: 14px 16px;
+    border-radius: 12px;
+    background: #fff;
+    margin-bottom: 12px;
+  }
+  .portfolio-page .cert-card:last-child { margin-bottom: 0; }
+  .portfolio-page .cert-img { width: 112px; height: 76px; border-radius: 9px; border-color: #eceef1; }
+
+  .portfolio-page .resume-card {
+    padding: 12px 16px;
+    border-radius: 12px;
+    background: #fff;
+    border-color: #f0f1f3;
+  }
+  .portfolio-page .resume-current {
+    border-color: rgba(77, 107, 254, .45);
+    background: rgba(77, 107, 254, .04);
+  }
+  .portfolio-page .resume-card + .resume-card { margin-top: 10px; }
+
+  .portfolio-page .experience-row { padding: 12px 0; border-bottom: 1px solid #f1f2f4; }
+  .portfolio-page .experience-date { width: 96px; color: var(--stu-subtle, #9aa0a6); font-size: 12px; }
+  .portfolio-page .experience-main b { font-size: 13.5px; }
+  .portfolio-page .experience-main p { font-size: 12px; color: var(--stu-muted, #6b7280); }
+
+  /* 深色：卡片与文字跟随主题 */
+  html.dark .portfolio-page { background: transparent; }
+  html.dark .portfolio-page .card,
+  html.dark .portfolio-page .project-card,
+  html.dark .portfolio-page .cert-card,
+  html.dark .portfolio-page .resume-card {
+    background: var(--stu-surface, #1a1d23);
+    border-color: var(--stu-border, #2a2f39);
+  }
+  html.dark .portfolio-page .head-title,
+  html.dark .portfolio-page .project-title,
+  html.dark .portfolio-page .cert-title,
+  html.dark .portfolio-page .resume-name,
+  html.dark .portfolio-page .experience-main b { color: var(--stu-ink, #e8eaee); }
+  html.dark .portfolio-page .project-desc,
+  html.dark .portfolio-page .cert-desc,
+  html.dark .portfolio-page .experience-main p,
+  html.dark .portfolio-page .project-meta,
+  html.dark .portfolio-page .cert-meta { color: var(--stu-muted, #9aa3af); }
+  html.dark .portfolio-page .experience-row { border-bottom-color: #242932; }
+  html.dark .portfolio-page .project-cover-fallback { background: rgba(77, 107, 254, .16); }
+  html.dark .portfolio-page .project-cover-fallback span { color: #aab9ff; }
 }
 </style>

@@ -81,7 +81,6 @@ import { Microphone, PhoneFilled } from '@element-plus/icons-vue'
 import { getToken } from '@/utils/token'
 import { useVoiceCall, type VoiceState } from '@/composables/useVoiceCall'
 import { useEmotionDetection, type EmotionSnapshot } from '@/composables/useEmotionDetection'
-import { batchRecordEmotion } from '@/api/emotion'
 import { useResponsive } from '@/composables/useResponsive'
 import VoiceMascot from './VoiceMascot.vue'
 import { useSiteConfig } from '@/composables/useSiteConfig'
@@ -314,24 +313,13 @@ watch(() => props.visible, async (v) => {
     if (callState.value === 'idle') void beginCall()
   } else {
     cancelPlayback()
-    await flushEmotionRecords()
+    // 情绪记录统一由后端 WebSocket 在连接关闭时落库，前端只清空本地时间线，
+    // 避免结束通话时两处各写一遍造成重复记录。
+    emotionDetection.clearTimeline()
     emotionDetection.stop()
     endCall()
   }
 })
-
-// 挂断/关闭时批量上报情绪（情绪树洞）
-async function flushEmotionRecords() {
-  const timeline = emotionDetection.timeline.value
-  if (!timeline.length) return
-  const records = timeline.slice(-200).map((s) => ({ emotion: s.emotion, confidence: s.confidence }))
-  emotionDetection.clearTimeline()
-  try {
-    await batchRecordEmotion(records)
-  } catch {
-    // 静默失败不阻断挂断
-  }
-}
 
 /**
  * 接通并让智能体先开口（豆包式：拨通即自动接通，无需人为开启语音）。
@@ -383,7 +371,8 @@ defineExpose({ beginCall, primeAudio, prewarmEmotion })
 function handleClose() {
   cancelPlayback()
   endCall()
-  flushEmotionRecords()
+  // 与面板关闭一致：落库由后端 WebSocket 关闭时完成，前端不重复上报
+  emotionDetection.clearTimeline()
   emotionDetection.stop()
   emit('close')
 }

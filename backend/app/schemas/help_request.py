@@ -25,6 +25,10 @@ class HelpRequestOut(BaseModel):
     teacher_name: str = ""
     reply: str | None = None
     replied_at: str = ""
+    # AI 分诊：mild / moderate / severe
+    ai_level: str | None = None
+    ai_reason: str | None = None
+    ai_handled: bool = False
     created_at: str = ""
 
 

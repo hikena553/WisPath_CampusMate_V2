@@ -1,4 +1,5 @@
-"""绵城印象爬虫服务：抓取 → 入库 → 更新缓存"""
+"""绵城印象爬虫服务：抓取 → 增量入库 → 更新缓存"""
+import json
 import logging
 import threading
 import time
@@ -10,6 +11,7 @@ from sqlalchemy.orm import Session
 
 from app.core.database import SessionLocal
 from app.models.campus import CampusImpressionItem
+from app.models.setting import SystemSetting
 from app.utils.announcement_parser import (
     AnnouncementItem,
     parse_system_entries,
@@ -51,6 +53,9 @@ COLLEGES = {
 _impression_cache: list[dict] | None = None
 _impression_cache_ts = 0.0
 IMPRESSION_TTL = 300
+# 资讯保留策略：库内保留 7 天，后台每周清理一次；累计抓取/清理量写入 system_settings
+IMPRESSION_RETENTION_DAYS = 7
+_STATS_KEY = "campus_impression_stats"
 # 同一时刻只允许一个后台刷新在跑（爬虫是同步阻塞网络请求，重复触发只会白烧带宽）
 _refresh_lock = threading.Lock()
 _refresh_running = False
@@ -204,17 +209,28 @@ def crawl_all() -> list[AnnouncementItem]:
     return results
 
 
-def _save_to_db(items: list[AnnouncementItem]) -> None:
-    """将爬取结果写入数据库（全表替换）。
+def _save_to_db(items: list[AnnouncementItem]) -> int:
+    """增量入库：按 URL（空 URL 用 source+title）去重，返回本次新增条数。
 
-    注意：使用 delete-all + insert 模式，在 delete 之后、commit 之前若进程异常退出，
-    会导致数据丢失。当前设计由 refresh_impression_data 作为单一写入者保证安全性。
+    不再每次抓取清空全表：历史资讯保留在库，由每周清理任务按保留期删除；
+    这样「最新资讯」能积累多天内容，前端按日期倒序 + 分页展示。
     """
     db: Session = SessionLocal()
     try:
-        db.query(CampusImpressionItem).delete()
+        existing: set[str] = set()
+        for url, source, title in db.query(
+            CampusImpressionItem.url, CampusImpressionItem.source, CampusImpressionItem.title
+        ).all():
+            key = (url or "").strip() or f"{source}|{title}"
+            existing.add(key)
+
         now = time.strftime("%Y-%m-%d %H:%M:%S")
+        inserted = 0
         for it in items:
+            key = (it.url or "").strip() or f"{it.source}|{it.title}"
+            if key in existing:
+                continue
+            existing.add(key)
             db.add(CampusImpressionItem(
                 source=it.source,
                 college_key=it.college_key,
@@ -224,16 +240,99 @@ def _save_to_db(items: list[AnnouncementItem]) -> None:
                 date=it.date,
                 fetched_at=now,
             ))
+            inserted += 1
         db.commit()
+
+        if inserted:
+            stats = _read_stats(db)
+            stats["total_crawled"] = int(stats.get("total_crawled") or 0) + inserted
+            stats["last_crawl_at"] = now
+            stats["last_crawl_new"] = inserted
+            stats["last_crawl_total"] = db.query(CampusImpressionItem).count()
+            _write_stats(db, stats)
+            db.commit()
+        return inserted
     except Exception as e:
         db.rollback()
         logger.exception("save impression failed: %s", e)
+        return 0
+    finally:
+        db.close()
+
+
+def _read_stats(db: Session) -> dict:
+    row = db.query(SystemSetting).filter(SystemSetting.key == _STATS_KEY).first()
+    if not row or not row.value:
+        return {}
+    try:
+        data = json.loads(row.value)
+        return data if isinstance(data, dict) else {}
+    except (TypeError, ValueError):
+        return {}
+
+
+def _write_stats(db: Session, stats: dict) -> None:
+    payload = json.dumps(stats, ensure_ascii=False)
+    row = db.query(SystemSetting).filter(SystemSetting.key == _STATS_KEY).first()
+    if row:
+        row.value = payload
+    else:
+        db.add(SystemSetting(key=_STATS_KEY, value=payload, description="校园资讯抓取累计统计"))
+
+
+def _load_impression_rows() -> list[dict]:
+    """从库里读取全部保留期内的资讯：发布日期倒序，无日期排最后。"""
+    db: Session = SessionLocal()
+    try:
+        rows = db.query(CampusImpressionItem).order_by(
+            CampusImpressionItem.date.is_(None),
+            CampusImpressionItem.date.desc(),
+            CampusImpressionItem.id.desc(),
+        ).all()
+        return [
+            {"source": r.source, "college_key": r.college_key, "title": r.title,
+             "image_url": r.image_url, "url": r.url, "date": r.date, "fetched_at": r.fetched_at}
+            for r in rows
+        ]
+    finally:
+        db.close()
+
+
+def purge_expired_impressions(retention_days: int = IMPRESSION_RETENTION_DAYS) -> int:
+    """每周清理：删除抓取时间超过保留期的资讯，并把累计删除量写入系统设置。"""
+    db: Session = SessionLocal()
+    try:
+        cutoff = time.strftime(
+            "%Y-%m-%d %H:%M:%S",
+            time.localtime(time.time() - retention_days * 86400),
+        )
+        deleted = db.query(CampusImpressionItem).filter(
+            CampusImpressionItem.fetched_at < cutoff
+        ).delete(synchronize_session=False)
+        db.commit()
+
+        stats = _read_stats(db)
+        stats["total_purged"] = int(stats.get("total_purged") or 0) + int(deleted)
+        stats["last_purge_at"] = time.strftime("%Y-%m-%d %H:%M:%S")
+        stats["last_purge_deleted"] = int(deleted)
+        stats["last_purge_retention_days"] = retention_days
+        _write_stats(db, stats)
+        db.commit()
+
+        _set_impression_cache(_load_impression_rows())
+        if deleted:
+            logger.info("[资讯保留] 已清理 %d 条超过 %d 天的资讯", deleted, retention_days)
+        return int(deleted)
+    except Exception:
+        db.rollback()
+        logger.exception("purge impression failed")
+        return 0
     finally:
         db.close()
 
 
 def refresh_impression_data() -> list[dict]:
-    """定时任务入口：先入库再更新缓存。
+    """定时任务入口：先增量入库，再从库里回读全部保留数据更新缓存。
 
     注意：本函数包含同步阻塞网络请求，应在后台线程中调用（如 asyncio.to_thread），
     不要在 FastAPI 异步事件循环中直接调用。
@@ -241,7 +340,7 @@ def refresh_impression_data() -> list[dict]:
     try:
         items = crawl_all()
         _save_to_db(items)
-        data = [vars(i) for i in items]
+        data = _load_impression_rows()
         _set_impression_cache(data)
         return data
     except Exception:

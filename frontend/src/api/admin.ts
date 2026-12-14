@@ -125,18 +125,7 @@ export function saveEmbeddingConfig(data: { model?: string; base_url?: string; a
   return request.post<EmbeddingConfig>('/admin/knowledge/embedding-config', data)
 }
 
-// 教师管理
-export interface TeacherInfo {
-  id: number
-  username: string
-  name: string
-  college: string | null
-  avatar: string | null
-  title: string | null
-  department: string | null
-  student_count: number
-}
-
+// 学生管理
 export interface StudentBrief {
   id: number
   username: string
@@ -146,30 +135,15 @@ export interface StudentBrief {
   avatar: string | null
   score: number
   crisis_level: string | null
+  department?: string | null
+  major_id?: number | null
+  class_group_id?: number | null
+  grade?: string | null
+  education?: string | null
+  is_active?: boolean
+  last_active_at?: string | null
 }
 
-export function getTeacherList(params?: { search?: string } & PaginationParams) {
-  return request.get<PaginatedResponse<TeacherInfo>>('/admin/teachers', { params })
-}
-
-export function getTeacherStudents(teacherId: number) {
-  return request.get<StudentBrief[]>(`/admin/teachers/${teacherId}/students`)
-}
-
-// 教师管理
-export function createTeacher(data: { username: string; name: string; college?: string; title?: string; department?: string; gender?: string; phone?: string }) {
-  return request.post<TeacherInfo>('/admin/teachers', data)
-}
-
-export function deleteTeacher(id: number) {
-  return request.delete<{ message: string }>(`/admin/teachers/${id}`)
-}
-
-export function batchDeleteTeachers(ids: number[]) {
-  return request.delete<{ message: string }>('/admin/teachers/batch', { data: { ids } })
-}
-
-// 学生管理
 export function getStudentList(params?: { search?: string; college?: string; class_name?: string } & PaginationParams) {
   return request.get<PaginatedResponse<StudentBrief>>('/admin/students', { params })
 }
@@ -189,8 +163,14 @@ export function getStudentStats() {
 }
 
 // 密码管理
+export interface ResetPasswordResult {
+  message: string
+  initial_password: string
+  hint?: string
+}
+
 export function resetPassword(userId: number) {
-  return request.post<{ message: string }>(`/admin/reset-password/${userId}`)
+  return request.post<ResetPasswordResult>(`/admin/reset-password/${userId}`)
 }
 
 // ===== 顶栏消息中心（密码重置申请 / 待处理反馈） =====
@@ -223,7 +203,7 @@ export function rejectPasswordReset(id: number, note?: string) {
 }
 
 // 数据导入导出
-export function exportData(role: 'student' | 'teacher') {
+export function exportData(role: 'student') {
   return request.get('/admin/export', { params: { role }, responseType: 'blob' })
 }
 
@@ -234,38 +214,25 @@ export interface ImportResult {
   errors: string[]
 }
 
-export function importData(role: 'student' | 'teacher', file: File) {
+export function importData(role: 'student', file: File) {
   const formData = new FormData()
   formData.append('file', file)
   return request.post<ImportResult>(`/admin/import?role=${role}`, formData)
 }
 
-// 任务下发：管理员指派任务给教师，自动进入该教师的日程任务清单
-export interface AdminTaskCreate {
-  teacher_id: number
-  title: string
-  detail?: string | null
-  priority?: 'high' | 'mid' | 'low'
-  remind_at?: string | null
-  due_at?: string | null
-}
-
-export function dispatchTeacherTask(data: AdminTaskCreate) {
-  return request.post('/admin/tasks', data)
-}
-
 export interface DashboardStats {
-  teacher_count: number
+  admin_count?: number
+  teacher_count?: number
   student_count: number
   college_count: number
   knowledge_count: number
   document_count: number
   student_gender_stats: Record<string, number>
-  teacher_gender_stats: Record<string, number>
+  teacher_gender_stats?: Record<string, number>
   conversation_count: number
   message_count: number
   college_stats: { college: string; count: number }[]
-  teacher_college_stats: { college: string; count: number }[]
+  teacher_college_stats?: { college: string; count: number }[]
   crisis_stats: { level: string; count: number }[]
   avg_response_time?: number
 }
@@ -306,6 +273,8 @@ export interface AdminFeedItem {
   author: string | null
   source_name: string | null
   is_highlight: boolean
+  review_status?: 'pending' | 'approved' | 'rejected'
+  review_note?: string | null
   meta: Record<string, any>
   published_at: string | null
   created_at: string | null
@@ -337,7 +306,7 @@ export function getAdminFeedItems(params: {
   return request.get<PaginatedResponse<AdminFeedItem>>('/admin/feeds/items', { params })
 }
 
-export function updateAdminFeedItem(id: number, body: { is_highlight?: boolean }) {
+export function updateAdminFeedItem(id: number, body: { is_highlight?: boolean; review_status?: 'pending' | 'approved' | 'rejected'; review_note?: string }) {
   return request.patch<AdminFeedItem>(`/admin/feeds/items/${id}`, body)
 }
 
@@ -349,6 +318,48 @@ export function refreshAdminFeeds(sourceType: FeedSourceType | 'all' = 'all') {
   return request.post<{ inserted: number; sources: Record<string, { fetched: number; inserted: number }>; errors: string[] }>(
     `/admin/feeds/refresh?source_type=${sourceType}`,
   )
+}
+
+// ==================== 统一内容列表（学习资源 + 外部资讯） ====================
+
+export type ContentType = 'study' | 'feed'
+
+export interface AdminContentItem {
+  content_type: ContentType
+  id: number
+  title: string
+  category: string
+  category_label: string
+  summary: string | null
+  description: string | null
+  source: string
+  link: string | null
+  file_url: string | null
+  link_url: string | null
+  cover_url: string | null
+  status: string
+  status_label: string
+  is_highlight: boolean
+  course_id: number | null
+  sub_type: string | null
+  sub_type_label: string | null
+  created_at: string | null
+  published_at: string | null
+}
+
+export function getAdminContents(params: {
+  content_type?: ContentType | 'all'
+  q?: string
+  category?: string
+  page?: number
+  page_size?: number
+}) {
+  return request.get<PaginatedResponse<AdminContentItem>>('/admin/contents', { params })
+}
+
+/** 按需从原文提取约 300 字摘要（仅外部资讯），结果会缓存在后端 */
+export function generateContentSummary(id: number) {
+  return request.post<{ summary: string; cached: boolean }>(`/admin/contents/feed/${id}/summary`)
 }
 
 // ==================== 资讯账号管理（管理端） ====================
@@ -543,4 +554,19 @@ export function getSystemOverview() {
 
 export function runMaintenance(action: 'refresh_feeds' | 'reindex_knowledge') {
   return request.post<{ action: string; ok: boolean; result: any }>('/admin/system/maintenance', { action })
+}
+
+// ---------- 运营趋势 ----------
+export interface DashboardTrends {
+  days: string[]
+  dau: number[]
+  messages: number[]
+  tool_calls: number[]
+  resource_views: number[]
+  checkins: number[]
+  top_resources: { id: number; title: string; category: string; view_count: number; download_count: number }[]
+}
+
+export function getDashboardTrends(days = 30) {
+  return request.get<DashboardTrends>('/admin/dashboard/trends', { params: { days } })
 }

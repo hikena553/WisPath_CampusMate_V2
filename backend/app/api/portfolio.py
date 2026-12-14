@@ -4,14 +4,16 @@ from datetime import datetime
 from pathlib import Path
 
 from fastapi import APIRouter, Depends, HTTPException
+from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
 from app.core.database import get_db
-from app.core.deps import get_current_user
-from app.models.user import User
+from app.core.deps import get_current_user, require_role
+from app.models.certificate import Certificate, CertStatus
+from app.models.user import User, UserRole
 from app.schemas.portfolio import (
-    CertificateCreate, CertificateOut, ResumeCreate, ResumeGenerateIn, ResumeMatchIn,
-    ResumeMatchOut, ResumeOut,
+    CertificateCreate, CertificateOut, AdminCertificateOut, ResumeCreate, ResumeGenerateIn,
+    ResumeMatchIn, ResumeMatchOut, ResumeOut,
 )
 from app.services import portfolio_service, resume_export
 
@@ -47,6 +49,80 @@ def update_certificate(
 @router.delete("/certificates/{cert_id}")
 def delete_certificate(cert_id: int, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
     return portfolio_service.delete_certificate(db, current_user, cert_id)
+
+
+class CertificateReviewIn(BaseModel):
+    action: str  # approve / reject
+    note: str | None = None
+
+
+@router.get("/certificates/admin/list", response_model=list[AdminCertificateOut])
+def list_certificates_for_admin(
+    status: str | None = None,
+    keyword: str | None = None,
+    db: Session = Depends(get_db),
+    _admin: User = Depends(require_role(UserRole.ADMIN)),
+):
+    """管理端证书审核列表：默认全部，可按 pending/approved/rejected 过滤。"""
+    query = db.query(Certificate, User).join(User, User.id == Certificate.student_id)
+    if status in ("pending", "approved", "rejected"):
+        query = query.filter(Certificate.status == CertStatus(status))
+    if keyword and keyword.strip():
+        kw = f"%{keyword.strip()}%"
+        query = query.filter(
+            (Certificate.title.like(kw)) | (User.name.like(kw)) | (User.username.like(kw))
+        )
+    rows = query.order_by(Certificate.created_at.desc(), Certificate.id.desc()).limit(500).all()
+    return [
+        AdminCertificateOut(
+            **CertificateOut.model_validate(cert).model_dump(),
+            student_name=student.name,
+            student_username=student.username,
+            college=student.college,
+            class_name=student.class_name,
+        )
+        for cert, student in rows
+    ]
+
+
+@router.post("/certificates/{cert_id}/review", response_model=CertificateOut)
+def review_certificate(
+    cert_id: int,
+    body: CertificateReviewIn,
+    db: Session = Depends(get_db),
+    admin: User = Depends(require_role(UserRole.ADMIN)),
+):
+    """管理员审核学生证书：approve 通过，reject 驳回。"""
+    cert = db.query(Certificate).filter(Certificate.id == cert_id).first()
+    if not cert:
+        raise HTTPException(404, "证书不存在")
+    if body.action not in ("approve", "reject"):
+        raise HTTPException(400, "action 必须为 approve 或 reject")
+    approved = body.action == "approve"
+    cert.status = CertStatus.APPROVED if approved else CertStatus.REJECTED
+    db.commit()
+    db.refresh(cert)
+
+    # 审核结果回推学生：消息中心可见，点进去是作品集
+    try:
+        from app.services.notification_service import send_notification
+        note = (body.note or "").strip()
+        send_notification(
+            db,
+            user_id=cert.student_id,
+            title="证书审核通过" if approved else "证书被驳回",
+            content=(
+                f"「{cert.title}」已通过审核。" if approved
+                else f"「{cert.title}」未通过审核。" + (f"原因：{note}" if note else "")
+            ),
+            link="/student/portfolio",
+            related_id=cert.id,
+            sender_id=admin.id,
+        )
+    except Exception:
+        # 通知失败不影响审核结果
+        pass
+    return cert
 
 
 # ==================== 个人简历 ====================

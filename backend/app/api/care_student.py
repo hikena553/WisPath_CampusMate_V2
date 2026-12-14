@@ -12,6 +12,7 @@ from app.core.database import get_db
 from app.core.deps import require_role
 from app.models.user import User, UserRole
 from app.schemas.care_center import (
+    StudentCareEventOut,
     StudentCarePraiseOut,
     StudentCareRecordOut,
     StudentCareSummary,
@@ -54,3 +55,8 @@ def my_records(user: User = Depends(_student_only), db: Session = Depends(get_db
 @router.get("/visits", response_model=list[StudentCareVisitOut])
 def my_visits(user: User = Depends(_student_only), db: Session = Depends(get_db)):
     return care_center_service.list_student_care(db, user.id)["visits"]
+
+
+@router.get("/events", response_model=list[StudentCareEventOut])
+def my_events(user: User = Depends(_student_only), db: Session = Depends(get_db)):
+    return care_center_service.list_student_care(db, user.id)["events"]

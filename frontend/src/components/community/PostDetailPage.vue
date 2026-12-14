@@ -11,6 +11,7 @@
       <div
         v-if="visible"
         class="pdp-root"
+        :class="{ 'is-web': !postDetailIsMobile }"
         role="dialog"
         aria-modal="true"
         :aria-label="'帖子详情：' + (post?.title || '')"
@@ -89,26 +90,83 @@
                 <span class="pdp-meta-text">{{ post.view_count }} 浏览</span>
               </div>
 
-              <!-- 正文：纯文本，保留用户手打的换行（white-space: pre-wrap） -->
-              <div v-if="post.content" class="pdp-content">{{ post.content }}</div>
+              <!-- 桌面左栏封面：与信息流卡片完全一致（同一张图 / 同一段封面文字），
+                   不再把整组配图或整篇正文搬过来；手机端隐藏（手机走正文九宫格） -->
+              <div
+                v-if="coverImage || coverText"
+                class="pdp-cover"
+                :class="coverImage ? 'has-image' : `tone-${coverTone}`"
+              >
+                <img v-if="coverImage" :src="coverImage" alt="" />
+                <p v-else class="pdp-cover-text">{{ coverText }}</p>
+              </div>
 
-              <!-- 配图：单图走整幅（保留原始比例），多图走网格；点开可全屏预览。
+              <!-- 摘要：正文自带摘要直接用；没有则后端抓原文生成（AI 不可用退化为本地抽取） -->
+              <section v-if="summaryLoading || summary" class="pdp-summary">
+                <div v-if="summaryAi" class="pdp-summary-head">
+                  <span class="pdp-summary-badge">AI 生成</span>
+                </div>
+                <p v-if="summaryParts.body" class="pdp-summary-text">{{ summaryParts.body }}</p>
+                <p v-if="summaryParts.credit" class="pdp-summary-credit">{{ summaryParts.credit }}</p>
+                <div v-if="!summary" class="pdp-summary-loading"><i /><i /></div>
+              </section>
+
+              <!-- 正文：按空行分段，每段首行缩进两字；用户手打的换行原样保留 -->
+              <div v-if="contentParagraphs.length" class="pdp-content">
+                <p v-for="(para, i) in contentParagraphs" :key="i" class="pdp-para">{{ para }}</p>
+              </div>
+
+              <!-- 手机端配图：单图走整幅，多图走网格；点开可全屏预览。
                    z-index 3000 是必须的：本页根节点 2600，预览层若用组件默认的 2000
                    会被整页盖在下面，点了像没反应。 -->
-              <div v-if="post.images?.length" class="pdp-imgs" :data-count="post.images.length">
+              <div v-if="galleryImages.length" class="pdp-imgs" :data-count="galleryImages.length">
                 <el-image
-                  v-for="(img, i) in post.images"
+                  v-for="(img, i) in galleryImages"
                   :key="img + i"
                   class="pdp-img"
                   :src="img"
                   fit="cover"
-                  :preview-src-list="post.images"
+                  :preview-src-list="galleryImages"
                   :initial-index="i"
                   :z-index="3000"
                   preview-teleported
                   loading="lazy"
                 />
               </div>
+
+              <!-- 桌面端：封面之外的配图放在右栏正文后，左栏封面只保留与卡片一致的那一张 -->
+              <div v-if="extraImages.length" class="pdp-extra-imgs" :data-count="extraImages.length">
+                <el-image
+                  v-for="(img, i) in extraImages"
+                  :key="'x' + img + i"
+                  class="pdp-img"
+                  :src="img"
+                  fit="cover"
+                  :preview-src-list="extraImages"
+                  :initial-index="i"
+                  :z-index="3000"
+                  preview-teleported
+                  loading="lazy"
+                />
+              </div>
+
+              <!-- 文末原文链接：正文里的「原文链接：https://…」已从正文剥离，统一在这里可点跳转 -->
+              <section v-if="sourceLinks.length" class="pdp-source">
+                <div class="pdp-source-head">原文链接</div>
+                <a
+                  v-for="link in sourceLinks"
+                  :key="link.url"
+                  class="pdp-source-link"
+                  :href="link.url"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  :title="link.url"
+                >
+                  <el-icon :size="15"><Link /></el-icon>
+                  <span class="pdp-source-name">{{ link.title || post.title }}</span>
+                  <span class="pdp-source-go">↗</span>
+                </a>
+              </section>
             </article>
 
             <!-- ③ 评论区：标题口径（共 N 条评论）、头像尺寸、行距全部对齐资讯详情 -->
@@ -152,7 +210,8 @@
 
         <!-- ④ 底部输入栏：滚动区之外的一行，键盘弹出时用 --kb-offset 顶上去。
              右侧互动列（点赞 / 评论）与资讯详情同构，正文滚到多深都能点。 -->
-        <div v-if="post && !error" ref="composerRef" class="pdp-composer">
+        <div v-if="post && !error" class="pdp-composer-row">
+          <div ref="composerRef" class="pdp-composer">
           <div class="pdp-input-wrap">
             <textarea
               ref="textareaRef"
@@ -190,6 +249,34 @@
             </button>
           </div>
         </div>
+        </div>
+
+        <!-- ⑤ 划词翻译：选中正文里的英文 → 选区旁浮出「翻译」胶囊 -->
+        <div
+          v-if="selectionPill.visible"
+          ref="pillRef"
+          class="pdp-sel-pill"
+          :style="pillStyle"
+          @mousedown.prevent
+        >
+          <button type="button" class="pdp-sel-btn" @click="translateCurrentSelection">
+            <span class="pdp-sel-logo">绵</span>
+            <span>翻译</span>
+          </button>
+        </div>
+
+        <!-- 翻译结果浮层：跟着选区出现，不打断阅读 -->
+        <div v-if="translatePanel.open" ref="panelRef" class="pdp-tr-panel" :style="panelStyle">
+          <div class="pdp-tr-head">
+            <span class="pdp-tr-title">
+              <i class="pdp-tr-dot" />绵小城翻译
+              <span v-if="translatePanel.provider" class="pdp-tr-provider">{{ translatePanel.provider }}</span>
+            </span>
+            <button type="button" class="pdp-tr-close" aria-label="关闭翻译" @click="closeTranslate">×</button>
+          </div>
+          <p v-if="translatePanel.loading" class="pdp-tr-loading">正在翻译…</p>
+          <p v-else class="pdp-tr-text">{{ translatePanel.text }}</p>
+        </div>
       </div>
     </Transition>
   </Teleport>
@@ -211,15 +298,20 @@
  * 用法（父页 v-if 控制挂载，挂载即打开）：
  *   <PostDetailPage v-if="id" :post-id="id" @close="onLeaving" @closed="id = 0" />
  */
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import { ElMessage } from 'element-plus'
 import {
-  ArrowLeft, ChatDotRound, DocumentDelete, Refresh, Share, Star, StarFilled,
+  ArrowLeft, ChatDotRound, DocumentDelete, Link, Refresh, Share, Star, StarFilled,
 } from '@element-plus/icons-vue'
 import {
-  getPost, toggleLike, getComments, createComment, deleteComment, deletePost,
+  getPost, getPostSummary, translateSelection as requestTranslation,
+  toggleLike, getComments, createComment, deleteComment, deletePost,
   type CommunityPost, type CommunityComment,
 } from '@/api/community'
+import {
+  communityCoverImage, communityCoverText, communityCoverTone,
+  extractCommunitySourceLinks, isUsableCommunityImage, stripCommunitySourceLines,
+} from '@/utils/communityCover'
 import { followUser, unfollowUser } from '@/api/social'
 import { actionConfirm } from '@/composables/useActionSheet'
 import { useBackLayer } from '@/composables/useBackLayer'
@@ -236,7 +328,9 @@ const props = withDefaults(defineProps<{
    * 否则详情页会被主页整个盖住，点了像没反应。
    */
   zIndex?: number
-}>(), { zIndex: 2600 })
+  /** 从卡片「评论」按钮进入时，打开后自动聚焦底部评论框 */
+  focusComment?: boolean
+}>(), { zIndex: 2600, focusComment: false })
 const emit = defineEmits<{
   /** 开始退场（.subpage 300ms 右滑）：父页据此立刻让下层归位 */
   (e: 'close'): void
@@ -247,6 +341,65 @@ const emit = defineEmits<{
 }>()
 
 const post = ref<CommunityPost | null>(null)
+/** 帖子正文里内嵌的 <img>（资讯账号转发时常见）：抽出来走图片区，正文只留纯文本 */
+const contentImages = computed(() => {
+  const raw = post.value?.content || ''
+  const urls: string[] = []
+  const re = /<img[^>]+src=["']([^"']+)["']/gi
+  let m: RegExpExecArray | null
+  while ((m = re.exec(raw))) { if (m[1]) urls.push(m[1]) }
+  return urls
+})
+/** 汇总帖：正文里的图是各条资讯的插图，不是这篇帖子的封面/配图 */
+const isDigestPost = computed(() =>
+  post.value
+    ? extractCommunitySourceLinks(post.value.content, post.value.title).length >= 3
+    : false,
+)
+const galleryImages = computed(() => {
+  // 分享卡/占位图不进图库，避免详情右栏又出现一张宽幅截图
+  const list = (post.value?.images || []).filter(isUsableCommunityImage)
+  if (!isDigestPost.value) {
+    for (const url of contentImages.value) {
+      if (isUsableCommunityImage(url) && !list.includes(url)) list.push(url)
+    }
+  }
+  return list
+})
+/** 桌面左栏封面：与信息流卡片同一张图，不换成整组配图 */
+const coverImage = computed(() => (post.value ? communityCoverImage(post.value) : ''))
+/** 桌面左栏文字封面：与卡片同一段话（自定义封面或正文首段 56 字） */
+const coverText = computed(() => (post.value ? communityCoverText(post.value) : ''))
+const coverTone = computed(() => (post.value ? communityCoverTone(post.value) : 0))
+/** 封面之外的配图：手机端仍走正文九宫格，桌面端放在右栏正文后 */
+const extraImages = computed(() =>
+  galleryImages.value.filter((url) => url !== coverImage.value),
+)
+/** 正文里的原文链接：抽出来在文末渲染成可点击链接 */
+const sourceLinks = computed(() =>
+  post.value ? extractCommunitySourceLinks(post.value.content, post.value.title) : [],
+)
+/** 正文纯文本化：去掉标签 / 常见实体 / 来源与原文行（链接统一放文末） */
+const contentText = computed(() => {
+  const raw = post.value?.content || ''
+  const text = raw
+    .replace(/<img[^>\n]*>?/gi, ' ')
+    .replace(/<[a-zA-Z/!][^>\n]*>?/g, ' ')
+    .replace(/&nbsp;/gi, ' ')
+    .replace(/&amp;/gi, '&')
+    .replace(/&lt;/gi, '<')
+    .replace(/&gt;/gi, '>')
+    .replace(/&quot;/gi, '"')
+    .replace(/&#39;/gi, "'")
+    .replace(/[ \t]+/g, ' ')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim()
+  return stripCommunitySourceLines(text)
+})
+/** 正文按空行拆段：每段独立首行缩进，长帖不会只有第一行缩进 */
+const contentParagraphs = computed(() =>
+  contentText.value.split(/\n{2,}/).map((p) => p.trim()).filter(Boolean),
+)
 /** 当前已加载的帖子 id：父页换帖时用来判断要不要重载 */
 const loadedId = ref(0)
 const comments = ref<CommunityComment[]>([])
@@ -260,12 +413,38 @@ const sending = ref(false)
 const draft = ref('')
 const myId = ref<number | null>(null)
 const likePop = ref(false)
+/** 摘要：正文没带摘要时由后端抓原文生成（LLM 不可用会退化成本地抽取） */
+const summary = ref('')
+const summaryAi = ref(false)
+const summaryLoading = ref(false)
+/** 结尾的记者/编辑署名单独排版：右对齐、灰色小字，不跟着正文首行缩进 */
+const summaryParts = computed(() => {
+  const text = summary.value.trim()
+  if (!text) return { body: '', credit: '' }
+  const m = /[（(]([^（）()]{4,80})[）)]\s*$/.exec(text)
+  if (m && /记者|编辑|摄影|制图|来源|供稿|通讯员|责编|审核|排版/.test(m[1])) {
+    return { body: text.slice(0, m.index).trim(), credit: m[0] }
+  }
+  return { body: text, credit: '' }
+})
 
 const scrollRef = ref<HTMLElement | null>(null)
 const textareaRef = ref<HTMLTextAreaElement | null>(null)
 const composerRef = ref<HTMLElement | null>(null)
 /** 顶栏投影只在滚动后出现，首屏保持干净（与资讯详情同一个细节） */
 const scrolled = ref(false)
+
+/* ============ 划词翻译（绵小城） ============
+   选中正文里的英文 → 选区旁浮出「翻译」胶囊 → 翻译结果浮层。
+   位置全部用视口坐标（fixed），桌面和手机共用同一套。 */
+const selectionPill = reactive({ visible: false, x: 0, y: 0, text: '' })
+const translatePanel = reactive({ open: false, loading: false, text: '', provider: '', x: 16, y: 120 })
+const pillRef = ref<HTMLElement | null>(null)
+const panelRef = ref<HTMLElement | null>(null)
+const pillStyle = computed(() => ({ left: `${selectionPill.x}px`, top: `${selectionPill.y}px` }))
+const panelStyle = computed(() => ({ left: `${translatePanel.x}px`, top: `${translatePanel.y}px` }))
+let selectionRect: DOMRect | null = null
+let selectionTimer: number | undefined
 
 /* ============ 键盘偏移（VisualViewport） ============
    与资讯详情同一套：软键盘只缩 visualViewport，fixed 底栏会被直接盖住，
@@ -300,6 +479,9 @@ function timeLabel(t: string | null): string {
 async function load() {
   loading.value = true
   error.value = ''
+  summary.value = ''
+  summaryAi.value = false
+  summaryLoading.value = false
   loadedId.value = props.postId
   try {
     post.value = await getPost(props.postId)
@@ -310,7 +492,38 @@ async function load() {
     loading.value = false
   }
   // 详情拿不到时评论没有意义，成功后再拉
-  if (!error.value) void loadComments()
+  if (!error.value) {
+    void loadComments()
+    // 资讯帖/带原文链接的帖子才需要摘要，普通学生帖不请求
+    if (sourceLinks.value.length || post.value?.category === '资讯') void loadSummary()
+    if (props.focusComment) {
+      nextTick(() => textareaRef.value?.focus())
+    }
+  }
+}
+
+async function loadSummary() {
+  const p = post.value
+  if (!p) return
+  const id = p.id
+  summaryLoading.value = true
+  try {
+    const res = await getPostSummary(id)
+    // 摘要请求可能比换帖慢：回来后帖子已经换了就直接丢弃
+    if (post.value?.id !== id) return
+    summary.value = (res.summary || '').trim()
+    summaryAi.value = !!res.ai_generated
+    // 帖子原来没有图：用原文封面补上，详情左栏立刻从文字封面换成图片
+    if (res.cover_image && post.value && !post.value.images?.length) {
+      post.value.images = [res.cover_image]
+      post.value.cover_image = res.cover_image
+      emit('updated', post.value)
+    }
+  } catch {
+    if (post.value?.id === id) summary.value = ''
+  } finally {
+    if (post.value?.id === id) summaryLoading.value = false
+  }
 }
 
 async function loadComments() {
@@ -385,6 +598,9 @@ watch(
     commentsError.value = ''
     error.value = ''
     draft.value = ''
+    summary.value = ''
+    summaryAi.value = false
+    summaryLoading.value = false
     if (scrollRef.value) scrollRef.value.scrollTop = 0
     void load()
   },
@@ -392,6 +608,100 @@ watch(
 
 function onScroll() {
   scrolled.value = (scrollRef.value?.scrollTop || 0) > 4
+  // 滚动后选区坐标失效，浮层直接收起，避免飘在错误的位置
+  selectionPill.visible = false
+  translatePanel.open = false
+}
+
+/** 选区变化有连发，防抖 120ms 再算位置 */
+function scheduleSelectionCheck() {
+  window.clearTimeout(selectionTimer)
+  selectionTimer = window.setTimeout(updateSelectionPill, 120)
+}
+
+function updateSelectionPill() {
+  // 翻译结果已经打开时不再重复弹入口，避免点完按钮又浮出来
+  if (translatePanel.open) {
+    selectionPill.visible = false
+    return
+  }
+  const sel = window.getSelection()
+  if (!sel || sel.isCollapsed || !sel.rangeCount) {
+    selectionPill.visible = false
+    return
+  }
+  const text = sel.toString().trim()
+  // 只对含英文的选区给翻译入口；纯中文/纯符号不打扰
+  if (!text || text.length > 800 || !/[A-Za-z]/.test(text)) {
+    selectionPill.visible = false
+    return
+  }
+  const range = sel.getRangeAt(0)
+  if (!scrollRef.value?.contains(range.commonAncestorContainer)) {
+    selectionPill.visible = false
+    return
+  }
+  const rects = range.getClientRects()
+  const rect = rects[rects.length - 1] || range.getBoundingClientRect()
+  if (!rect || (!rect.width && !rect.height)) {
+    selectionPill.visible = false
+    return
+  }
+  selectionRect = rect
+  selectionPill.text = text
+  const pillWidth = 88
+  selectionPill.x = Math.min(
+    Math.max(8, rect.left + rect.width / 2 - pillWidth / 2),
+    window.innerWidth - pillWidth - 8,
+  )
+  // 选区上方放不下就放到选区下方
+  selectionPill.y = rect.top > 64 ? rect.top - 44 : rect.bottom + 8
+  selectionPill.visible = true
+}
+
+async function translateCurrentSelection() {
+  const text = selectionPill.text
+  if (!text || translatePanel.loading) return
+  const rect = selectionRect
+  translatePanel.open = true
+  translatePanel.loading = true
+  translatePanel.text = ''
+  translatePanel.provider = ''
+  if (rect) {
+    const panelWidth = Math.min(380, window.innerWidth - 32)
+    translatePanel.x = Math.min(
+      Math.max(16, rect.left),
+      window.innerWidth - panelWidth - 16,
+    )
+    let y = rect.bottom + 10
+    if (y + 220 > window.innerHeight - 16) y = Math.max(76, rect.top - 230)
+    translatePanel.y = y
+  }
+  selectionPill.visible = false
+  try {
+    const res = await requestTranslation(text)
+    translatePanel.text = res.translation
+    translatePanel.provider = res.provider
+  } catch {
+    translatePanel.text = '翻译失败，请稍后再试'
+  } finally {
+    translatePanel.loading = false
+  }
+}
+
+function closeTranslate() {
+  translatePanel.open = false
+  translatePanel.text = ''
+  translatePanel.provider = ''
+  selectionPill.visible = false
+}
+
+function onDocumentMouseDown(ev: MouseEvent) {
+  const target = ev.target as Node | null
+  if (target && (pillRef.value?.contains(target) || panelRef.value?.contains(target))) return
+  // 点空白处：收起翻译入口和结果
+  selectionPill.visible = false
+  translatePanel.open = false
 }
 
 function onKeydown(ev: KeyboardEvent) {
@@ -401,6 +711,11 @@ function onKeydown(ev: KeyboardEvent) {
 onMounted(async () => {
   try { myId.value = useAuthStore().user?.id ?? null } catch { myId.value = null }
   window.addEventListener('keydown', onKeydown)
+  document.addEventListener('selectionchange', scheduleSelectionCheck)
+  // 鼠标拖选 / Shift+方向键选：selectionchange 在部分环境有延迟，双保险
+  document.addEventListener('mouseup', scheduleSelectionCheck)
+  document.addEventListener('keyup', scheduleSelectionCheck)
+  document.addEventListener('mousedown', onDocumentMouseDown)
   if (window.visualViewport) {
     vv = window.visualViewport
     vv.addEventListener('resize', syncKeyboard)
@@ -411,6 +726,11 @@ onMounted(async () => {
 
 onBeforeUnmount(() => {
   window.removeEventListener('keydown', onKeydown)
+  document.removeEventListener('selectionchange', scheduleSelectionCheck)
+  document.removeEventListener('mouseup', scheduleSelectionCheck)
+  document.removeEventListener('keyup', scheduleSelectionCheck)
+  document.removeEventListener('mousedown', onDocumentMouseDown)
+  window.clearTimeout(selectionTimer)
   if (vv) {
     vv.removeEventListener('resize', syncKeyboard)
     vv.removeEventListener('scroll', syncKeyboard)
@@ -773,16 +1093,22 @@ function relativeTime(iso: string | null): string {
 }
 
 .pdp-content {
-  font-size: 16px;
-  /* 1.75 行高：与资讯正文同一档，中文长段落在手机上最舒服的密度 */
-  line-height: 1.75;
+  font-size: 18px;
+  /* 1.8 行高：中文长段落在 18px 字号下仍保持舒适的阅读密度 */
+  line-height: 1.85;
   color: #1f2329;
   letter-spacing: 0.01em;
-  /* 用户手打的换行必须原样呈现 */
-  white-space: pre-wrap;
   word-break: break-word;
   overflow-wrap: anywhere;
 }
+/* 每段首行缩进两字，段间留一点呼吸；用户手打的换行原样保留 */
+.pdp-para {
+  margin: 0 0 0.7em;
+  text-indent: 2em;
+  text-align: justify;
+  white-space: pre-wrap;
+}
+.pdp-para:last-child { margin-bottom: 0; }
 
 /* ---------- 配图 ----------
    单图整幅（保留原始比例，截图类配图不会被裁掉内容）；
@@ -801,6 +1127,199 @@ function relativeTime(iso: string | null): string {
 .pdp-imgs[data-count='1'] .pdp-img { aspect-ratio: auto; }
 .pdp-imgs[data-count='1'] :deep(.el-image__inner) { height: auto; object-fit: contain; }
 .pdp-imgs[data-count='2'] .pdp-img { aspect-ratio: 4 / 3; }
+
+/* ---------- 桌面左栏封面 ----------
+   与信息流卡片同图同文案；默认隐藏，手机端不插进正文流。 */
+.pdp-cover { display: none; }
+.pdp-cover-text {
+  margin: 0;
+  color: #fff;
+  font-size: 18px;
+  line-height: 1.68;
+  font-weight: 600;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+/* ---------- 摘要 ---------- */
+.pdp-summary {
+  margin: 0 0 16px;
+  padding: 14px 16px;
+  border-radius: 12px;
+  background: #f7f8fa;
+}
+.pdp-summary-head { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
+.pdp-summary-badge {
+  height: 18px;
+  padding: 0 6px;
+  border-radius: 9px;
+  background: #eef2ff;
+  color: #2563eb;
+  font-size: 11px;
+  line-height: 18px;
+}
+.pdp-summary-text {
+  margin: 0;
+  font-size: 18px;
+  line-height: 1.8;
+  color: #3d4451;
+  text-indent: 2em;
+  text-align: justify;
+  word-break: break-word;
+}
+/* 记者 / 编辑 / 制图署名：右对齐灰色小字，与正文分开 */
+.pdp-summary-credit {
+  margin: 10px 0 0;
+  text-align: right;
+  text-indent: 0;
+  font-size: 14px;
+  line-height: 1.6;
+  color: #86909c;
+  word-break: break-word;
+}
+.pdp-summary-loading { display: flex; flex-direction: column; gap: 8px; padding: 2px 0; }
+.pdp-summary-loading i {
+  display: block;
+  height: 11px;
+  border-radius: 6px;
+  background: linear-gradient(90deg, #eef0f3, #f6f7f9, #eef0f3);
+  background-size: 200% 100%;
+  animation: pdp-shimmer 1.2s ease-in-out infinite;
+}
+.pdp-summary-loading i:last-child { width: 68%; }
+
+/* ---------- 桌面端封面之外的配图（手机端隐藏，手机走 .pdp-imgs） ---------- */
+.pdp-extra-imgs { display: none; }
+
+/* ---------- 文末原文链接 ---------- */
+.pdp-source { margin-top: 20px; padding-top: 14px; border-top: 1px dashed #e5e6eb; }
+.pdp-source-head { margin-bottom: 8px; font-size: 13px; color: #86909c; }
+.pdp-source-link {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  margin-bottom: 6px;
+  border-radius: 10px;
+  background: #f7f8fa;
+  color: #2563eb;
+  font-size: 14.5px;
+  text-decoration: none;
+  transition: background 0.14s ease;
+}
+.pdp-source-link:hover { background: #eef2ff; }
+.pdp-source-link:last-child { margin-bottom: 0; }
+.pdp-source-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pdp-source-go { flex-shrink: 0; color: #86909c; font-size: 13px; }
+
+/* ================= 划词翻译（绵小城） ================= */
+.pdp-sel-pill {
+  position: fixed;
+  z-index: 2780;
+  animation: pdp-sel-in 0.16s ease-out;
+}
+.pdp-sel-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 34px;
+  padding: 0 12px 0 5px;
+  border: 1px solid #eef0f3;
+  border-radius: 17px;
+  background: #fff;
+  color: #1d2129;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  box-shadow: 0 8px 24px rgba(29, 33, 41, 0.16);
+  -webkit-tap-highlight-color: transparent;
+}
+.pdp-sel-btn:active { transform: scale(0.96); }
+.pdp-sel-logo {
+  width: 24px;
+  height: 24px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #5b7cff, #7c5cff);
+  color: #fff;
+  font-size: 12px;
+  line-height: 1;
+}
+@keyframes pdp-sel-in {
+  from { opacity: 0; transform: translateY(4px) scale(0.96); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+.pdp-tr-panel {
+  position: fixed;
+  z-index: 2790;
+  width: min(380px, calc(100vw - 32px));
+  max-height: min(320px, 46vh);
+  overflow-y: auto;
+  padding: 14px 16px;
+  border: 1px solid #eef0f3;
+  border-radius: 14px;
+  background: #fff;
+  box-shadow: 0 18px 48px rgba(29, 33, 41, 0.18);
+}
+.pdp-tr-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.pdp-tr-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: #4e5969;
+}
+.pdp-tr-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #5b7cff, #7c5cff);
+}
+.pdp-tr-provider {
+  padding: 1px 5px;
+  border-radius: 6px;
+  background: #f2f3f5;
+  color: #86909c;
+  font-size: 10.5px;
+  font-weight: 500;
+}
+.pdp-tr-close {
+  width: 24px;
+  height: 24px;
+  flex-shrink: 0;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: #86909c;
+  font-size: 18px;
+  line-height: 1;
+  cursor: pointer;
+}
+.pdp-tr-close:active { background: #f2f3f5; }
+.pdp-tr-text {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.7;
+  color: #1d2129;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+.pdp-tr-loading { margin: 0; font-size: 14px; color: #86909c; }
 
 /* ================= 骨架屏 ================= */
 .pdp-skeleton { padding: 22px 16px; display: flex; flex-direction: column; gap: 14px; }
@@ -932,6 +1451,8 @@ function relativeTime(iso: string | null): string {
    固定在滚动区之外（.pdp-root 的最后一个 flex 子项）——
    放滚动区里用 sticky 在部分浏览器会失效并盖住正文（资讯详情踩过），
    flex 行是结构性保证：不参与滚动，永远不可能盖住内容。 */
+/* 移动端：包裹层不参与布局，输入栏仍是 pdp-root 的最后一格 */
+.pdp-composer-row { display: contents; }
 .pdp-composer {
   flex-shrink: 0;
   position: relative;
@@ -1030,14 +1551,102 @@ function relativeTime(iso: string | null): string {
   100% { transform: scale(1); }
 }
 
-/* ================= 桌面端：居中限宽 760px 的整页 =================
-   与资讯详情完全一致 —— 不做「带遮罩的居中弹窗」。
-   两者在桌面端是同一条动线上的相邻两页，一个是弹窗一个是整页会显得割裂。 */
-@media (min-width: 768px) {
-  .pdp-root { align-items: center; }
-  .pdp-head,
-  .pdp-scroll,
-  .pdp-composer { width: 100%; max-width: 760px; }
+/* ================= 桌面端：小红书式左右分栏整页 =================
+   左栏封面与信息流卡片一致，右侧标题、摘要、正文、评论独立滚动，评论输入栏钉在底部。 */
+.pdp-root.is-web .pdp-head { padding: 0 32px; min-height: 60px; }
+.pdp-root.is-web .pdp-scroll {
+  display: grid;
+  grid-template-columns: minmax(0, .82fr) minmax(380px, 1.18fr);
+  column-gap: 44px;
+  align-content: start;
+  width: 100%;
+  max-width: none;
+  padding: 0 40px 16px;
+}
+.pdp-root.is-web .pdp-article { display: contents; }
+.pdp-root.is-web .pdp-cover {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  grid-column: 1;
+  grid-row: 1 / span 20;
+  align-self: start;
+  position: sticky;
+  top: 24px;
+  margin: 24px 0;
+  aspect-ratio: 4 / 5;
+  padding: 30px;
+  border-radius: 18px;
+  overflow: hidden;
+}
+.pdp-root.is-web .pdp-cover.has-image {
+  /* 图片按自身比例铺满左栏：不裁切、不留白，也不做 sticky（高图粘顶会把底部切掉） */
+  display: block;
+  aspect-ratio: auto;
+  position: static;
+  padding: 0;
+  background: transparent;
+}
+/* 详情左栏展示完整图片：列表封面可以 4:5 裁切，详情不再裁掉上下内容 */
+.pdp-root.is-web .pdp-cover.has-image img {
+  width: 100%;
+  height: auto;
+  object-fit: contain;
+  display: block;
+}
+/* 文字封面配色与卡片 .wf-cover.tone-* 同一组，保证点进去颜色不跳 */
+.pdp-root.is-web .pdp-cover.tone-0 { background: linear-gradient(145deg, #5b7cff, #7c5cff); }
+.pdp-root.is-web .pdp-cover.tone-1 { background: linear-gradient(145deg, #64748b, #334155); }
+.pdp-root.is-web .pdp-cover.tone-2 { background: linear-gradient(145deg, #34c77b, #15803d); }
+.pdp-root.is-web .pdp-cover.tone-3 { background: linear-gradient(145deg, #f6b73c, #d97706); }
+.pdp-root.is-web .pdp-cover.tone-4 { background: linear-gradient(145deg, #f472b6, #db2777); }
+/* 桌面端：正文九宫格让位给左栏封面，封面之外的图放右栏 */
+.pdp-root.is-web .pdp-imgs { display: none; }
+.pdp-root.is-web .pdp-extra-imgs {
+  display: grid;
+  grid-column: 2;
+  gap: 6px;
+  margin-top: 14px;
+}
+.pdp-root.is-web .pdp-extra-imgs[data-count='1'] { grid-template-columns: 1fr; }
+.pdp-root.is-web .pdp-extra-imgs[data-count='2'] { grid-template-columns: repeat(2, 1fr); }
+.pdp-root.is-web .pdp-extra-imgs:not([data-count='1']):not([data-count='2']) {
+  grid-template-columns: repeat(3, 1fr);
+}
+.pdp-root.is-web .pdp-extra-imgs .pdp-img { aspect-ratio: 4 / 3; max-height: 300px; }
+.pdp-root.is-web .pdp-author { grid-column: 2; padding: 26px 0 0; }
+.pdp-root.is-web .pdp-title { grid-column: 2; font-size: 23px; line-height: 1.4; }
+.pdp-root.is-web .pdp-meta { grid-column: 2; }
+.pdp-root.is-web .pdp-summary { grid-column: 2; }
+.pdp-root.is-web .pdp-content { grid-column: 2; font-size: 18px; line-height: 1.85; }
+.pdp-root.is-web .pdp-source { grid-column: 2; }
+.pdp-root.is-web .pdp-comments { grid-column: 2; padding: 14px 0 24px; }
+.pdp-root.is-web .pdp-comments-head { font-size: 15px; }
+/* 桌面端评论栏：固定在视口底部（滚动区之外），与右侧内容列对齐 */
+.pdp-root.is-web .pdp-composer-row {
+  flex-shrink: 0;
+  display: grid;
+  grid-template-columns: minmax(0, .82fr) minmax(380px, 1.18fr);
+  column-gap: 44px;
+  padding: 0 40px;
+  background: #fff;
+  border-top: 1px solid #f0f0f0;
+}
+.pdp-root.is-web .pdp-composer {
+  grid-column: 2;
+  width: auto;
+  max-width: none;
+  margin: 0;
+  padding: 10px 0 calc(10px + env(safe-area-inset-bottom, 0px));
+  background: transparent;
+  border-top: 0;
+}
+.pdp-root.is-web .pdp-skeleton,
+.pdp-root.is-web .pdp-state {
+  grid-column: 1 / -1;
+  width: 100%;
+  max-width: 760px;
+  margin: 0 auto;
 }
 
 @media (prefers-reduced-motion: reduce) {

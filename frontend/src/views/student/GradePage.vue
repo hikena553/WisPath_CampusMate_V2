@@ -187,7 +187,7 @@ const pull = usePullRefresh(refreshAll, { enabled: () => isMobile.value })
 </script>
 
 <style scoped>
-.grade-page { max-width: 1200px; margin: 0 auto; padding: 8px 0 24px; height: 100%; overflow-y: auto; box-sizing: border-box; overscroll-behavior-y: contain; }
+.grade-page { max-width: 1600px; margin: 0 auto; padding: 8px clamp(20px, 2.5vw, 56px) 24px; height: 100%; overflow-y: auto; box-sizing: border-box; overscroll-behavior-y: contain; }
 
 /* 统计数据 */
 .stats-row { display: flex; gap: 12px; margin-bottom: 20px; }

@@ -1,4 +1,5 @@
 from pydantic import BaseModel, ConfigDict
+from datetime import datetime
 
 
 class KnowledgeItemCreate(BaseModel):
@@ -86,23 +87,34 @@ class StudentBriefOut(BaseModel):
     username: str
     name: str
     college: str | None = None
+    department: str | None = None
+    major_id: int | None = None
+    grade: str | None = None
+    education: str | None = None
     class_name: str | None = None
+    class_group_id: int | None = None
     avatar: str | None = None
     score: float = 0
     crisis_level: str | None = None
+    is_active: bool = True
+    last_active_at: datetime | None = None
 
     model_config = ConfigDict(from_attributes=True)
 
 
 class StudentUpdate(BaseModel):
     college: str | None = None
+    department: str | None = None
+    major_id: int | None = None
+    grade: str | None = None
+    education: str | None = None
     class_name: str | None = None
+    class_group_id: int | None = None
     avatar: str | None = None
     gender: str | None = None
     age: int | None = None
     phone: str | None = None
     hometown: str | None = None
-    department: str | None = None
     tutor_id: int | None = None
 
 

@@ -19,7 +19,7 @@ router = APIRouter(prefix="/api/admin", tags=["组织架构管理"])
 # ─── 当前用户所在组织范围 ────────────────────────────────────
 
 @router.get("/org-scope", response_model=OrgScopeOut)
-def get_org_scope(db: Session = Depends(get_db), user: User = Depends(require_role(UserRole.ADMIN, UserRole.TEACHER))):
+def get_org_scope(db: Session = Depends(get_db), user: User = Depends(require_role(UserRole.ADMIN))):
     """返回当前用户「所在组织」及其层级，供通讯录只展示自己所在组织与下级。
 
     归属判定：优先用 class_group_id 反查（班级 → 专业 → 学院），
@@ -55,7 +55,7 @@ def get_org_scope(db: Session = Depends(get_db), user: User = Depends(require_ro
 # ─── 学院 ───────────────────────────────────────────────────
 
 @router.get("/colleges", response_model=list[CollegeOut])
-def list_colleges(db: Session = Depends(get_db), _: User = Depends(require_role(UserRole.ADMIN, UserRole.TEACHER))):
+def list_colleges(db: Session = Depends(get_db), _: User = Depends(require_role(UserRole.ADMIN))):
     return db.query(College).order_by(College.id).all()
 
 
@@ -108,7 +108,7 @@ def delete_college(college_id: int, db: Session = Depends(get_db), _: User = Dep
 def list_majors(
     college_id: Optional[int] = None,
     db: Session = Depends(get_db),
-    _: User = Depends(require_role(UserRole.ADMIN, UserRole.TEACHER)),
+    _: User = Depends(require_role(UserRole.ADMIN)),
 ):
     q = db.query(Major)
     if college_id:
@@ -140,8 +140,20 @@ def update_major(major_id: int, data: MajorCreate, db: Session = Depends(get_db)
     obj = db.query(Major).get(major_id)
     if not obj:
         raise HTTPException(404, "专业不存在")
+    old_name = obj.name
+    old_college_id = obj.college_id
     for k, v in data.model_dump(exclude_unset=True).items():
         setattr(obj, k, v)
+    if data.name and data.name != old_name:
+        db.query(User).filter(User.major_id == major_id).update(
+            {User.department: data.name}, synchronize_session=False
+        )
+    if data.college_id and data.college_id != old_college_id:
+        college = db.query(College).get(data.college_id)
+        if college:
+            db.query(User).filter(User.major_id == major_id).update(
+                {User.college: college.name}, synchronize_session=False
+            )
     db.commit()
     db.refresh(obj)
     out = MajorOut.model_validate(obj)
@@ -169,7 +181,7 @@ def list_class_groups(
     major_id: Optional[int] = None,
     college_id: Optional[int] = None,
     db: Session = Depends(get_db),
-    _: User = Depends(require_role(UserRole.ADMIN, UserRole.TEACHER)),
+    _: User = Depends(require_role(UserRole.ADMIN)),
 ):
     q = db.query(ClassGroup)
     if major_id:

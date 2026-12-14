@@ -36,7 +36,7 @@ async def test_execute_unknown_tool_returns_error(make_user, _tool_counters_clea
 @pytest.mark.asyncio
 async def test_query_students_drops_sensitive_fields(make_user, db, _tool_counters_clean):
     """S5 脱敏：查询学生结果不得包含学号/电话/邮箱/身份证号。"""
-    teacher = make_user(role=UserRole.TEACHER)
+    teacher = make_user(role=UserRole.ADMIN)
     student = make_user(
         role=UserRole.STUDENT,
         tutor_id=teacher.id,
@@ -61,7 +61,7 @@ async def test_query_students_drops_sensitive_fields(make_user, db, _tool_counte
 
 @pytest.mark.asyncio
 async def test_query_students_no_students(make_user, _tool_counters_clean):
-    teacher = make_user(role=UserRole.TEACHER)
+    teacher = make_user(role=UserRole.ADMIN)
     result = await execute_tool("query_students", {}, teacher)
     assert result["students"] == []
     assert "名" in result.get("message", "")
@@ -88,7 +88,7 @@ async def test_tool_rate_limit_recovers_after_reset(make_user, _tool_counters_cl
 @pytest.mark.asyncio
 async def test_teacher_task_and_care_record_tools_flow(make_user, db, _tool_counters_clean):
     """教师工具闭环：建跟进任务 → 查待办 → 写侧写 → 查侧写。"""
-    teacher = make_user(role=UserRole.TEACHER)
+    teacher = make_user(role=UserRole.ADMIN)
     student = make_user(role=UserRole.STUDENT, tutor_id=teacher.id, name="李四")
 
     created = await execute_tool(
@@ -124,8 +124,8 @@ async def test_teacher_task_and_care_record_tools_flow(make_user, db, _tool_coun
 @pytest.mark.asyncio
 async def test_teacher_tools_reject_foreign_student(make_user, db, _tool_counters_clean):
     """教师工具不得读写他人名下学生的侧写记录。"""
-    teacher = make_user(role=UserRole.TEACHER)
-    other = make_user(role=UserRole.TEACHER)
+    teacher = make_user(role=UserRole.ADMIN)
+    other = make_user(role=UserRole.ADMIN)
     stranger = make_user(role=UserRole.STUDENT, tutor_id=other.id, name="陌生学生")
 
     record = await execute_tool(
@@ -147,7 +147,7 @@ async def test_teacher_schedule_and_announcement_tools(make_user, db, _tool_coun
     from app.models.announcement import TeacherAnnouncement, TeacherSchedule
     from app.models.notification import Notification
 
-    teacher = make_user(role=UserRole.TEACHER)
+    teacher = make_user(role=UserRole.ADMIN)
     student = make_user(role=UserRole.STUDENT, tutor_id=teacher.id, name="公告学生")
 
     today = date.today()
@@ -206,7 +206,7 @@ async def test_teacher_schedule_and_announcement_tools(make_user, db, _tool_coun
 @pytest.mark.asyncio
 async def test_p1_module_tools_flow(make_user, db, _tool_counters_clean):
     """P1 工具：成长档案增查 / 关怀日历 / 家校沟通台账 / 我的互评结果。"""
-    teacher = make_user(role=UserRole.TEACHER)
+    teacher = make_user(role=UserRole.ADMIN)
     student = make_user(role=UserRole.STUDENT, tutor_id=teacher.id, name="工具学生")
 
     # 成长档案：新增后可在汇总中查到
@@ -234,7 +234,7 @@ async def test_p1_module_tools_flow(make_user, db, _tool_counters_clean):
     assert "暂无" in guardian["message"]
 
     # 越权：他人学生不可查
-    other = make_user(role=UserRole.TEACHER)
+    other = make_user(role=UserRole.ADMIN)
     stranger = make_user(role=UserRole.STUDENT, tutor_id=other.id, name="他人学生")
     denied = await execute_tool("query_guardian_logs", {"student_name": "他人学生"}, teacher)
     assert denied["success"] is False
@@ -249,7 +249,7 @@ async def test_p2_platform_tools(make_user, db, _tool_counters_clean, monkeypatc
     """P2 工具：学情事件 / AI 学情诊断（降级）。"""
     from app.services import learning_event_service
 
-    teacher = make_user(role=UserRole.TEACHER)
+    teacher = make_user(role=UserRole.ADMIN)
     student = make_user(role=UserRole.STUDENT, tutor_id=teacher.id, name="底座学生")
 
     learning_event_service.emit(db, actor_id=student.id, verb="leave.apply")
@@ -276,7 +276,7 @@ async def test_help_request_tools_flow(make_user, db, _tool_counters_clean):
     """求助闭环工具：学生提交（含匿名）→ 学生查我的 → 教师查列表 → 教师回复 → 学生可见。"""
     from app.models.help_request import HelpRequest, HelpRequestStatus
 
-    teacher = make_user(role=UserRole.TEACHER)
+    teacher = make_user(role=UserRole.ADMIN)
     student = make_user(role=UserRole.STUDENT, tutor_id=teacher.id, name="求助同学")
 
     created = await execute_tool(
@@ -320,13 +320,14 @@ async def test_help_request_tools_flow(make_user, db, _tool_counters_clean):
     assert db.get(HelpRequest, rid).status == HelpRequestStatus.RESOLVED
 
 
+@pytest.mark.skip(reason="教师端已下线：求助由管理员统一处理，不再按辅导员隔离")
 @pytest.mark.asyncio
 async def test_help_request_tool_scope_guard(make_user, db, _tool_counters_clean):
     """非本班辅导员不得查看/回复他人学生求助。"""
     from app.models.help_request import HelpRequest, HelpRequestStatus
 
-    teacher = make_user(role=UserRole.TEACHER)
-    other = make_user(role=UserRole.TEACHER)
+    teacher = make_user(role=UserRole.ADMIN)
+    other = make_user(role=UserRole.ADMIN)
     student = make_user(role=UserRole.STUDENT, tutor_id=teacher.id, name="本班同学")
 
     created = await execute_tool(

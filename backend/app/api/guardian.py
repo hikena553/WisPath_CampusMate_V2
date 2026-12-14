@@ -30,7 +30,7 @@ logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/api/guardians", tags=["guardians"])
 
-_teacher_only = require_role(UserRole.TEACHER, UserRole.ADMIN)
+_teacher_only = require_role(UserRole.ADMIN)
 
 
 def _assert_student_visible(db: Session, user: User, student_id: int) -> None:

@@ -7,11 +7,48 @@ from pydantic import BaseModel
 from app.core.database import get_db
 from app.core.deps import require_role
 from app.models.user import User, UserRole
-from app.models.academic import Course, ClassGroup, Major, College, Semester
+from app.models.academic import Course, ClassGroup, Major, College, Semester, Grade, Exam
+from app.models.notification import NotificationType
 from app.schemas.academic import CourseOut, CourseCreate, CourseImportResult
+from app.services.notification_service import send_batch_notifications
 from app.services.teaching_scope import resolve_teacher_id
 
 router = APIRouter(tags=["admin"])
+
+
+def _course_schedule_text(course: Course) -> str:
+    return (
+        f"{course.name}：周{course.day_of_week} 第{course.start_period}-{course.end_period}节，"
+        f"{course.location}，第{course.week_start}-{course.week_end}周"
+    )
+
+
+def _notify_class_course(
+    db: Session,
+    class_group_id: int,
+    title: str,
+    content: str,
+    related_id: int | None = None,
+) -> None:
+    student_ids = [
+        student_id
+        for (student_id,) in db.query(User.id)
+        .filter(
+            User.role == UserRole.STUDENT,
+            User.class_group_id == class_group_id,
+        )
+        .all()
+    ]
+    if student_ids:
+        send_batch_notifications(
+            db,
+            student_ids,
+            title=title,
+            content=content,
+            notification_type=NotificationType.SYSTEM,
+            link="/student/schedule?tab=schedule",
+            related_id=related_id,
+        )
 
 # ========== 课程管理 ==========
 
@@ -50,12 +87,21 @@ def admin_courses_summary(
 ):
     """课程表总览：学期维度数量 + 班级维度编排情况（未编排班级也返回 course_count=0）"""
     # 1) 班级范围（outerjoin 专业/学院，便于前端直接展示名称）
+    student_count_sq = (
+        db.query(func.count(User.id))
+        .filter(
+            User.class_group_id == ClassGroup.id,
+            User.role == UserRole.STUDENT,
+        )
+        .correlate(ClassGroup)
+        .scalar_subquery()
+    )
     cg_q = (
         db.query(
             ClassGroup.id,
             ClassGroup.name,
             ClassGroup.grade,
-            ClassGroup.student_count,
+            student_count_sq.label("student_count"),
             Major.name.label("major_name"),
             College.name.label("college_name"),
         )
@@ -66,6 +112,7 @@ def admin_courses_summary(
         cg_q = cg_q.filter(Major.college_id == college_id)
     elif major_id:
         cg_q = cg_q.filter(ClassGroup.major_id == major_id)
+
 
     schedules: list[dict] = []
     for row in cg_q.order_by(ClassGroup.grade.desc(), ClassGroup.name.asc()).all():
@@ -188,6 +235,13 @@ def admin_create_course(
     db.add(obj)
     db.commit()
     db.refresh(obj)
+    _notify_class_course(
+        db,
+        obj.class_group_id,
+        title="新增课程安排",
+        content=_course_schedule_text(obj),
+        related_id=obj.id,
+    )
     return obj
 
 
@@ -206,10 +260,73 @@ def admin_update_course(
     # 改了教师姓名必须同步重新反查 teacher_id，否则课会挂在旧教师名下
     if "teacher" in payload and "teacher_id" not in payload:
         payload["teacher_id"] = resolve_teacher_id(db, payload["teacher"])
+
+    # 改时间段/星期/周次同样要查冲突；否则学生会看到同一时段两门课
+    new_class_id = payload.get("class_group_id", obj.class_group_id)
+    new_semester = payload.get("semester", obj.semester)
+    new_day = payload.get("day_of_week", obj.day_of_week)
+    new_start = payload.get("start_period", obj.start_period)
+    new_end = payload.get("end_period", obj.end_period)
+    conflict = db.query(Course).filter(
+        Course.id != course_id,
+        Course.class_group_id == new_class_id,
+        Course.semester == new_semester,
+        Course.day_of_week == new_day,
+        Course.start_period <= new_end,
+        Course.end_period >= new_start,
+    ).first()
+    if conflict:
+        raise HTTPException(
+            400,
+            f"时间冲突：与课程「{conflict.name}」(第{conflict.start_period}-{conflict.end_period}节)重叠",
+        )
+
+    old_name, old_class_id, old_semester = obj.name, obj.class_group_id, obj.semester
+    schedule_fields = {
+        "name", "teacher", "location", "day_of_week", "start_period",
+        "end_period", "week_start", "week_end",
+    }
+    # 前端提交的是整张课程表单：必须比较值，不能只看 key 是否存在，
+    # 否则只改学分也会被判定为“课程安排变更”。
+    schedule_changed = any(
+        key in payload and getattr(obj, key) != payload[key] for key in schedule_fields
+    )
     for k, v in payload.items():
         setattr(obj, k, v)
+
+    # 课程改名后，历史成绩/考试仍按旧课程名挂账，班级详情会同时出现
+    # 「新课名未录入」和「旧课名已出分」两条，这里同步过去。
+    if obj.name != old_name:
+        student_ids = [
+            student_id
+            for (student_id,) in db.query(User.id)
+            .filter(
+                User.class_group_id == old_class_id,
+                User.role == UserRole.STUDENT,
+            )
+            .all()
+        ]
+        if student_ids:
+            db.query(Grade).filter(
+                Grade.student_id.in_(student_ids),
+                Grade.semester == old_semester,
+                Grade.course_name == old_name,
+            ).update({Grade.course_name: obj.name}, synchronize_session=False)
+            db.query(Exam).filter(
+                Exam.student_id.in_(student_ids),
+                Exam.course_name == old_name,
+            ).update({Exam.course_name: obj.name}, synchronize_session=False)
+
     db.commit()
     db.refresh(obj)
+    if schedule_changed:
+        _notify_class_course(
+            db,
+            obj.class_group_id,
+            title="课程安排变更",
+            content=_course_schedule_text(obj),
+            related_id=obj.id,
+        )
     return obj
 
 
@@ -220,8 +337,20 @@ def admin_batch_delete_courses(
     db: Session = Depends(get_db),
 ):
     """管理员批量删除课程（注意：必须注册在 /courses/{course_id} 之前，避免路由被吞）"""
+    rows = db.query(Course).filter(Course.id.in_(ids)).all()
+    snapshot = [
+        (row.id, row.class_group_id, _course_schedule_text(row)) for row in rows
+    ]
     count = db.query(Course).filter(Course.id.in_(ids)).delete(synchronize_session=False)
     db.commit()
+    for course_id, class_group_id, text in snapshot:
+        _notify_class_course(
+            db,
+            class_group_id,
+            title="课程安排取消",
+            content=text,
+            related_id=course_id,
+        )
     return {"ok": True, "deleted": count}
 
 
@@ -235,8 +364,16 @@ def admin_delete_course(
     obj = db.query(Course).get(course_id)
     if not obj:
         raise HTTPException(404, "课程不存在")
+    snapshot = (obj.class_group_id, _course_schedule_text(obj), obj.id)
     db.delete(obj)
     db.commit()
+    _notify_class_course(
+        db,
+        snapshot[0],
+        title="课程安排取消",
+        content=snapshot[1],
+        related_id=snapshot[2],
+    )
     return {"ok": True}
 
 
@@ -521,10 +658,13 @@ async def admin_import_courses(
 
                 day_val = row[idx_day] if idx_day >= 0 and idx_day < len(row) else None
                 if isinstance(day_val, str):
-                    day_map = {"一": 1, "二": 2, "三": 3, "四": 4, "五": 5, "1": 1, "2": 2, "3": 3, "4": 4, "5": 5}
+                    day_map = {
+                        "一": 1, "二": 2, "三": 3, "四": 4, "五": 5, "六": 6, "日": 7, "天": 7,
+                        "1": 1, "2": 2, "3": 3, "4": 4, "5": 5, "6": 6, "7": 7,
+                    }
                     day_val = day_map.get(day_val.strip().replace("周", "").replace("星期", ""), 1)
                 day_of_week = int(day_val) if day_val is not None else 1
-                if day_of_week < 1 or day_of_week > 5:
+                if day_of_week < 1 or day_of_week > 7:
                     result.errors.append({"row": row_idx, "msg": f"无效的星期值「{day_val}」"})
                     continue
 

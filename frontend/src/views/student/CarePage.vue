@@ -10,6 +10,7 @@
     <!-- 移动端下拉刷新：指示器放在吸顶头之后，头部保持不动 -->
     <PullRefreshIndicator :indicator-style="pull.indicatorStyle" :active="pull.active" />
 
+    <div v-if="loading" class="ps-overlay"><PageSkeleton variant="list" :rows="4" /></div>
     <!-- 顶部概览 -->
     <div class="care-hero">
       <div class="hero-top">
@@ -86,6 +87,28 @@
       <el-empty v-else description="暂无关怀记录" />
     </div>
 
+    <!-- 关怀事项 -->
+    <div class="card">
+      <div class="card-head">
+        <span class="head-bar"></span>
+        <span class="head-title">关怀事项</span>
+        <span class="head-sub">老师为你记录的关心</span>
+      </div>
+      <div v-if="events.length" class="care-event-list">
+        <div v-for="e in events" :key="e.id" class="care-event-item">
+          <div class="care-event-top">
+            <b>{{ e.title }}</b>
+            <span class="care-event-status" :class="e.status === 'done' ? 'is-done' : 'is-pending'">
+              {{ e.status === 'done' ? '已完成' : '跟进中' }}
+            </span>
+          </div>
+          <p v-if="e.note" class="care-event-note">{{ e.note }}</p>
+          <div class="care-event-meta">{{ e.teacher_name || '老师' }} · {{ fmt(e.event_date) }} · {{ e.care_method }}</div>
+        </div>
+      </div>
+      <el-empty v-else description="暂无关怀事项" />
+    </div>
+
     <!-- 家访记录 -->
     <div class="card">
       <div class="card-head">
@@ -116,11 +139,12 @@
 import { onMounted, ref } from 'vue'
 import SubPageHeader from '@/components/common/SubPageHeader.vue'
 import {
-  ackMyCarePraise, getMyCarePraises, getMyCareRecords, getMyCareSummary, getMyCareVisits,
-  type MyCarePraise, type MyCareRecord, type MyCareSummary, type MyCareVisit,
+  ackMyCarePraise, getMyCareEvents, getMyCarePraises, getMyCareRecords, getMyCareSummary, getMyCareVisits,
+  type MyCareEvent, type MyCarePraise, type MyCareRecord, type MyCareSummary, type MyCareVisit,
 } from '@/api/careStudent'
 import { FOLLOW_UP_STATUS_LABEL, VISIT_METHOD_LABEL } from '@/api/careCenter'
 import { useResponsive } from '@/composables/useResponsive'
+import PageSkeleton from '@/components/student/ui/PageSkeleton.vue'
 import { usePullRefresh } from '@/composables/usePullRefresh'
 import PullRefreshIndicator from '@/components/common/PullRefreshIndicator.vue'
 
@@ -139,10 +163,11 @@ async function ackPraise(p: MyCarePraise) {
   }
 }
 
-const summary = ref<MyCareSummary>({ praises: 0, visits: 0, records: 0 })
+const summary = ref<MyCareSummary>({ praises: 0, visits: 0, records: 0, events: 0 })
 const praises = ref<MyCarePraise[]>([])
 const records = ref<MyCareRecord[]>([])
 const visits = ref<MyCareVisit[]>([])
+const events = ref<MyCareEvent[]>([])
 
 function fmt(d: string | null) {
   return d ? d.slice(0, 10) : ''
@@ -152,17 +177,25 @@ function fmtTime(d: string) {
 }
 
 // 拉取关怀数据：首页首屏与下拉刷新共用，失败静默
+const loading = ref(true)
 async function refreshAll() {
-  const [s, p, r, v] = await Promise.allSettled([
-    getMyCareSummary(),
-    getMyCarePraises(),
-    getMyCareRecords(),
-    getMyCareVisits(),
-  ])
-  if (s.status === 'fulfilled') summary.value = s.value
-  if (p.status === 'fulfilled') praises.value = p.value
-  if (r.status === 'fulfilled') records.value = r.value
-  if (v.status === 'fulfilled') visits.value = v.value
+  loading.value = true
+  try {
+    const [s, p, r, v, e] = await Promise.allSettled([
+      getMyCareSummary(),
+      getMyCarePraises(),
+      getMyCareRecords(),
+      getMyCareVisits(),
+      getMyCareEvents(),
+    ])
+    if (s.status === 'fulfilled') summary.value = s.value
+    if (p.status === 'fulfilled') praises.value = p.value
+    if (r.status === 'fulfilled') records.value = r.value
+    if (v.status === 'fulfilled') visits.value = v.value
+    if (e.status === 'fulfilled') events.value = e.value
+  } finally {
+    loading.value = false
+  }
 }
 
 onMounted(refreshAll)
@@ -173,9 +206,11 @@ const pull = usePullRefresh(refreshAll, { enabled: () => isMobile.value })
 
 <style scoped>
 .care-page {
-  max-width: 900px;
+  position: relative;
+  width: min(calc(100% - 2 * var(--stu-gutter, 32px)), var(--stu-content-narrow, 960px));
+  max-width: none;
   margin: 0 auto;
-  padding: 4px 0 24px;
+  padding: 24px 0;
   height: 100%;
   overflow-y: auto;
   box-sizing: border-box;
@@ -253,6 +288,20 @@ const pull = usePullRefresh(refreshAll, { enabled: () => isMobile.value })
 .tl-teacher { font-size: 11px; color: var(--text-muted); margin-top: 6px; }
 
 /* 家访 */
+.care-event-list { display: flex; flex-direction: column; gap: 10px; }
+.care-event-item {
+  padding: 12px 14px;
+  border: 1px solid #eef2f7;
+  border-radius: 12px;
+  background: #fbfcfe;
+}
+.care-event-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.care-event-top b { color: #1f2937; font-size: 13px; }
+.care-event-status { font-size: 10.5px; padding: 2px 8px; border-radius: 999px; }
+.care-event-status.is-done { color: #2f9e63; background: #f0f9f2; }
+.care-event-status.is-pending { color: #b45309; background: #fff7ed; }
+.care-event-note { margin: 7px 0 0; color: #4b5563; font-size: 12.5px; line-height: 1.65; white-space: pre-wrap; }
+.care-event-meta { margin-top: 8px; color: #9aa0a6; font-size: 10.5px; }
 .visit-list { display: flex; flex-direction: column; gap: 10px; }
 .visit-item { border: 1px solid var(--border-color); border-left: 3px solid var(--accent-blue); border-radius: 12px; padding: 11px 13px; background: var(--hover-bg); }
 .visit-top { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
@@ -270,7 +319,7 @@ const pull = usePullRefresh(refreshAll, { enabled: () => isMobile.value })
 .visit-teacher { font-size: 11px; color: var(--text-muted); margin-top: 7px; }
 
 @media (max-width: 767px) {
-  .care-page { padding: 8px 12px calc(24px + env(safe-area-inset-bottom, 0px)); }
+  .care-page { width: 100%; max-width: none; padding: 8px 12px calc(24px + env(safe-area-inset-bottom, 0px)); }
   .care-hero { padding: 16px; }
   .hero-stats { gap: 12px; }
   .hs-num { font-size: 19px; }

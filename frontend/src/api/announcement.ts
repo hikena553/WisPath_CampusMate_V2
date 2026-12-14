@@ -12,6 +12,8 @@ export interface AnnouncementItem {
   class_group_id: number | null
   /** 后端冗余回传的班级名，null/空串表示「全体学生」 */
   class_name: string
+  /** 学生端专用：当前学生是否已读 */
+  is_read?: boolean
   created_at: string
 }
 

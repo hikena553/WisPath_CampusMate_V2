@@ -34,6 +34,9 @@ class ApprovalFlowNode(Base):
     approver_id: Mapped[int | None] = mapped_column(Integer, default=None)
     approver_role: Mapped[str | None] = mapped_column(String(20), default=None)
     mode: Mapped[str] = mapped_column(String(10), default="any")  # any=或签；all=会签
+    # 可视化画布坐标（px）：仅用于管理端画布回显，不影响审批引擎
+    pos_x: Mapped[int | None] = mapped_column(Integer, default=None)
+    pos_y: Mapped[int | None] = mapped_column(Integer, default=None)
 
 
 class ApprovalInstance(Base):

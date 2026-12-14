@@ -33,11 +33,16 @@ class UserInfo(BaseModel):
     qq_bound: bool = False
     qq_nickname: str | None = None
     department: str | None = None
+    major_id: int | None = None
+    grade: str | None = None
+    education: str | None = None
     class_name: str | None = None
     age: int | None = None
     tutor_id: int | None = None
     password_changed: bool = False
     signature: str | None = None
+    is_active: bool = True
+    last_active_at: datetime | None = None
 
     model_config = ConfigDict(from_attributes=True)
 
@@ -97,10 +102,7 @@ class RegisterPhoneVerifyRequest(BaseModel):
 
 
 class RegisterRequest(BaseModel):
-    """自助注册：先选身份（学生 / 教师），账号以学号或工号为唯一标识。
-
-    学生需补全学院、专业、导师；教师仅需学院，专业与导师可为空。
-    """
+    """自助注册：仅支持学生，账号以学号为唯一标识。"""
 
     role: str = "student"
     student_no: str
@@ -108,7 +110,14 @@ class RegisterRequest(BaseModel):
     name: str
     college_id: int = 0
     major_id: int = 0
+    class_group_id: int = 0
     tutor_id: int = 0
+    grade: str | None = None
+    education: str | None = "本科"
+    # 入学画像采集：兴趣与短期/长期目标（均可选）
+    interests: list[str] = []
+    short_term_goal: str | None = None
+    long_term_goal: str | None = None
     phone: str | None = None
     qq: str | None = None
     phone_ticket: str | None = None
@@ -131,6 +140,9 @@ class ProfileUpdate(BaseModel):
     phone: str | None = None
     qq: str | None = None
     department: str | None = None
+    major_id: int | None = None
+    grade: str | None = None
+    education: str | None = None
     class_name: str | None = None
     age: int | None = None
     signature: str | None = None

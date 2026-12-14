@@ -1,9 +1,11 @@
 <template>
   <div class="page-container">
+    <input ref="gradeFileRef" type="file" accept=".xlsx,.csv" hidden @change="onGradeFile" />
+    <input ref="examFileRef" type="file" accept=".xlsx,.csv" hidden @change="onExamFile" />
     <!-- ══════════ 顶级工具栏：单行，标题 + 统计 + 操作（仅总览模式显示） ══════════ -->
     <div v-if="!activeClassId" class="toolbar">
       <div class="toolbar-left">
-        <h2>课程表管理</h2>
+        <h2>课程与成绩</h2>
         <span v-if="!loadingSummary" class="toolbar-summary">
           共 <b>{{ totalSchedules }}</b> 个课程表 · <b>{{ totalCourses }}</b> 门课程
         </span>
@@ -23,85 +25,11 @@
           <el-option v-for="m in filteredMajors" :key="m.id" :label="m.name" :value="m.id" />
         </el-select>
         <el-button type="primary" plain @click="showImportDialog">导入课程表</el-button>
+        <el-button :loading="gradeImporting" @click="gradeFileRef?.click()">导入成绩</el-button>
         <el-button type="success" plain :icon="Plug" @click="showXiqueDialog">喜鹊儿同步</el-button>
         <el-button type="warning" plain :icon="Settings" @click="showSemesterDialog">学期管理</el-button>
       </div>
     </div>
-
-    <!-- ══════════ 教师调课 / 增课审批（总览模式常驻，有待审时置顶）══════════ -->
-    <section v-if="!activeClassId" class="change-panel" :class="{ 'is-empty': !changePending.length }">
-      <div class="cp-head">
-        <span class="cp-title">
-          调课 / 增课申请
-          <b v-if="changePending.length" class="cp-badge">{{ changePending.length }}</b>
-        </span>
-        <span class="cp-sub">{{ changePending.length ? '待你审批' : '暂无待审申请' }}</span>
-        <div class="cp-actions">
-          <el-button size="small" text @click="toggleChangeList">
-            {{ showChangeList ? '收起台账' : '查看全部台账' }}
-          </el-button>
-          <el-button size="small" text :loading="changeLoading" @click="loadChanges">刷新</el-button>
-        </div>
-      </div>
-
-      <div v-if="changePending.length" class="cp-list">
-        <article v-for="r in changePending" :key="r.id" class="cp-item">
-          <div class="cp-item-main">
-            <div class="cp-item-hd">
-              <span class="cp-kind" :class="`is-${r.kind}`">{{ r.kind_label }}</span>
-              <b class="cp-name">{{ r.course_name }}</b>
-              <span class="cp-class">{{ r.class_name }}</span>
-            </div>
-            <div class="cp-when">
-              <template v-if="r.kind === 'swap' && r.origin_day_of_week">
-                <span class="cp-origin">{{ weekdayText(r.origin_day_of_week) }} 第{{ r.origin_start_period }}-{{ r.origin_end_period }}节</span>
-                <span class="cp-arrow">→</span>
-              </template>
-              <span class="cp-target">{{ weekdayText(r.day_of_week) }} 第{{ r.start_period }}-{{ r.end_period }}节</span>
-              <span v-if="r.location" class="cp-loc">· {{ r.location }}</span>
-            </div>
-            <div class="cp-meta">{{ r.applicant_name }} 提交 · {{ (r.created_at || '').slice(0, 16).replace('T', ' ') }}</div>
-            <div v-if="r.reason" class="cp-reason">理由：{{ r.reason }}</div>
-            <div v-if="r.conflicts && r.conflicts.length" class="cp-conflict">
-              ⚠ {{ r.conflicts.join('；') }}
-            </div>
-          </div>
-          <div class="cp-item-ops">
-            <el-button size="small" @click="rejectChange(r)">驳回</el-button>
-            <el-button size="small" type="primary" :disabled="!!(r.conflicts && r.conflicts.length)" @click="approveChange(r)">
-              通过
-            </el-button>
-          </div>
-        </article>
-      </div>
-
-      <div v-if="showChangeList" class="cp-table-wrap">
-        <el-table :data="changeAll" size="small" empty-text="暂无申请记录" max-height="360">
-          <el-table-column label="类型" width="70">
-            <template #default="{ row }">
-              <span class="cp-kind" :class="`is-${row.kind}`">{{ row.kind_label }}</span>
-            </template>
-          </el-table-column>
-          <el-table-column prop="course_name" label="课程" min-width="120" show-overflow-tooltip />
-          <el-table-column prop="class_name" label="班级" min-width="130" show-overflow-tooltip />
-          <el-table-column label="调整后" min-width="150">
-            <template #default="{ row }">
-              {{ weekdayText(row.day_of_week) }} 第{{ row.start_period }}-{{ row.end_period }}节
-            </template>
-          </el-table-column>
-          <el-table-column prop="applicant_name" label="申请人" width="90" />
-          <el-table-column label="状态" width="90">
-            <template #default="{ row }">
-              <el-tag size="small" effect="light" :type="changeTagType(row.status)">{{ row.status_label }}</el-tag>
-            </template>
-          </el-table-column>
-          <el-table-column prop="approver_name" label="审批人" width="90" />
-          <el-table-column label="提交时间" width="120">
-            <template #default="{ row }">{{ (row.created_at || '').slice(5, 16).replace('T', ' ') }}</template>
-          </el-table-column>
-        </el-table>
-      </div>
-    </section>
 
     <!-- ══════════ 总览模式：学期分页 + 课程表卡片 ══════════ -->
     <template v-if="!activeClassId">
@@ -196,6 +124,15 @@
           <el-select v-model="activeClassId" style="width: 150px" @change="loadCourses">
             <el-option v-for="s in schedules" :key="s.class_group_id" :label="s.class_name" :value="s.class_group_id" />
           </el-select>
+          <el-button :loading="gradeImporting" @click="gradeFileRef?.click()">导入成绩</el-button>
+          <el-button :disabled="!teaching?.students.length" @click="exportClassGrades">导出成绩</el-button>
+          <el-button
+            type="success"
+            plain
+            :disabled="!selectedStudentIds.length"
+            :loading="sendingGrades"
+            @click="sendGrades"
+          >发送成绩{{ selectedStudentIds.length ? `(${selectedStudentIds.length})` : '' }}</el-button>
           <el-button type="primary" :icon="Plus" @click="showAddDialog()">添加课程</el-button>
         </div>
       </div>
@@ -230,6 +167,112 @@
           </div>
         </div>
       </div>
+
+      <section class="teaching-section" v-loading="teachingLoading">
+        <div class="teaching-head">
+          <div class="teaching-tabs">
+            <button :class="{ active: detailTab === 'students' }" @click="detailTab = 'students'">
+              学生与成绩
+            </button>
+            <button :class="{ active: detailTab === 'exams' }" @click="detailTab = 'exams'">
+              考试安排
+            </button>
+          </div>
+          <span v-if="teaching" class="teaching-meta">
+            {{ teaching.semester_label }} ·
+            <el-tag size="small" :type="teaching.semester_ended ? 'info' : 'success'" effect="plain">
+              {{ teaching.semester_ended ? '学期已结束' : '学期进行中' }}
+            </el-tag>
+            · {{ teaching.students.length }} 名学生 · {{ teaching.course_count }} 门课程
+          </span>
+        </div>
+
+        <template v-if="detailTab === 'students'">
+          <div class="student-toolbar">
+            <el-checkbox :model-value="allSelected" :indeterminate="someSelected" @change="toggleAll">
+              全选
+            </el-checkbox>
+            <el-input
+              v-model="studentKeyword"
+              placeholder="搜索学生"
+              clearable
+              :prefix-icon="Search"
+              style="width: 200px"
+            />
+            <span class="student-summary">
+              已出分 <b>{{ gradedTotal }}</b> · 未结束 <b>{{ ongoingTotal }}</b> · 未录入 <b>{{ missingTotal }}</b>
+            </span>
+          </div>
+          <el-table
+            :data="filteredStudents"
+            size="small"
+            empty-text="该班级暂无学生"
+            @row-click="openStudent"
+          >
+            <el-table-column width="46">
+              <template #default="{ row }">
+                <el-checkbox v-model="selectedStudentIds" :value="row.student_id" @click.stop />
+              </template>
+            </el-table-column>
+            <el-table-column label="学生" min-width="180">
+              <template #default="{ row }">
+                <div class="stu-cell">
+                  <span class="stu-avatar">{{ row.name?.slice(0, 1) }}</span>
+                  <button
+                    type="button"
+                    class="stu-name stu-name-link"
+                    @click.stop="openStudentProfile(row)"
+                  >{{ row.name }}</button>
+                  <span class="stu-no">{{ row.username }}</span>
+                </div>
+              </template>
+            </el-table-column>
+            <el-table-column label="已出分" width="80">
+              <template #default="{ row }"><b class="num is-graded">{{ row.graded_count }}</b></template>
+            </el-table-column>
+            <el-table-column label="未结束" width="80">
+              <template #default="{ row }"><b class="num is-ongoing">{{ row.ongoing_count }}</b></template>
+            </el-table-column>
+            <el-table-column label="未录入" width="80">
+              <template #default="{ row }"><b class="num is-missing">{{ row.missing_count }}</b></template>
+            </el-table-column>
+            <el-table-column label="平均分" width="90">
+              <template #default="{ row }">
+                <span v-if="row.average_score != null" class="avg-chip">{{ row.average_score }}</span>
+                <span v-else class="muted">—</span>
+              </template>
+            </el-table-column>
+            <el-table-column label="操作" width="110">
+              <template #default="{ row }">
+                <el-button link type="primary" @click.stop="openStudent(row)">查看学期成绩</el-button>
+              </template>
+            </el-table-column>
+          </el-table>
+        </template>
+
+        <template v-else>
+          <div class="student-toolbar">
+            <el-button type="primary" size="small" @click="openExam()">新增考试</el-button>
+            <el-button size="small" :loading="examImporting" @click="examFileRef?.click()">导入考试</el-button>
+            <span class="student-summary">共 {{ classExams.length }} 场考试</span>
+          </div>
+          <el-table :data="classExams" size="small" v-loading="examsLoading" empty-text="暂无考试安排">
+            <el-table-column prop="student_name" label="学生" width="100" />
+            <el-table-column prop="course_name" label="课程" min-width="140" show-overflow-tooltip />
+            <el-table-column prop="exam_date" label="日期" width="110" />
+            <el-table-column label="时间" width="120">
+              <template #default="{ row }">{{ row.start_time }} - {{ row.end_time }}</template>
+            </el-table-column>
+            <el-table-column prop="location" label="地点" min-width="120" show-overflow-tooltip />
+            <el-table-column label="操作" width="110">
+              <template #default="{ row }">
+                <el-button link type="primary" @click="openExam(row)">编辑</el-button>
+                <el-button link type="danger" @click="removeExam(row)">删除</el-button>
+              </template>
+            </el-table-column>
+          </el-table>
+        </template>
+      </section>
     </template>
 
     <!-- 新增/编辑弹窗 -->
@@ -285,7 +328,7 @@
             ref="uploadRef"
             :auto-upload="false"
             :limit="1"
-            accept=".xlsx,.xls"
+            accept=".xlsx"
             :on-change="onFileChange"
             :on-remove="onFileRemove"
             drag
@@ -294,7 +337,7 @@
             <div class="el-upload__text">拖拽 Excel 文件到此处 或 <em>点击上传</em></div>
             <template #tip>
               <div class="el-upload__tip" style="margin-top: 8px">
-                支持 .xlsx / .xls 格式。表头需包含：班级名称、课程名称、授课教师、上课地点、星期、开始节次、结束节次、开始周、结束周、学分
+                仅支持 .xlsx 格式。表头需包含：班级名称、课程名称、授课教师、上课地点、星期、开始节次、结束节次、开始周、结束周、学分
               </div>
             </template>
           </el-upload>
@@ -454,11 +497,144 @@
         </el-table-column>
       </el-table>
     </el-dialog>
+
+    <!-- 学生学期成绩 -->
+    <el-drawer
+      v-model="studentDrawer"
+      :title="activeStudent ? `${activeStudent.name} · 学期成绩` : '学期成绩'"
+      size="min(620px, 94vw)"
+      append-to-body
+    >
+      <div v-if="activeStudent" class="student-detail">
+        <header class="sd-head">
+          <div class="sd-person">
+            <span class="sd-avatar">{{ activeStudent.name?.slice(0, 1) }}</span>
+            <div>
+              <h3>{{ activeStudent.name }}</h3>
+              <p>{{ activeStudent.username }} · {{ activeStudent.class_name }}</p>
+            </div>
+          </div>
+          <el-tag :type="teaching?.semester_ended ? 'info' : 'success'" effect="plain">
+            {{ teaching?.semester_label }} · {{ teaching?.semester_ended ? '学期已结束' : '学期进行中' }}
+          </el-tag>
+        </header>
+
+        <div class="sd-kpis">
+          <div><span>已出分</span><b>{{ activeStudent.graded_count }}</b></div>
+          <div><span>未结束</span><b>{{ activeStudent.ongoing_count }}</b></div>
+          <div><span>未录入</span><b>{{ activeStudent.missing_count }}</b></div>
+          <div><span>平均分</span><b>{{ activeStudent.average_score ?? '—' }}</b></div>
+        </div>
+
+        <div class="sd-section">
+          <div class="sd-label">本学期课程</div>
+          <div
+            v-for="c in activeStudent.courses"
+            :key="c.course_name"
+            class="sd-course"
+            :class="`is-${c.status}`"
+          >
+            <div class="sd-course-main">
+              <b>{{ c.course_name }}</b>
+              <span v-if="c.credit">{{ c.credit }} 学分</span>
+            </div>
+            <div class="sd-course-right">
+              <template v-if="c.status === 'graded'">
+                <b>{{ c.score }}</b><em>分</em>
+                <span v-if="c.gpa">绩点 {{ c.gpa }}</span>
+                <span v-if="c.grade_id" class="sd-course-actions">
+                  <el-button link type="primary" size="small" @click="openGradeEdit(c)">编辑</el-button>
+                  <el-button link type="danger" size="small" @click="removeGrade(c)">删除</el-button>
+                </span>
+              </template>
+              <el-tag v-else :type="c.status === 'ongoing' ? 'success' : 'warning'" effect="plain">
+                {{ c.status_label }}
+              </el-tag>
+            </div>
+          </div>
+          <el-empty
+            v-if="!activeStudent.courses.length"
+            description="本学期暂无课程"
+            :image-size="50"
+          />
+        </div>
+
+        <div class="sd-actions">
+          <el-button type="primary" :loading="sendingGrades" @click="sendGradesForStudent">
+            发送该生成绩
+          </el-button>
+        </div>
+      </div>
+    </el-drawer>
+
+    <!-- 单条成绩纠错 -->
+    <el-dialog v-model="gradeDialog" title="编辑成绩" width="420px" append-to-body>
+      <el-form label-width="72px">
+        <el-form-item label="课程">
+          <el-input :model-value="gradeForm.course_name" disabled />
+        </el-form-item>
+        <el-form-item label="分数" required>
+          <el-input-number v-model="gradeForm.score" :min="0" :max="100" :precision="1" style="width: 100%" />
+        </el-form-item>
+        <el-form-item label="学分">
+          <el-input-number v-model="gradeForm.credit" :min="0" :max="30" :step="0.5" style="width: 100%" />
+        </el-form-item>
+        <el-form-item label="绩点">
+          <el-input-number v-model="gradeForm.gpa" :min="0" :max="5" :step="0.1" :precision="2" style="width: 100%" />
+          <p class="grade-gpa-hint">绩点可随分数手动修正，保存后学生端立即更新</p>
+        </el-form-item>
+      </el-form>
+      <template #footer>
+        <el-button @click="gradeDialog = false">取消</el-button>
+        <el-button type="primary" :loading="gradeSaving" @click="saveGradeEdit">保存</el-button>
+      </template>
+    </el-dialog>
+
+    <!-- 考试新增/编辑 -->
+    <el-dialog
+      v-model="examDialog"
+      :title="examForm.id ? '编辑考试' : '新增考试'"
+      width="500px"
+      append-to-body
+    >
+      <el-form label-width="82px">
+        <el-form-item label="学生" required>
+          <el-select v-model="examForm.student_id" filterable style="width: 100%">
+            <el-option
+              v-for="s in teaching?.students || []"
+              :key="s.student_id"
+              :label="`${s.name} · ${s.username}`"
+              :value="s.student_id"
+            />
+          </el-select>
+        </el-form-item>
+        <el-form-item label="课程" required>
+          <el-input v-model="examForm.course_name" placeholder="课程名称" />
+        </el-form-item>
+        <el-form-item label="考试日期" required>
+          <el-date-picker v-model="examForm.exam_date" type="date" value-format="YYYY-MM-DD" style="width: 100%" />
+        </el-form-item>
+        <el-form-item label="开始时间">
+          <el-time-picker v-model="examForm.start_time" value-format="HH:mm" format="HH:mm" style="width: 100%" />
+        </el-form-item>
+        <el-form-item label="结束时间">
+          <el-time-picker v-model="examForm.end_time" value-format="HH:mm" format="HH:mm" style="width: 100%" />
+        </el-form-item>
+        <el-form-item label="地点">
+          <el-input v-model="examForm.location" placeholder="考场 / 教室" />
+        </el-form-item>
+      </el-form>
+      <template #footer>
+        <el-button @click="examDialog = false">取消</el-button>
+        <el-button type="primary" :loading="examSaving" @click="saveExam">保存</el-button>
+      </template>
+    </el-dialog>
   </div>
 </template>
 
 <script setup lang="ts">
-import { ref, computed, onMounted } from 'vue'
+import { ref, computed, onMounted, reactive, watch } from 'vue'
+import { useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { Trash2, Upload, Plug, Search, ArrowLeft, Plus, Settings } from 'lucide-vue-next'
 import type { College, Major, Course } from '@/types'
@@ -469,14 +645,16 @@ import {
   adminGetSemesters, adminImportCourses, adminGetCoursesSummary,
   adminGetXiqueConfig, adminSaveXiqueConfig, adminSyncXique,
   adminGetManagedSemesters, adminCreateSemester, adminUpdateSemester, adminDeleteSemester,
-  type ScheduleSummaryItem, type ManagedSemester,
+  adminGetClassTeaching, adminNotifyGrades, adminImportGrades,
+  adminUpdateGrade, adminDeleteGrade,
+  adminGetExams, adminCreateExam, adminUpdateExam, adminDeleteExam, adminImportExams,
+  type ScheduleSummaryItem, type ManagedSemester, type ClassTeaching,
+  type ClassStudentTeaching, type AdminExam, type ImportResult, type StudentCourseRow,
 } from '@/api/academic'
-import {
-  getAllScheduleChanges, getPendingScheduleChanges,
-  reviewScheduleChange, WEEKDAY_LABELS, type ScheduleChangeItem,
-} from '@/api/scheduleChange'
+
 
 // ─── 组织数据 ─────────────────────────────────────────────
+const router = useRouter()
 const colleges = ref<College[]>([])
 const majors = ref<Major[]>([])
 const semesters = ref<{ value: string; label: string }[]>([])
@@ -495,6 +673,44 @@ const loadingSummary = ref(false)
 const activeClassId = ref<number | null>(null)
 const courses = ref<Course[]>([])
 const loadingCourses = ref(false)
+
+// ─── 班级学生 / 成绩 / 考试 ───────────────────────────────
+const teaching = ref<ClassTeaching | null>(null)
+const teachingLoading = ref(false)
+const detailTab = ref<'students' | 'exams'>('students')
+const studentKeyword = ref('')
+const selectedStudentIds = ref<number[]>([])
+const studentDrawer = ref(false)
+const activeStudent = ref<ClassStudentTeaching | null>(null)
+const gradeFileRef = ref<HTMLInputElement | null>(null)
+const examFileRef = ref<HTMLInputElement | null>(null)
+const gradeImporting = ref(false)
+const examImporting = ref(false)
+const sendingGrades = ref(false)
+const classExams = ref<AdminExam[]>([])
+const examsLoading = ref(false)
+const examDialog = ref(false)
+const examSaving = ref(false)
+const examForm = reactive({
+  id: 0,
+  student_id: 0,
+  course_name: '',
+  exam_date: '',
+  start_time: '09:00',
+  end_time: '11:00',
+  location: '待定',
+})
+
+// ─── 单条成绩纠错（学生学期成绩抽屉） ─────────────────────
+const gradeDialog = ref(false)
+const gradeSaving = ref(false)
+const gradeForm = reactive({
+  id: 0,
+  course_name: '',
+  score: 0,
+  credit: 0,
+  gpa: 0,
+})
 
 const periods = [1, 3, 5, 7, 9]
 
@@ -521,6 +737,30 @@ const semesterLabel = computed(() => {
   const t = semesterTabs.value.find(t => t.value === filterSemester.value)
   return t ? t.label : filterSemester.value
 })
+
+const filteredStudents = computed(() => {
+  const list = teaching.value?.students || []
+  const kw = studentKeyword.value.trim().toLowerCase()
+  if (!kw) return list
+  return list.filter((s) => `${s.name} ${s.username}`.toLowerCase().includes(kw))
+})
+const allSelected = computed(
+  () =>
+    filteredStudents.value.length > 0 &&
+    filteredStudents.value.every((s) => selectedStudentIds.value.includes(s.student_id)),
+)
+const someSelected = computed(
+  () => selectedStudentIds.value.length > 0 && !allSelected.value,
+)
+const gradedTotal = computed(() =>
+  (teaching.value?.students || []).reduce((sum, s) => sum + s.graded_count, 0),
+)
+const ongoingTotal = computed(() =>
+  (teaching.value?.students || []).reduce((sum, s) => sum + s.ongoing_count, 0),
+)
+const missingTotal = computed(() =>
+  (teaching.value?.students || []).reduce((sum, s) => sum + s.missing_count, 0),
+)
 
 function progressPct(s: ScheduleSummaryItem) {
   return Math.round((s.filled_slots / Math.max(s.total_slots, 1)) * 100)
@@ -572,11 +812,24 @@ function onMajorChange() {
 function openSchedule(s: ScheduleSummaryItem) {
   activeClassId.value = s.class_group_id
   courses.value = []
-  loadCourses()
+  teaching.value = null
+  selectedStudentIds.value = []
+  studentKeyword.value = ''
+  detailTab.value = 'students'
+  studentDrawer.value = false
+  activeStudent.value = null
+  classExams.value = []
+  void loadCourses()
+  void loadTeaching()
+  void loadClassExams()
 }
 
 function backToList() {
   activeClassId.value = null
+  teaching.value = null
+  selectedStudentIds.value = []
+  studentDrawer.value = false
+  activeStudent.value = null
   loadSummary()
 }
 
@@ -593,6 +846,358 @@ async function loadCourses() {
     courses.value = data as any
   } finally {
     loadingCourses.value = false
+  }
+}
+
+async function loadTeaching() {
+  if (!activeClassId.value || !filterSemester.value) {
+    teaching.value = null
+    return
+  }
+  teachingLoading.value = true
+  try {
+    const data = await adminGetClassTeaching(activeClassId.value, filterSemester.value)
+    teaching.value = data
+    const ids = new Set(data.students.map((s) => s.student_id))
+    selectedStudentIds.value = selectedStudentIds.value.filter((id) => ids.has(id))
+    if (activeStudent.value) {
+      activeStudent.value =
+        data.students.find((s) => s.student_id === activeStudent.value?.student_id) || null
+    }
+  } catch {
+    ElMessage.error('班级学生与成绩加载失败')
+    teaching.value = null
+  } finally {
+    teachingLoading.value = false
+  }
+}
+
+async function loadClassExams() {
+  if (!activeClassId.value) {
+    classExams.value = []
+    return
+  }
+  examsLoading.value = true
+  try {
+    classExams.value = await adminGetExams({ class_group_id: activeClassId.value })
+  } catch {
+    ElMessage.error('考试安排加载失败')
+    classExams.value = []
+  } finally {
+    examsLoading.value = false
+  }
+}
+
+function toggleAll(value: boolean | string | number) {
+  selectedStudentIds.value = value
+    ? filteredStudents.value.map((s) => s.student_id)
+    : []
+}
+
+function openStudent(row: ClassStudentTeaching) {
+  activeStudent.value = row
+  studentDrawer.value = true
+}
+
+/** 点击学生姓名进入学生详情页 */
+function openStudentProfile(row: ClassStudentTeaching) {
+  router.push(`/admin/students/${row.student_id}`)
+}
+
+watch(detailTab, (tab) => {
+  if (tab === 'exams' && activeClassId.value) void loadClassExams()
+})
+
+// ─── 成绩导入 / 导出 / 发送 ───────────────────────────────
+function showImportResult(result: ImportResult, label: string) {
+  const summary = `共 ${result.total} 行，新增 ${result.created}，更新 ${result.updated}，跳过 ${result.skipped}`
+  const warningText = result.warnings_created
+    ? `\n学业预警：新增 ${result.warnings_created} 条，更新 ${result.warnings_updated || 0} 条，自动关闭 ${result.warnings_dismissed || 0} 条`
+    : ''
+  if (result.errors.length) {
+    const lines = result.errors.slice(0, 8).map((e) => `第 ${e.row} 行：${e.msg}`).join('\n')
+    ElMessageBox.alert(
+      `${summary}${warningText}\n\n${lines}${result.errors.length > 8 ? '\n…' : ''}`,
+      `${label}完成（有错误）`,
+      { confirmButtonText: '知道了' },
+    )
+  } else {
+    ElMessage.success(
+      `${label}完成：${summary}${result.warnings_created ? `；学业预警新增 ${result.warnings_created} 条` : ''}`,
+    )
+  }
+}
+
+async function onGradeFile(e: Event) {
+  const input = e.target as HTMLInputElement
+  const file = input.files?.[0]
+  if (!file) return
+  const form = new FormData()
+  form.append('file', file)
+  gradeImporting.value = true
+  try {
+    const result = await adminImportGrades(form, filterSemester.value || undefined)
+    showImportResult(result, '成绩导入')
+    await loadSummary()
+    if (activeClassId.value) {
+      await Promise.all([loadCourses(), loadTeaching()])
+    }
+  } catch (err: any) {
+    ElMessage.error(err?.response?.data?.detail || '成绩导入失败')
+  } finally {
+    gradeImporting.value = false
+    input.value = ''
+  }
+}
+
+function csvCell(value: unknown) {
+  const text = String(value ?? '')
+  return /[",\n\r]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text
+}
+
+function exportClassGrades() {
+  const data = teaching.value
+  if (!data) return
+  const selected = new Set(selectedStudentIds.value)
+  const students = selected.size
+    ? data.students.filter((student) => selected.has(student.student_id))
+    : data.students
+  const lines: string[] = []
+  const push = (...cells: unknown[]) => lines.push(cells.map(csvCell).join(','))
+
+  push('学号', '姓名', '班级', '学期', '课程', '成绩', '绩点', '学分', '状态')
+  students.forEach((student) => {
+    if (!student.courses.length) {
+      push(student.username, student.name, student.class_name, data.semester_label, '—', '', '', '', '本学期暂无课程')
+      return
+    }
+    student.courses.forEach((course) => {
+      push(
+        student.username,
+        student.name,
+        student.class_name,
+        data.semester_label,
+        course.course_name,
+        course.score ?? '',
+        course.gpa ?? '',
+        course.credit ?? '',
+        course.status_label,
+      )
+    })
+  })
+
+  const blob = new Blob(['\uFEFF' + lines.join('\r\n')], {
+    type: 'text/csv;charset=utf-8;',
+  })
+  const url = URL.createObjectURL(blob)
+  const link = document.createElement('a')
+  const safeClass = data.class.name.replace(/[\\/:*?"<>|]/g, '_')
+  link.href = url
+  link.download = `成绩_${safeClass}_${data.semester}.csv`
+  link.click()
+  URL.revokeObjectURL(url)
+}
+
+async function notifyStudents(ids: number[]) {
+  if (!ids.length || !filterSemester.value) return
+  sendingGrades.value = true
+  try {
+    const res = await adminNotifyGrades({
+      student_ids: ids,
+      semester: filterSemester.value,
+    })
+    ElMessage.success(
+      `已发送 ${res.sent} 名学生${res.skipped ? `，跳过 ${res.skipped} 名` : ''}`,
+    )
+  } catch (err: any) {
+    ElMessage.error(err?.response?.data?.detail || '成绩发送失败')
+  } finally {
+    sendingGrades.value = false
+  }
+}
+
+async function sendGrades() {
+  if (!selectedStudentIds.value.length) {
+    ElMessage.warning('请先勾选学生')
+    return
+  }
+  const label = teaching.value?.semester_label || filterSemester.value
+  try {
+    await ElMessageBox.confirm(
+      `将向已选 ${selectedStudentIds.value.length} 名学生发送 ${label} 成绩通知，是否继续？`,
+      '发送成绩',
+      { type: 'info', confirmButtonText: '发送' },
+    )
+  } catch {
+    return
+  }
+  await notifyStudents([...selectedStudentIds.value])
+}
+
+async function sendGradesForStudent() {
+  const student = activeStudent.value
+  if (!student) return
+  try {
+    await ElMessageBox.confirm(
+      `向 ${student.name} 发送 ${teaching.value?.semester_label || ''} 成绩通知？`,
+      '发送成绩',
+      { type: 'info', confirmButtonText: '发送' },
+    )
+  } catch {
+    return
+  }
+  await notifyStudents([student.student_id])
+}
+
+// ─── 成绩纠错：单条编辑 / 删除 ───────────────────────────
+function openGradeEdit(row: StudentCourseRow) {
+  if (!row.grade_id) return
+  Object.assign(gradeForm, {
+    id: row.grade_id,
+    course_name: row.course_name,
+    score: row.score ?? 0,
+    credit: row.credit ?? 0,
+    gpa: row.gpa ?? 0,
+  })
+  gradeDialog.value = true
+}
+
+async function saveGradeEdit() {
+  if (!gradeForm.id) return
+  if (!Number.isFinite(gradeForm.score) || gradeForm.score < 0 || gradeForm.score > 100) {
+    ElMessage.warning('分数需在 0–100 之间')
+    return
+  }
+  gradeSaving.value = true
+  try {
+    await adminUpdateGrade(gradeForm.id, {
+      score: gradeForm.score,
+      credit: Number.isFinite(gradeForm.credit) ? gradeForm.credit : undefined,
+      gpa: gradeForm.gpa,
+    })
+    ElMessage.success('成绩已更新，学生端立即可见')
+    gradeDialog.value = false
+    await loadTeaching()
+  } catch (e: any) {
+    ElMessage.error(e?.response?.data?.detail || '保存失败')
+  } finally {
+    gradeSaving.value = false
+  }
+}
+
+async function removeGrade(row: StudentCourseRow) {
+  if (!row.grade_id) return
+  try {
+    await ElMessageBox.confirm(
+      `确认删除「${row.course_name}」的成绩记录？删除后学生端将显示为未录入/未结束。`,
+      '删除成绩',
+      { type: 'warning', confirmButtonText: '删除' },
+    )
+  } catch {
+    return
+  }
+  try {
+    await adminDeleteGrade(row.grade_id)
+    ElMessage.success('成绩已删除')
+    await loadTeaching()
+  } catch (e: any) {
+    ElMessage.error(e?.response?.data?.detail || '删除失败')
+  }
+}
+
+// ─── 考试 ─────────────────────────────────────────────────
+function todayLocal() {
+  const d = new Date()
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+}
+
+function openExam(row?: AdminExam) {
+  if (row) {
+    Object.assign(examForm, {
+      id: row.id,
+      student_id: row.student_id,
+      course_name: row.course_name,
+      exam_date: row.exam_date,
+      start_time: row.start_time,
+      end_time: row.end_time,
+      location: row.location,
+    })
+  } else {
+    Object.assign(examForm, {
+      id: 0,
+      student_id: teaching.value?.students[0]?.student_id || 0,
+      course_name: '',
+      exam_date: todayLocal(),
+      start_time: '09:00',
+      end_time: '11:00',
+      location: '待定',
+    })
+  }
+  examDialog.value = true
+}
+
+async function saveExam() {
+  if (!examForm.student_id || !examForm.course_name.trim() || !examForm.exam_date) {
+    ElMessage.warning('请填写学生、课程和考试日期')
+    return
+  }
+  examSaving.value = true
+  try {
+    const payload = {
+      student_id: examForm.student_id,
+      course_name: examForm.course_name.trim(),
+      exam_date: examForm.exam_date,
+      start_time: examForm.start_time,
+      end_time: examForm.end_time,
+      location: examForm.location || '待定',
+    }
+    if (examForm.id) await adminUpdateExam(examForm.id, payload)
+    else await adminCreateExam(payload)
+    ElMessage.success('已保存')
+    examDialog.value = false
+    await loadClassExams()
+  } catch (err: any) {
+    ElMessage.error(err?.response?.data?.detail || '保存失败')
+  } finally {
+    examSaving.value = false
+  }
+}
+
+async function removeExam(row: AdminExam) {
+  try {
+    await ElMessageBox.confirm(
+      `删除 ${row.student_name || row.student_no} 的「${row.course_name}」考试安排？`,
+      '删除确认',
+      { type: 'warning' },
+    )
+  } catch {
+    return
+  }
+  try {
+    await adminDeleteExam(row.id)
+    ElMessage.success('已删除')
+    await loadClassExams()
+  } catch (err: any) {
+    ElMessage.error(err?.response?.data?.detail || '删除失败')
+  }
+}
+
+async function onExamFile(e: Event) {
+  const input = e.target as HTMLInputElement
+  const file = input.files?.[0]
+  if (!file) return
+  const form = new FormData()
+  form.append('file', file)
+  examImporting.value = true
+  try {
+    const result = await adminImportExams(form)
+    showImportResult(result, '考试导入')
+    await loadClassExams()
+  } catch (err: any) {
+    ElMessage.error(err?.response?.data?.detail || '考试导入失败')
+  } finally {
+    examImporting.value = false
+    input.value = ''
   }
 }
 
@@ -712,9 +1317,10 @@ async function handleImport() {
   try {
     const fd = new FormData()
     fd.append('file', importFile.value)
-    fd.append('college_id', String(importCollegeId.value))
-    fd.append('semester', importSemester.value)
-    const res = await adminImportCourses(fd)
+    const res = await adminImportCourses(fd, {
+      college_id: importCollegeId.value,
+      semester: importSemester.value,
+    })
     importResult.value = res
     ElMessage.success(`导入完成：成功 ${(res as any).created} 条`)
     loadSummary()
@@ -914,92 +1520,12 @@ async function loadSemesters() {
   }
 }
 
-// ─── 教师调课 / 增课审批 ──────────────────────────────────
-const changePending = ref<ScheduleChangeItem[]>([])
-const changeAll = ref<ScheduleChangeItem[]>([])
-const changeLoading = ref(false)
-const showChangeList = ref(false)
-
-function weekdayText(d: number | null | undefined) {
-  return (d && WEEKDAY_LABELS[d]) || '—'
-}
-
-function changeTagType(s: string): 'warning' | 'success' | 'danger' | 'info' {
-  if (s === 'approved') return 'success'
-  if (s === 'rejected') return 'danger'
-  if (s === 'pending') return 'warning'
-  return 'info'
-}
-
-async function loadChanges() {
-  changeLoading.value = true
-  try {
-    const [pending, all] = await Promise.all([
-      getPendingScheduleChanges(),
-      getAllScheduleChanges(),
-    ])
-    changePending.value = pending
-    changeAll.value = all
-  } catch {
-    // 审批面板是辅助区，拉取失败不打断排课主流程
-    changePending.value = []
-    changeAll.value = []
-  } finally {
-    changeLoading.value = false
-  }
-}
-
-function toggleChangeList() {
-  showChangeList.value = !showChangeList.value
-}
-
-/** 通过：服务端会再查一次冲突（提交后可能有人先占了同一时段），冲突时返回 409 */
-async function approveChange(r: ScheduleChangeItem) {
-  try {
-    await ElMessageBox.confirm(
-      `确认通过「${r.applicant_name}」的${r.kind_label}申请？\n${r.class_name}《${r.course_name}》→ ` +
-        `${weekdayText(r.day_of_week)} 第${r.start_period}-${r.end_period}节\n通过后将立即写入正式课表并通知该班学生。`,
-      '确认审批',
-      { type: 'warning', confirmButtonText: '通过', cancelButtonText: '取消' },
-    )
-  } catch {
-    return
-  }
-  try {
-    await reviewScheduleChange(r.id, 'approve')
-    ElMessage.success('已通过，课表已更新')
-    await loadChanges()
-    // 当前正在看的班级可能被改动，顺手刷新网格
-    if (activeClassId.value) void loadCourses()
-  } catch (e: any) {
-    ElMessage.error(e?.response?.data?.detail || '审批失败')
-  }
-}
-
-async function rejectChange(r: ScheduleChangeItem) {
-  try {
-    const { value } = await ElMessageBox.prompt('请填写驳回原因（会通知申请人）', '驳回申请', {
-      confirmButtonText: '驳回',
-      cancelButtonText: '取消',
-      inputType: 'textarea',
-      inputValidator: (v: string) => (!!v && v.trim().length > 0) || '请填写驳回原因',
-    })
-    await reviewScheduleChange(r.id, 'reject', value.trim())
-    ElMessage.success('已驳回')
-    await loadChanges()
-  } catch (e: any) {
-    if (e === 'cancel' || e === 'close') return
-    ElMessage.error(e?.response?.data?.detail || '操作失败')
-  }
-}
-
 onMounted(async () => {
   const [c, m] = await Promise.all([getColleges(), getMajors()])
   colleges.value = c as any
   majors.value = m as any
   loadSemesters()
   loadSummary()
-  void loadChanges()
 })
 </script>
 
@@ -1102,17 +1628,174 @@ onMounted(async () => {
   background: #fff; border: 1px solid #eef2f7; border-radius: 10px;
   padding: 8px 14px; margin-bottom: 12px;
   box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+  flex-wrap: wrap; row-gap: 8px;
 }
 .detail-title { display: flex; align-items: baseline; gap: 10px; flex: 1; min-width: 0; margin-left: 4px; }
 .detail-class { font-size: 16px; font-weight: 700; color: #1e293b; white-space: nowrap; }
 .detail-sem { font-size: 12px; color: #64748b; white-space: nowrap; }
 .detail-sem b { color: #2563eb; }
-.detail-actions { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+.detail-actions { display: flex; align-items: center; gap: 8px; flex-shrink: 0; flex-wrap: wrap; justify-content: flex-end; }
 
 .grid-card {
   background: #fff; border: 1px solid #eef2f7; border-radius: 10px;
   padding: 16px; box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
 }
+
+/* 班级学生 / 成绩 / 考试 */
+.teaching-section {
+  margin-top: 14px;
+  padding: 16px;
+  background: #fff;
+  border: 1px solid #eef2f7;
+  border-radius: 12px;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+}
+.teaching-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+  flex-wrap: wrap;
+}
+.teaching-tabs {
+  display: inline-flex;
+  padding: 3px;
+  border-radius: 999px;
+  background: #f1f5f9;
+}
+.teaching-tabs button {
+  padding: 5px 14px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: #64748b;
+  font-family: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+.teaching-tabs button.active {
+  background: #fff;
+  color: #111318;
+  font-weight: 600;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.08);
+}
+.teaching-meta { color: #94a3b8; font-size: 11px; }
+.student-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 10px;
+  flex-wrap: wrap;
+}
+.student-summary { margin-left: auto; color: #94a3b8; font-size: 11px; }
+.student-summary b { color: #111318; }
+.stu-cell { display: flex; align-items: center; gap: 8px; }
+.stu-avatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: #eff4ff;
+  color: #2563eb;
+  font-size: 11px;
+  font-weight: 600;
+}
+.stu-name { color: #1f2937; font-size: 12.5px; font-weight: 600; }
+.stu-name-link {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font-family: inherit;
+  cursor: pointer;
+}
+.stu-name-link:hover { color: #2563eb; text-decoration: underline; }
+.stu-no { color: #9aa0a6; font-size: 10.5px; }
+.num { font-size: 13px; }
+.num.is-graded { color: #16a34a; }
+.num.is-ongoing { color: #2563eb; }
+.num.is-missing { color: #d97706; }
+.avg-chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 36px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: #eff6ff;
+  color: #2563eb;
+  font-size: 11px;
+  font-weight: 600;
+}
+.muted { color: #b0b8c4; font-size: 11px; }
+
+/* 学生学期成绩 */
+.student-detail { padding: 0 4px 12px; }
+.sd-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+.sd-person { display: flex; align-items: center; gap: 10px; }
+.sd-avatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #4d6bfe, #60a5fa);
+  color: #fff;
+  font-size: 17px;
+  font-weight: 600;
+}
+.sd-person h3 { margin: 0; color: #111318; font-size: 17px; }
+.sd-person p { margin: 4px 0 0; color: #8a94a6; font-size: 11px; }
+.sd-kpis {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  padding: 10px 0;
+  border-top: 1px solid #f1f5f9;
+  border-bottom: 1px solid #f1f5f9;
+  margin-bottom: 14px;
+}
+.sd-kpis > div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 0 12px;
+  border-left: 1px solid #f1f5f9;
+}
+.sd-kpis > div:first-child { padding-left: 0; border-left: 0; }
+.sd-kpis span { color: #9aa0a6; font-size: 9.5px; }
+.sd-kpis b { color: #111318; font-size: 18px; line-height: 1.1; }
+.sd-label { margin-bottom: 8px; color: #9aa0a6; font-size: 10px; }
+.sd-course {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 0;
+  border-bottom: 1px solid #f5f7fa;
+}
+.sd-course:last-child { border-bottom: 0; }
+.sd-course-main { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.sd-course-main b { color: #1f2937; font-size: 12.5px; }
+.sd-course-main span { color: #9aa0a6; font-size: 10px; }
+.sd-course-right { display: flex; align-items: baseline; gap: 4px; flex-shrink: 0; }
+.sd-course-right b { color: #111318; font-size: 16px; }
+.sd-course-right em { color: #6b7280; font-size: 10px; font-style: normal; }
+.sd-course-right span { margin-left: 6px; color: #9aa0a6; font-size: 10px; }
+.sd-course-actions { display: inline-flex; align-items: center; gap: 2px; margin-left: 8px; }
+.sd-course-actions :deep(.el-button) { font-size: 11px; }
+.sd-course-actions > span { margin-left: 0; }
+.grade-gpa-hint { margin: 4px 0 0; font-size: 11px; color: #9aa0a6; line-height: 1.3; }
+.sd-actions { display: flex; justify-content: flex-end; margin-top: 14px; }
+.sd-actions :deep(.el-button) { border-radius: 999px; }
 .grid-hint {
   display: flex; align-items: center; gap: 6px;
   font-size: 12px; color: #94a3b8; margin-bottom: 12px;

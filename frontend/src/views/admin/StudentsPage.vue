@@ -67,15 +67,25 @@
       <el-table-column prop="score" label="综合评分" width="100" align="center" />
       <el-table-column prop="crisis_level" label="危机等级" width="100" align="center">
         <template #default="{ row }">
-          <el-tag v-if="row.crisis_level" :type="row.crisis_level === 'severe' ? 'danger' : row.crisis_level === 'moderate' ? 'warning' : 'info'" size="small">
-            {{ row.crisis_level === 'severe' ? '严重' : row.crisis_level === 'moderate' ? '中等' : '轻微' }}
+          <el-tag v-if="row.crisis_level" :type="crisisTag(row.crisis_level)" size="small">
+            {{ crisisLabel(row.crisis_level) }}
           </el-tag>
           <span v-else class="text-muted">无</span>
         </template>
       </el-table-column>
-      <el-table-column label="操作" width="120" fixed="right">
+      <el-table-column label="账号" width="90" align="center">
+        <template #default="{ row }">
+          <el-switch :model-value="row.is_active !== false" @change="(v: any) => toggleStatus(row, !!v)" />
+        </template>
+      </el-table-column>
+      <el-table-column label="操作" width="170" fixed="right">
         <template #default="{ row }">
           <div class="table-actions">
+            <el-tooltip content="详情" placement="top">
+              <el-button class="action-btn primary" circle @click.stop="router.push(`/admin/students/${row.id}`)">
+                <el-icon><UserRoundSearch /></el-icon>
+              </el-button>
+            </el-tooltip>
             <el-tooltip content="编辑" placement="top">
               <el-button class="action-btn edit" circle @click.stop="openEdit(row)">
                 <el-icon><PenLine /></el-icon>
@@ -112,7 +122,11 @@
         <el-form-item label="学院"><el-input v-model="editForm.college" placeholder="请输入学院" /></el-form-item>
         <el-row :gutter="20">
           <el-col :span="12">
-            <el-form-item label="班级"><el-input v-model="editForm.class_name" placeholder="请输入班级" /></el-form-item>
+            <el-form-item label="班级">
+              <el-select v-model="editForm.class_group_id" placeholder="选择班级" filterable clearable style="width:100%">
+                <el-option v-for="c in classGroups" :key="c.id" :label="c.name" :value="c.id" />
+              </el-select>
+            </el-form-item>
           </el-col>
           <el-col :span="12">
             <el-form-item label="辅导员">
@@ -156,10 +170,12 @@
 
 <script setup lang="ts">
 import { ref, computed, onMounted, watch } from 'vue'
-import { useRoute } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
-import { Search, PenLine } from 'lucide-vue-next'
+import { Search, PenLine, UserRoundSearch } from 'lucide-vue-next'
 import { getStudentList, getStudentStats, updateStudent, importData, type StudentBrief, type StudentStats } from '@/api/admin'
+import { setUserStatus, getStudentDetail } from '@/api/adminService'
+import { getClassGroups } from '@/api/organization'
 import { getTeachers } from '@/api/user'
 import { use } from 'echarts/core'
 import { CanvasRenderer } from 'echarts/renderers'
@@ -171,6 +187,7 @@ import ActionButtons from './components/ActionButtons.vue'
 use([CanvasRenderer, PieChart, TooltipComponent, LegendComponent])
 
 const route = useRoute()
+const router = useRouter()
 const loading = ref(false)
 const students = ref<StudentBrief[]>([])
 // 顶栏消息点击「密码重置申请」时通过 ?focus=学号 直达该学生，自动填入搜索条件
@@ -182,6 +199,7 @@ const editVisible = ref(false)
 const saving = ref(false)
 const editForm = ref<any>(null)
 const teachers = ref<any[]>([])
+const classGroups = ref<{ id: number; name: string; major_id: number }[]>([])
 
 // 分页相关状态
 const currentPage = ref(1)
@@ -189,6 +207,17 @@ const pageSize = ref(50)
 const total = ref(0)
 
 const stats = ref<StudentStats | null>(null)
+
+function crisisLabel(level: string) {
+  return ({ severe: '严重', moderate: '中等', mild: '轻微', normal: '正常', none: '未评估' } as Record<string, string>)[level] || level
+}
+function crisisTag(level: string) {
+  if (level === 'severe') return 'danger'
+  if (level === 'moderate') return 'warning'
+  if (level === 'mild') return 'primary'
+  if (level === 'normal') return 'success'
+  return 'info'
+}
 const collegePieOptions = computed(() => {
   if (!stats.value?.college_stats.length) return null
   return {
@@ -205,8 +234,8 @@ const collegePieOptions = computed(() => {
 })
 const crisisPieOptions = computed(() => {
   if (!stats.value?.crisis_stats.length) return null
-  const colorMap: Record<string, string> = { severe: '#f56c6c', moderate: '#e6a23c', mild: '#909399', none: '#67c23a' }
-  const labelMap: Record<string, string> = { severe: '严重', moderate: '中等', mild: '轻微', none: '无' }
+  const colorMap: Record<string, string> = { severe: '#f56c6c', moderate: '#e6a23c', mild: '#409eff', normal: '#67c23a', none: '#c0c4cc' }
+  const labelMap: Record<string, string> = { severe: '严重', moderate: '中等', mild: '轻微', normal: '正常', none: '未评估' }
   return {
     tooltip: { trigger: 'item' },
     color: stats.value.crisis_stats.map(c => colorMap[c.level] || '#909399'),
@@ -251,9 +280,29 @@ function handleCurrentChange() {
   // 页码变化时自动更新表格数据（通过 watch 自动响应）
 }
 
-function openEdit(row: StudentBrief) {
-  editForm.value = { ...row, tutor_id: null, age: null, gender: '', phone: '', hometown: '' }
+async function toggleStatus(row: StudentBrief, active: boolean) {
+  try {
+    await setUserStatus(row.id, active)
+    row.is_active = active
+    ElMessage.success(active ? '账号已启用' : '账号已禁用')
+  } catch (e: any) {
+    ElMessage.error(e?.response?.data?.detail || '操作失败')
+  }
+}
+
+async function openEdit(row: StudentBrief) {
+  editForm.value = { ...row }
   editVisible.value = true
+  try {
+    const detail = await getStudentDetail(row.id)
+    editForm.value = {
+      ...editForm.value,
+      ...detail,
+      class_group_id: (detail.class_group_id as number | null) ?? row.class_group_id ?? null,
+    }
+  } catch {
+    // 详情加载失败时仍可编辑列表已有字段
+  }
 }
 
 async function handleSaveEdit() {
@@ -263,6 +312,7 @@ async function handleSaveEdit() {
     for (const key of ['college', 'class_name', 'gender', 'phone', 'hometown']) {
       if (editForm.value[key] !== undefined) payload[key] = editForm.value[key] || null
     }
+    if (editForm.value.class_group_id) payload.class_group_id = editForm.value.class_group_id
     if (editForm.value.age !== null && editForm.value.age !== undefined) payload.age = editForm.value.age
     if (editForm.value.tutor_id !== null && editForm.value.tutor_id !== undefined) payload.tutor_id = editForm.value.tutor_id
     await updateStudent(editForm.value.id, payload)
@@ -329,6 +379,11 @@ onMounted(async () => {
     teachers.value = await getTeachers()
   } catch (error) {
     console.error('加载教师列表失败:', error)
+  }
+  try {
+    classGroups.value = await getClassGroups()
+  } catch (error) {
+    console.error('加载班级列表失败:', error)
   }
 })
 </script>

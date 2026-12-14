@@ -13,7 +13,7 @@ from app.core.security import decode_access_token, is_token_revoked
 from app.models.user import User
 from app.models.message import Message, MessageSessionPin, MessageSessionHidden
 from app.models.group import Group, GroupMember, GroupMessage
-from app.models.notification import Notification
+from app.models.notification import Notification, NotificationType
 from app.models.announcement import UrgencyLevel
 from app.schemas.message import MessageSend, MessageOut, ConversationOut
 from app.services.session_hidden import hidden_watermarks, is_hidden, hide_session
@@ -107,6 +107,18 @@ async def send_message(data: MessageSend, user: User = Depends(get_current_user)
         "content": data.content,
         "created_at": created_at,
     })
+    # 离线兜底：对方没有 WebSocket 连接时写站内通知，避免消息只躺在列表里
+    if not manager.is_online(data.receiver_id):
+        db.add(Notification(
+            user_id=data.receiver_id,
+            title=f"{user.name} 发来消息",
+            content=(data.content or "")[:120],
+            type=NotificationType.MESSAGE,
+            link="/student/messages",
+            related_id=msg.id,
+            sender_id=user.id,
+        ))
+        db.commit()
     return {"id": msg.id, "created_at": created_at}
 
 @router.get("/conversations", response_model=list[ConversationOut])

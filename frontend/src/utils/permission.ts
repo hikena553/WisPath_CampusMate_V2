@@ -23,17 +23,6 @@ export function hasPermission(permission: string): boolean {
       'view_announcements',
       'use_agent',
     ],
-    teacher: [
-      'view_own_profile',
-      'edit_own_profile',
-      'view_students',
-      'manage_students',
-      'view_class_stats',
-      'approve_leave',
-      'manage_announcements',
-      'use_agent',
-      'view_messages',
-    ],
     admin: [
       'view_all_users',
       'manage_users',
@@ -57,12 +46,6 @@ export function isAdmin(): boolean {
   return auth.user?.role === 'admin'
 }
 
-// 检查是否是教师
-export function isTeacher(): boolean {
-  const auth = useAuthStore()
-  return auth.user?.role === 'teacher'
-}
-
 // 检查是否是学生
 export function isStudent(): boolean {
   const auth = useAuthStore()
@@ -83,7 +66,6 @@ export function isSelfOrAdmin(userId: number): boolean {
 export function getRoleName(role: string): string {
   const names: Record<string, string> = {
     student: '学生',
-    teacher: '教师',
     admin: '管理员',
   }
   return names[role] || role

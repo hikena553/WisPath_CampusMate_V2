@@ -18,6 +18,8 @@ from sqlalchemy import or_, func
 
 from app.models.knowledge import KnowledgeItem
 from app.models.document import Document, DocumentChunk
+from app.models.feed import ExternalFeedItem
+from app.models.study_resource import StudyResource
 
 logger = logging.getLogger(__name__)
 
@@ -250,13 +252,13 @@ def _keyword_search(db: Session, keywords: list[str], limit: int) -> tuple[list[
     return results, {"retrieval": "keyword"}
 
 
-def _vector_search(db: Session, keywords: list[str], limit: int) -> tuple[list[dict], str]:
-    """向量语义检索：对查询编码后与全库分块向量做余弦相似度排序"""
+def _vector_search(db: Session, query_text: str, limit: int) -> tuple[list[dict], str]:
+    """向量语义检索：对原始问题编码后与全库分块向量做余弦相似度排序"""
     model = get_embedding_model(db)
     if model is None:
         return [], "未配置向量模型密钥（DASHSCOPE_API_KEY / LLM_API_KEY）"
 
-    q_vecs = embed_texts([" ".join(keywords)], db)
+    q_vecs = embed_texts([query_text], db)
     if q_vecs is None:
         return [], "向量模型调用失败，本次检索降级为关键词模式"
     q_vec = q_vecs[0]
@@ -288,39 +290,109 @@ def _vector_search(db: Session, keywords: list[str], limit: int) -> tuple[list[d
     ], ""
 
 
-def search_knowledge(db: Session, query: str, limit: int = 5) -> tuple[list[dict], dict]:
-    """混合检索：jieba 分词关键词检索 + 向量语义检索，返回 (结果列表, 检索元信息)"""
+def _profile_expansion(user) -> str:
+    """把学生专业/年级/目标/技能拼进检索查询，做到画像感知召回。"""
+    if user is None:
+        return ""
+    bits: list[str] = []
+    for attr in ("college", "department", "grade", "education"):
+        val = getattr(user, attr, None)
+        if val:
+            bits.append(str(val))
+    skills = (getattr(user, "skills_json", None) or {}).get("interests") or []
+    bits.extend(str(s) for s in skills[:8])
+    return " ".join(bits)
+
+
+def _external_hits(db: Session, keywords: list[str], limit: int) -> list[dict]:
+    """RSS 已审核资讯 + 管理员学习资源进入 RAG 召回。"""
+    if not keywords:
+        return []
+    likes = [ExternalFeedItem.title.like(f"%{kw}%") for kw in keywords[:6]]
+    feed_rows = (
+        db.query(ExternalFeedItem)
+        .filter(ExternalFeedItem.review_status == "approved", or_(*likes))
+        .order_by(ExternalFeedItem.published_at.desc())
+        .limit(max(1, limit // 2))
+        .all()
+    ) if likes else []
+    resource_likes = [StudyResource.title.like(f"%{kw}%") for kw in keywords[:6]]
+    resource_rows = (
+        db.query(StudyResource)
+        .filter(StudyResource.status == "published", or_(*resource_likes))
+        .order_by(StudyResource.created_at.desc())
+        .limit(max(1, limit // 2))
+        .all()
+    ) if resource_likes else []
+    hits: list[dict] = []
+    for r in feed_rows:
+        hits.append({
+            "type": "feed",
+            "id": r.id,
+            "title": r.title,
+            "content": (r.summary or r.title)[:400],
+            "url": r.link,
+            "score": 0.7,
+        })
+    for r in resource_rows:
+        hits.append({
+            "type": "study",
+            "id": r.id,
+            "title": r.title,
+            "content": (r.description or r.title)[:400],
+            "url": r.link_url or r.file_url,
+            "score": 0.68,
+        })
+    return hits
+
+
+def search_knowledge(db: Session, query: str, limit: int = 5, user=None) -> tuple[list[dict], dict]:
+    """混合检索：向量 + 关键词 RRF 融合，并纳入已审核资讯/学习资源。
+
+    与旧实现的区别：向量检索始终参与，不再「关键词满额就跳过向量」；
+    查询会拼接学生画像关键词，返回结果按 RRF 名次融合排序。
+    """
     t0 = time.time()
-    keywords = segment_query(query)
+    expansion = _profile_expansion(user)
+    search_text = f"{query} {expansion}".strip()
+    keywords = segment_query(search_text)
     meta: dict = {
         "engine": "smart-campus-rag",
         "segmenter": get_segmenter_name(),
         "segment_tokens": keywords,
-        "retrieval": "keyword",
-        "embedding_model": None,
+        "retrieval": "hybrid",
+        "profile_expanded": bool(expansion),
+        "embedding_model": get_embedding_model(db),
         "indexed_chunks": count_indexed_chunks(db),
         "note": "",
         "elapsed_ms": 0,
     }
 
-    results, _ = _keyword_search(db, keywords, limit)
+    keyword_results, _ = _keyword_search(db, keywords, limit * 2)
+    vector_results, note = _vector_search(db, search_text, limit * 2)
+    if note:
+        meta["note"] = note
 
-    # 关键词未填满时，用向量语义检索补足
-    if len(results) < limit:
-        vec_hits, note = _vector_search(db, keywords, limit - len(results))
-        if vec_hits:
-            meta["retrieval"] = "hybrid"
-            meta["embedding_model"] = get_embedding_model(db)
-            existing_ids = {r.get("document_id") for r in results if r["type"] == "document"}
-            results.extend(h for h in vec_hits if h["document_id"] not in existing_ids)
-        elif note and not meta["note"]:
-            meta["note"] = note
-            meta["embedding_model"] = get_embedding_model(db)
+    # RRF：按两路名次融合，避免某一路分数尺度不同
+    ranked: dict[tuple[str, int | None], dict] = {}
+    for source, rows in (("kw", keyword_results), ("vec", vector_results)):
+        for rank, item in enumerate(rows):
+            key = (item.get("type"), item.get("document_id") or item.get("id") or item.get("chunk_id"))
+            score = 1.0 / (60 + rank + 1)
+            if key in ranked:
+                ranked[key]["rrf"] += score
+            else:
+                ranked[key] = {**item, "rrf": score}
+    for item in _external_hits(db, keywords, limit):
+        key = (item["type"], item["id"])
+        ranked[key] = {**item, "rrf": 1.0 / 61}
 
-    # 检索方式判定：仅当实际使用了向量打分时标记 hybrid（已在上方标记）
-    elapsed_ms = int((time.time() - t0) * 1000)
-    meta["elapsed_ms"] = elapsed_ms
-    return results[:limit], meta
+    merged = sorted(ranked.values(), key=lambda x: x.get("rrf", 0), reverse=True)
+    for item in merged:
+        item["score"] = round(float(item.get("rrf", item.get("score", 0))), 4)
+        item.pop("rrf", None)
+    meta["elapsed_ms"] = int((time.time() - t0) * 1000)
+    return merged[:limit], meta
 
 
 def save_document(db: Session, filename: str, file_type: str, file_path: str, uploaded_by: int) -> Document:
@@ -421,7 +493,7 @@ def save_chunks(db: Session, document_id: int, chunks: list[str]):
 
 
 def build_embeddings_for_missing(db: Session, batch_size: int = 16, limit: int | None = None) -> dict:
-    """为缺少向量索引的文档分块建立向量索引，返回统计结果"""
+    """为缺失向量或向量模型已变更的分块重建索引，返回统计结果。"""
     model = get_embedding_model(db)
     if model is None:
         return {
@@ -432,7 +504,13 @@ def build_embeddings_for_missing(db: Session, batch_size: int = 16, limit: int |
 
     query = (
         db.query(DocumentChunk)
-        .filter(DocumentChunk.embedding_json.is_(None))
+        .filter(
+            or_(
+                DocumentChunk.embedding_json.is_(None),
+                DocumentChunk.embedding_model.is_(None),
+                DocumentChunk.embedding_model != model,
+            )
+        )
         .order_by(DocumentChunk.id)
     )
     if limit:
@@ -454,6 +532,7 @@ def build_embeddings_for_missing(db: Session, batch_size: int = 16, limit: int |
             return {"indexed": total, "skipped": skipped, "error": f"向量模型调用失败：{reason}"}
         for chunk, vec in zip(batch, vecs):
             chunk.embedding_json = json.dumps(vec, ensure_ascii=False)
+            chunk.embedding_model = model
         db.commit()
         total += len(vecs)
 

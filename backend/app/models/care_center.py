@@ -49,6 +49,8 @@ class CareEvent(Base):
     event_type: Mapped[CareEventType] = mapped_column(
         SAEnum(CareEventType), default=CareEventType.OTHER, index=True
     )
+    # 关怀方式：谈心谈话 / 学业帮扶 / 生活帮扶 / 心理疏导 / 家校沟通 / 朋辈互助 / 资源链接 / 生日关怀 / AI 关怀 / 危机转介
+    care_method: Mapped[str | None] = mapped_column(String(30), default=None, index=True)
     event_date: Mapped[date] = mapped_column(Date, index=True)
     title: Mapped[str] = mapped_column(String(200))
     note: Mapped[str | None] = mapped_column(Text, default=None)

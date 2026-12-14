@@ -211,13 +211,6 @@ students_map = {
 if db.query(User).count() == 0:
     users = [
         User(username="admin", password_hash=hash_password("admin123"), name="管理员", role=UserRole.ADMIN),
-        User(username="t1001", password_hash=hash_password("123456"), name="王老师", role=UserRole.TEACHER, college="人工智能学院", title="导师", department="绵阳城市学院"),
-        User(username="t1002", password_hash=hash_password("123456"), name="李老师", role=UserRole.TEACHER, college="人工智能学院", title="导师", department="绵阳城市学院"),
-        User(username="t1003", password_hash=hash_password("123456"), name="陈慧敏", role=UserRole.TEACHER, college="人工智能学院", title="导师", department="绵阳城市学院"),
-        User(username="t1004", password_hash=hash_password("123456"), name="张伟明", role=UserRole.TEACHER, college="智能制造与工程学院", title="导师", department="绵阳城市学院"),
-        User(username="t1005", password_hash=hash_password("123456"), name="刘雅婷", role=UserRole.TEACHER, college="智能制造与工程学院", title="导师", department="绵阳城市学院"),
-        User(username="t1006", password_hash=hash_password("123456"), name="赵志强", role=UserRole.TEACHER, college="商学院", title="导师", department="绵阳城市学院"),
-        User(username="t1007", password_hash=hash_password("123456"), name="林晓娟", role=UserRole.TEACHER, college="健康与教育学院", title="导师", department="绵阳城市学院"),
     ]
     db.add_all(users)
     db.commit()
@@ -233,25 +226,12 @@ for uname, (name, cg_name, college) in students_map.items():
     u.class_name = cg_name
 db.commit()
 
-# ─── 学生-导师绑定 ─────────────────────────────────────────
-tutor_bindings = [
-    ("2024001", "t1003"), ("2024003", "t1004"), ("2024004", "t1003"),
-    ("2024005", "t1004"), ("2024006", "t1005"), ("2024007", "t1006"),
-    ("2024008", "t1007"), ("2024009", "t1003"),
-]
-for su, tu in tutor_bindings:
-    s = db.query(User).filter(User.username == su).first()
-    t = db.query(User).filter(User.username == tu).first()
-    if s and t and not s.tutor_id:
-        s.tutor_id = t.id
-db.commit()
-
-teachers = db.query(User).filter(User.role == UserRole.TEACHER).all()
-for t in teachers:
-    if not t.title:
-        t.title = "导师"
-    if not t.department:
-        t.department = "绵阳城市学院"
+# ─── 学生-管理员绑定（教师端已下线，管理员统一承接） ─────────
+admin = db.query(User).filter(User.role == UserRole.ADMIN).first()
+if admin:
+    for u in db.query(User).filter(User.role == UserRole.STUDENT).all():
+        if not u.tutor_id:
+            u.tutor_id = admin.id
 db.commit()
 
 # ─── 资讯账号演示数据（幂等：管理端「资讯管理 → 账号管理」可再增删） ───
@@ -672,6 +652,66 @@ try:
         logger.info("敏感设置已加密，无需迁移")
 except Exception:
     logger.exception("敏感设置加密迁移失败")
+    db.rollback()
+
+
+# ─── 外部学习平台（幂等，目录见 services/platform_catalog.py） ──────────
+from app.models.external_platform import ExternalPlatform
+from app.services.platform_catalog import PLATFORM_SPECS
+
+#: 旧种子名 → 目录名。已有库升级时直接改名，避免出现两个四六级/Todo 平台。
+_PLATFORM_ALIASES = {
+    "全国大学英语四六级考试": "四六级考试网",
+    "Todo 清单": "Todoist",
+}
+try:
+    rows = db.query(ExternalPlatform).all()
+    by_name = {row.name: row for row in rows}
+    created = 0
+    updated = 0
+    for order, spec in enumerate(PLATFORM_SPECS, start=1):
+        target_name = spec["name"]
+        row = by_name.get(target_name)
+        if row is None:
+            for alias, canonical in _PLATFORM_ALIASES.items():
+                if canonical == target_name and alias in by_name:
+                    row = by_name[alias]
+                    row.name = target_name
+                    by_name[target_name] = row
+                    break
+        if row is None:
+            db.add(ExternalPlatform(
+                name=target_name,
+                domain=spec["domains"][0],
+                category=spec["category"],
+                deep_link=spec["deep_link"],
+                description=spec["description"],
+                requires_login=True,
+                enabled=True,
+                sort_order=order,
+                connector_key=spec["key"],
+                data_mode=spec.get("data_mode", "manual"),
+                metrics=",".join(spec["metrics"]),
+                is_custom=False,
+            ))
+            created += 1
+            continue
+        # 系统平台补齐接入格式；不覆盖管理员改过的名字/外链/停用状态。
+        if row.owner_id is None and not row.connector_key:
+            row.connector_key = spec["key"]
+            row.data_mode = spec.get("data_mode", "manual")
+            row.metrics = ",".join(spec["metrics"])
+            row.category = spec["category"]
+            row.domain = row.domain or spec["domains"][0]
+            row.description = row.description or spec["description"]
+            row.sort_order = order
+            row.is_custom = False
+            updated += 1
+    if created or updated:
+        db.commit()
+        logger.info(f"外部学习平台：新增 {created} 个，补齐 {updated} 个")
+except Exception:
+    logger.exception("外部学习平台种子失败")
     db.rollback()
 
 

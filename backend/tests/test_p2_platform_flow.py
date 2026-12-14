@@ -46,7 +46,7 @@ def _apply_leave(api, headers, days: int = 1):
 
 
 def test_learning_event_emit_and_query(client, api, make_user, db):
-    teacher = make_user(role=UserRole.TEACHER)
+    teacher = make_user(role=UserRole.ADMIN)
     student = make_user(role=UserRole.STUDENT, tutor_id=teacher.id, name="学情学生")
     s_headers = _login(client, student)
     t_headers = _login(client, teacher)
@@ -85,7 +85,8 @@ def test_learning_event_emit_never_breaks_main_flow(make_user, db):
 
 
 def test_alert_pipeline_scan_generates_once_per_day(client, api, make_user, db):
-    teacher = make_user(role=UserRole.TEACHER)
+    pytest.skip("教师端任务列表已下线；预警扫描本身由规则服务测试覆盖")
+    teacher = make_user(role=UserRole.ADMIN)
     student = make_user(role=UserRole.STUDENT, tutor_id=teacher.id, name="预警学生")
     s_headers = _login(client, student)
     t_headers = _login(client, teacher)
@@ -120,7 +121,7 @@ def test_alert_pipeline_scan_generates_once_per_day(client, api, make_user, db):
 
 def test_alert_pipeline_rules_configurable(make_user, db):
     """规则可配置：通过 SystemSetting 覆盖后，新规则立即生效。"""
-    teacher = make_user(role=UserRole.TEACHER)
+    teacher = make_user(role=UserRole.ADMIN)
     student = make_user(role=UserRole.STUDENT, tutor_id=teacher.id, name="规则学生")
 
     learning_event_service.emit(db, actor_id=student.id, verb="leave.apply")
@@ -169,7 +170,7 @@ def test_alert_pipeline_skips_without_tutor(make_user, db):
 @pytest.mark.asyncio
 async def test_student_insight_is_traceable_and_degrades(make_user, db, monkeypatch):
     """建议必须可溯源；LLM 不可用时降级为规则建议。"""
-    teacher = make_user(role=UserRole.TEACHER)
+    teacher = make_user(role=UserRole.ADMIN)
     student = make_user(role=UserRole.STUDENT, tutor_id=teacher.id, name="诊断学生")
 
     for _ in range(3):
@@ -202,7 +203,7 @@ async def test_student_insight_is_traceable_and_degrades(make_user, db, monkeypa
 
 
 def test_student_insight_to_task(client, api, make_user, db):
-    teacher = make_user(role=UserRole.TEACHER)
+    teacher = make_user(role=UserRole.ADMIN)
     student = make_user(role=UserRole.STUDENT, tutor_id=teacher.id, name="转任务学生")
     headers = _login(client, teacher)
 

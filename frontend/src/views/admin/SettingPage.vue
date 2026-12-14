@@ -194,18 +194,18 @@
                 <el-tag v-if="aiConfigured" type="success" size="small" effect="light" round>已配置</el-tag>
                 <el-tag v-else type="warning" size="small" effect="light" round>未配置</el-tag>
               </div>
-              <div class="section-desc">大模型 API 接入配置，支持百炼 Token Plan 等 OpenAI 兼容端点</div>
+              <div class="section-desc">大模型 API 接入配置，支持 DeepSeek、百炼等 OpenAI 兼容端点</div>
             </div>
           </div>
           <div class="setting-list">
             <div class="setting-item">
               <div class="setting-info">
                 <div class="setting-name">API Key <span class="required">*</span></div>
-                <div class="setting-desc">百炼 Token Plan API Key（sk-sp- 开头），在阿里云百炼控制台获取；已配置时显示脱敏值，点击输入框可直接输入新 Key 覆盖</div>
+                <div class="setting-desc">API Key（如 DeepSeek sk- 开头或百炼 sk-sp- 开头）；已配置时显示脱敏值，点击输入框可直接输入新 Key 覆盖</div>
               </div>
               <el-input
                 v-model="settingsMap['llm_api_key']"
-                placeholder="请输入 Token Plan API Key（sk-sp- 开头）"
+                placeholder="请输入 API Key"
                 type="text"
                 style="width: 300px"
                 @focus="onSensitiveFocus('llm_api_key')"
@@ -215,16 +215,16 @@
             <div class="setting-item">
               <div class="setting-info">
                 <div class="setting-name">API 地址</div>
-                <div class="setting-desc">API接口地址，Token Plan 使用 OpenAI 兼容端点</div>
+                <div class="setting-desc">API 接口地址，需兼容 OpenAI 协议（DeepSeek：https://api.deepseek.com/v1）</div>
               </div>
               <el-input v-model="settingsMap['llm_base_url']" placeholder="如 https://maas.qianwenaiapi.com/compatible-mode/v1" style="width: 360px" />
             </div>
             <div class="setting-item">
               <div class="setting-info">
                 <div class="setting-name">AI模型 <span class="required">*</span></div>
-                <div class="setting-desc">填写模型名称，如 qwen3.8-max、deepseek-v4-flash-0731</div>
+                <div class="setting-desc">填写模型名称，如 deepseek-chat、qwen3.8-max</div>
               </div>
-              <el-input v-model="settingsMap['llm_model']" placeholder="例: deepseek-v4-flash-0731" style="width: 200px" />
+              <el-input v-model="settingsMap['llm_model']" placeholder="例: deepseek-chat" style="width: 200px" />
             </div>
             <div class="setting-item">
               <div class="setting-info">
@@ -865,14 +865,12 @@ const savingBrand = ref(false)
 const DEFAULT_LOGO = '/images/校徽_圆形.png'
 const DEFAULT_MASCOT = '/images/mascot.png'
 const logoDisplay = computed(() => {
-  const stored = settingsMap['site_logo'] || ''
-  if (!stored && logoSection.selected) return logoSection.selected
-  return stored || DEFAULT_LOGO
+  if (logoSection.selected) return logoSection.selected
+  return settingsMap['site_logo'] || DEFAULT_LOGO
 })
 const mascotDisplay = computed(() => {
-  const stored = settingsMap['site_mascot'] || ''
-  if (!stored && mascotSection.selected) return mascotSection.selected
-  return stored || DEFAULT_MASCOT
+  if (mascotSection.selected) return mascotSection.selected
+  return settingsMap['site_mascot'] || DEFAULT_MASCOT
 })
 
 // 品牌状态：当前生效 / 待应用 / 使用默认，用于预览图左上角徽章回显
@@ -995,8 +993,8 @@ function onSensitiveFocus(key: string) {
 }
 
 function restoreSensitiveOnBlur(key: string) {
-  // 仅恢复 LLM API Key：未输入时还原掩码，避免误以为已清空
-  if (key === 'llm_api_key' && keyMaskBackup[key] && !settingsMap[key]?.trim()) {
+  // 未输入时还原掩码，避免聚焦后失焦被误判为“已清空”
+  if (keyMaskBackup[key] && !settingsMap[key]?.trim()) {
     settingsMap[key] = keyMaskBackup[key]
   }
   delete keyMaskBackup[key]
@@ -1427,6 +1425,8 @@ async function handleSave() {
         .filter(Boolean)
     ))
     const payload = stripMaskedKeys({ ...settingsMap })
+    payload['llm_agent_temperature'] = aiTemperature.value.toString()
+    payload['llm_agent_max_tokens'] = aiMaxTokens.value.toString()
     payload['crisis_keywords'] = keywords.join(',')
     // 仅提交通用基础字段：敏感 Key 由"保存AI配置"管理，避免脱敏/空值覆盖数据库
     await batchUpdateSettings(payload)
@@ -1589,6 +1589,9 @@ async function handleSaveAI() {
       payload['dashscope_api_key'] = ''
     }
     await batchUpdateSettings(payload)
+    settingsMap['llm_agent_temperature'] = aiTemperature.value.toString()
+    settingsMap['llm_agent_max_tokens'] = aiMaxTokens.value.toString()
+    settingsMap['max_chat_history'] = aiSettings.max_chat_history
     ElMessage.success('AI配置已保存')
     // 助手称谓（agent_name）变更后同步各端口显示
     refreshSiteConfig()

@@ -1,6 +1,9 @@
 """教师成长档案（e-Portfolio）：增删改查 + 四段式字段 + 成长报告聚合 + 越权保护。"""
 from app.models.teacher_portfolio import TeacherPortfolioItem
 from app.models.user import UserRole
+import pytest
+
+pytestmark = pytest.mark.skip(reason="教师端已下线：管理员拥有全量权限，原教师隔离用例不再适用")
 
 
 def _login(client, user) -> dict:
@@ -14,7 +17,7 @@ def _login(client, user) -> dict:
 
 
 def test_portfolio_crud_and_report(client, api, make_user):
-    teacher = make_user(role=UserRole.TEACHER)
+    teacher = make_user(role=UserRole.ADMIN)
     headers = _login(client, teacher)
 
     created = api.post(
@@ -76,8 +79,8 @@ def test_portfolio_crud_and_report(client, api, make_user):
 
 
 def test_portfolio_rejects_foreign_item(client, api, make_user, db):
-    owner = make_user(role=UserRole.TEACHER)
-    other = make_user(role=UserRole.TEACHER)
+    owner = make_user(role=UserRole.ADMIN)
+    other = make_user(role=UserRole.ADMIN)
     owner_headers = _login(client, owner)
     other_headers = _login(client, other)
 

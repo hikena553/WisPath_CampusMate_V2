@@ -23,6 +23,9 @@
           <h2 class="hero-title">把大目标，拆成一个个小关卡</h2>
           <p class="hero-sub">逐关消除、提交成果、AI 评估，稳步达成总目标</p>
         </div>
+        <el-button class="hero-add" round type="primary" :loading="aiGenerating" @click="aiGeneratePlan">
+          AI 生成计划
+        </el-button>
         <el-button class="hero-add" round @click="openPlanDialog()">
           <el-icon style="margin-right:4px"><Plus /></el-icon>新建计划
         </el-button>
@@ -120,6 +123,9 @@
           </div>
         </section>
 
+        <!-- ---------- 本周学习 ---------- -->
+        <WeeklyReportCard :report="weeklyReport" :loading="weeklyLoading" class="pm-weekly" />
+
         <!-- ---------- ② 今天要做 ---------- -->
         <section class="pm-card">
           <header class="pm-sec-head">
@@ -151,17 +157,42 @@
                 <p class="pm-task-m">
                   <span class="pm-task-plan">{{ t.plan_title }}</span>
                   <span class="pm-sep">·</span>{{ pmTaskMinutes(t) }} 分钟
+                  <template v-if="t.estimated_minutes">
+                    <span class="pm-sep">·</span>预估 {{ t.estimated_minutes }}′
+                  </template>
+                  <template v-if="t.focus_minutes_today">
+                    <span class="pm-sep">·</span>已专注 {{ t.focus_minutes_today }}′
+                  </template>
+                  <template v-if="t.platform_name">
+                    <span class="pm-sep">·</span>{{ t.platform_name }}
+                  </template>
+                  <template v-if="t.target_value">
+                    <span class="pm-sep">·</span>{{ taskProgressText(t) }}
+                  </template>
                   <template v-if="pmIsLate(t)">
                     <span class="pm-sep">·</span><em class="pm-task-late">逾期 {{ pmLateDays(t) }} 天</em>
                   </template>
                 </p>
               </div>
+              <button type="button" class="pm-focus-btn" @click="openTaskPrimary(t)">
+                {{ isQuizTask(t) ? '自测' : t.platform_id ? '记录' : '专注' }}
+              </button>
             </li>
           </ul>
           <p v-else class="pm-empty">今天没有到期的任务，去闯关流推进主线吧</p>
           <button v-if="pmTasksRest" type="button" class="pm-more" @click="pmShowAll = !pmShowAll">
             {{ pmShowAll ? '收起' : `还有 ${pmTasksRest} 条` }}
           </button>
+
+          <PlatformQuickCard
+            variant="strip"
+            :platforms="platforms"
+            :minutes-by-id="platformMinutesById"
+            :limit="8"
+            @open="openPlatform"
+            @record="openPlatformRecord"
+            @add="addPlatformVisible = true"
+          />
 
           <div v-if="pmQuickOpen" class="pm-quick">
             <input
@@ -252,11 +283,18 @@
                           <el-icon v-if="t.status === 'done'" :size="11"><Check /></el-icon>
                         </button>
                         <span class="pm-branch-t">{{ t.title }}</span>
+                        <button
+                          v-if="isQuizTask(t) || t.platform_id"
+                          type="button"
+                          class="pm-task-chip"
+                          @click.stop="isQuizTask(t) ? openPractice(t) : openTaskRecord(t)"
+                        >{{ isQuizTask(t) ? '自测' : taskProgressText(t) || '记录' }}</button>
                       </li>
                     </ul>
                     <p v-else class="pm-branch-empty">这一关还没有任务，加几条让液面涨起来</p>
                     <div class="pm-branch-acts">
                       <button type="button" @click="pmPlan && openStageTaskDialog(pmPlan.id, s.id)">＋ 任务</button>
+                      <button type="button" @click="pmPlan && openStageTaskDialog(pmPlan.id, s.id, 'quiz')">＋ 自测</button>
                       <button
                         v-if="s.status === 'active' || s.status === 'submitted'"
                         type="button" class="primary" @click="openSubmitDialog(s)"
@@ -346,9 +384,52 @@
       </template>
     </div>
 
-    <div v-else class="content">
-    <!-- 今日打卡 -->
-    <div class="card today-card" :class="{ 'checked': streak.today_checked }">
+    <div v-else class="content-wrapper">
+    <!-- 学业中心内嵌版专属页头：以「今天」为核心，替代统一学业标题栏与四张统计卡 -->
+    <div v-if="embedded && !isMobile" ref="focusEl" class="plan-focus" :class="{ 'is-stuck': focusStuck }" :style="{ '--pf-pct': `${pmTodayPct}%` }">
+      <div class="pf-focus-copy">
+        <p class="pf-kicker">学习计划 · {{ pmDateText }}</p>
+        <h2 class="pf-title">{{ pmGreeting }}</h2>
+        <p class="pf-sub">
+          {{ pmTodayTotal ? `${pmTodayTotal} 项任务 · 预计投入 ${pmTodayMinutes} 分钟` : '今天没有到期任务，按自己的节奏来' }}
+          <span class="pf-state" :class="{ 'is-on': streak.today_checked }">
+            <i></i>{{ streak.today_checked ? '今日已打卡' : '今日未打卡' }}
+          </span>
+        </p>
+        <p v-if="reminderList.length" class="pf-note">
+          <el-icon :size="13"><WarningFilled /></el-icon>{{ reminderList[0] }}
+        </p>
+        <div class="pf-facts">
+          <span class="pf-fact"><b>{{ streak.current }}</b> 天连续</span>
+          <span class="pf-fact-sep"></span>
+          <span class="pf-fact"><b>{{ totalMinutes }}</b> 分钟累计</span>
+          <span class="pf-fact-sep"></span>
+          <span class="pf-fact"><b>{{ plans.length }}</b> 个计划</span>
+        </div>
+      </div>
+
+      <div class="pf-ring-wrap" :aria-label="`今日完成 ${pmTodayDone} / ${pmTodayTotal}`">
+        <svg class="pf-ring" viewBox="0 0 92 92" aria-hidden="true">
+          <circle class="pf-ring-bg" cx="46" cy="46" r="40" />
+          <circle
+            v-if="pmTodayPct > 0"
+            class="pf-ring-fg"
+            cx="46" cy="46" r="40"
+            :stroke-dasharray="`${(pmTodayPct * 2.513).toFixed(1)} 251.3`"
+          />
+        </svg>
+        <div class="pf-ring-txt">
+          <b>{{ pmTodayDone }}<i>/{{ pmTodayTotal }}</i></b>
+          <span>今日完成</span>
+        </div>
+      </div>
+    </div>
+    <WeeklyReportCard :report="weeklyReport" :loading="weeklyLoading" class="plan-weekly" />
+    <div class="content">
+    <!-- 桌面端左列容器；移动端 display:contents，子卡片的流式布局完全不变 -->
+    <div class="plan-main-col">
+    <!-- 今日打卡（独立路由页保留；学业中心内嵌版已并入顶部「今天」页头） -->
+    <div v-if="!embedded" class="card today-card" :class="{ 'checked': streak.today_checked }">
       <div class="today-head">
         <div class="today-left">
           <div class="today-ring" :class="{ 'ring-on': streak.today_checked }">
@@ -373,14 +454,23 @@
     </div>
 
     <!-- 今日任务 -->
+        <PlatformQuickCard
+          variant="grid"
+          :platforms="platforms"
+          :minutes-by-id="platformMinutesById"
+          :limit="12"
+          @open="openPlatform"
+          @record="openPlatformRecord"
+          @add="addPlatformVisible = true"
+        />
     <div class="card">
       <div class="card-head">
         <span class="head-bar"></span>
         <span class="head-title">今日任务</span>
         <el-button size="small" text type="primary" :loading="aiLoading" @click="runAISuggest">AI 顺延/重排建议</el-button>
       </div>
-      <div v-if="!todayTasks.length" class="empty-block">
-        <div class="empty-ico">🌤️</div>
+      <div v-if="!todayTasks.length" class="empty-block is-clear">
+        <div class="empty-ico">✓</div>
         <div class="empty-msg">今天没有到期任务<br />好好休息，或提前推进明天的进度吧</div>
       </div>
       <div v-for="(t, idx) in todayTasks" :key="t.task_id ?? 't' + idx" class="today-task">
@@ -392,6 +482,11 @@
           <div class="today-task-title" :class="{ 'task-done': t.status === 'done' }">{{ t.title }}</div>
           <div class="today-task-meta">
             <span class="meta-plan"><AiMascotMark :size="12" />{{ t.plan_title }}</span>
+            <span v-if="t.estimated_minutes" class="meta-plan">预估 {{ t.estimated_minutes }}′</span>
+            <span v-if="t.focus_minutes_today" class="meta-plan">已专注 {{ t.focus_minutes_today }}′</span>
+            <span v-if="isQuizTask(t)" class="task-kind-chip">{{ taskKindLabel(t.kind) }}</span>
+            <span v-if="t.platform_name" class="task-platform-chip">{{ t.platform_name }}</span>
+            <span v-if="t.target_value" class="task-progress-chip">{{ taskProgressText(t) }}</span>
             <el-tag v-if="t.due_date" size="small" type="danger" effect="plain" round class="meta-tag">
               {{ t.due_date }}
             </el-tag>
@@ -400,7 +495,11 @@
             </el-tag>
           </div>
         </div>
+        <el-button v-if="isQuizTask(t)" size="small" text type="primary" @click="openPracticeForToday(t)">去自测</el-button>
+        <el-button v-else-if="t.platform_id" size="small" text type="primary" @click="openTaskRecordForToday(t)">记录</el-button>
+        <el-button size="small" text type="primary" @click="startFocus(t)">开始专注</el-button>
       </div>
+    </div>
     </div>
 
     <!-- 计划列表 -->
@@ -408,6 +507,8 @@
       <div class="card-head">
         <span class="head-bar"></span>
         <span class="head-title">我的计划</span>
+        <el-button size="small" text type="warning" :loading="aiGenerating" @click="aiGeneratePlan">AI 生成</el-button>
+        <el-button size="small" text type="primary" @click="openPlanDialog()"><el-icon style="margin-right:2px"><Plus /></el-icon>新建计划</el-button>
       </div>
       <div class="plan-filter">
         <el-tag
@@ -582,18 +683,26 @@
                 <div class="stage-tasks">
                   <div class="stage-tasks-head">
                     <span>阶段任务</span>
-                    <el-button size="small" text type="primary" @click.stop="openStageTaskDialog(p.id, s.id)">+ 添加任务</el-button>
+                    <span class="stage-tasks-acts">
+                      <el-button size="small" text type="primary" @click.stop="openStageTaskDialog(p.id, s.id)">+ 添加任务</el-button>
+                      <el-button size="small" text type="primary" @click.stop="openStageTaskDialog(p.id, s.id, 'quiz')">+ 自测</el-button>
+                    </span>
                   </div>
                   <div v-if="!stageTasks(p.id, s.id).length" class="empty-tip">该阶段还没有任务，可手动添加</div>
                   <div v-for="t in stageTasks(p.id, s.id)" :key="t.id" class="task-item">
                     <div class="task-item-main">
                       <div class="task-title-row">
                         <span class="task-title" :class="{ 'task-done': t.status === 'done' }">{{ t.title }}</span>
+                        <span v-if="isQuizTask(t)" class="task-kind-chip">{{ taskKindLabel(t.kind) }}</span>
+                        <span v-if="t.platform_name" class="task-platform-chip">{{ t.platform_name }}</span>
+                        <span v-if="t.target_value" class="task-progress-chip">{{ taskProgressText(t) }}</span>
                         <el-tag size="small" :type="statusType(t.status)" effect="light" round>{{ statusLabel(t.status) }}</el-tag>
                       </div>
                       <div v-if="t.description" class="task-desc">{{ t.description }}</div>
                     </div>
                     <div class="task-actions">
+                      <el-button v-if="isQuizTask(t)" size="small" text type="primary" @click="openPractice(t)">去自测</el-button>
+                      <el-button v-else-if="t.platform_id" size="small" text type="primary" @click="openTaskRecord(t)">记录</el-button>
                       <el-button v-if="t.status === 'todo'" size="small" text type="primary" @click="setTaskStatus(t, 'doing')">开始</el-button>
                       <el-button v-if="t.status === 'doing'" size="small" text type="success" @click="setTaskStatus(t, 'done')">完成</el-button>
                       <el-button size="small" text type="danger" @click="handleDeleteTask(t.id)">删除</el-button>
@@ -626,6 +735,9 @@
             <div class="task-item-main">
               <div class="task-title-row">
                 <span class="task-title" :class="{ 'task-done': t.status === 'done' }">{{ t.title }}</span>
+                <span v-if="isQuizTask(t)" class="task-kind-chip">{{ taskKindLabel(t.kind) }}</span>
+                <span v-if="t.platform_name" class="task-platform-chip">{{ t.platform_name }}</span>
+                <span v-if="t.target_value" class="task-progress-chip">{{ taskProgressText(t) }}</span>
                 <el-tag size="small" :type="priorityType(t.priority)" effect="plain" round>{{ priorityLabel(t.priority) }}</el-tag>
               </div>
               <div v-if="t.description" class="task-desc">{{ t.description }}</div>
@@ -637,6 +749,8 @@
               </div>
             </div>
             <div class="task-actions">
+              <el-button v-if="isQuizTask(t)" size="small" text type="primary" @click="openPractice(t)">去自测</el-button>
+              <el-button v-else-if="t.platform_id" size="small" text type="primary" @click="openTaskRecord(t)">记录</el-button>
               <el-button v-if="t.status === 'todo'" size="small" text type="primary" @click="setTaskStatus(t, 'doing')">开始</el-button>
               <el-button v-if="t.status === 'doing'" size="small" text type="success" @click="setTaskStatus(t, 'done')">完成</el-button>
               <el-button v-if="t.status !== 'done'" size="small" text type="warning" @click="openCheckinDialog(t)" :disabled="t.checked_today">打卡</el-button>
@@ -649,29 +763,66 @@
     </div>
 
     <!-- 长期目标 -->
-    <div class="card">
+    <div class="card goal-section">
       <div class="card-head">
         <span class="head-bar"></span>
         <span class="head-title">长期目标</span>
-        <el-button size="small" text type="primary" @click="openGoalDialog()"><el-icon style="margin-right:2px"><Plus /></el-icon>新建目标</el-button>
+        <el-button v-if="goals.length" size="small" text type="primary" @click="openGoalDialog()"><el-icon style="margin-right:2px"><Plus /></el-icon>新建目标</el-button>
+        <span v-else class="goal-head-hint">AI 主线</span>
       </div>
-      <div v-if="!goals.length" class="empty-tip">设置长期目标后，AI 会围绕目标为你推荐资源、串联计划</div>
+
+      <div v-if="!goals.length" class="goal-empty">
+        <div class="goal-empty-art">
+          <span class="goal-orbit"></span>
+          <span class="goal-aim"><el-icon :size="22"><Aim /></el-icon></span>
+        </div>
+        <div class="goal-empty-copy">
+          <b>先定一个长期目标</b>
+          <p>AI 会围绕它推荐资源、串起计划，把“想做的事”拆成能推进的主线。</p>
+        </div>
+        <div class="goal-presets">
+          <button
+            v-for="preset in goalPresets"
+            :key="preset.label"
+            type="button"
+            @click="openGoalPreset(preset)"
+          >{{ preset.label }}</button>
+        </div>
+        <button type="button" class="goal-empty-cta" @click="openGoalDialog()">
+          设立第一个目标
+          <el-icon :size="13"><ArrowRight /></el-icon>
+        </button>
+      </div>
+
       <div v-for="g in goals" :key="g.id" class="goal-card">
-        <div class="goal-head">
-          <el-tag size="small" type="primary" effect="dark" round>{{ g.goal_type }}</el-tag>
-          <span class="goal-title">{{ g.title }}</span>
+        <div class="goal-ring" :aria-label="`进度 ${g.progress}%`">
+          <svg viewBox="0 0 44 44" aria-hidden="true">
+            <circle class="goal-ring-bg" cx="22" cy="22" r="18" />
+            <circle
+              class="goal-ring-fg"
+              cx="22" cy="22" r="18"
+              :stroke-dasharray="113.1"
+              :stroke-dashoffset="113.1 * (1 - Math.min(100, g.progress) / 100)"
+            />
+          </svg>
+          <b :class="{ 'is-empty': !g.progress }">{{ g.progress }}<i>%</i></b>
         </div>
-        <div class="goal-meta">
-          <span v-if="g.target_date" class="meta-date">目标日期: {{ g.target_date }}</span>
-          <span class="meta-date">关联计划: {{ g.plan_count }} 个</span>
-        </div>
-        <div class="goal-progress">
-          <span class="goal-progress-label">进度</span>
-          <el-progress :percentage="g.progress" :stroke-width="6" :show-text="false" class="goal-progress-bar" />
-          <el-button size="small" text type="primary" @click="openGoalDialog(g)">编辑</el-button>
-          <el-button size="small" text type="danger" @click="handleDeleteGoal(g)">删除</el-button>
+        <div class="goal-body">
+          <div class="goal-head">
+            <span class="goal-type">{{ g.goal_type }}</span>
+            <span class="goal-title">{{ g.title }}</span>
+          </div>
+          <div class="goal-meta">
+            <span v-if="g.target_date" class="meta-date">目标 {{ g.target_date }}</span>
+            <span class="meta-date">{{ g.plan_count }} 个计划</span>
+            <span class="goal-actions-inline">
+              <el-button size="small" text type="primary" @click="openGoalDialog(g)">编辑</el-button>
+              <el-button size="small" text type="danger" @click="handleDeleteGoal(g)">删除</el-button>
+            </span>
+          </div>
         </div>
       </div>
+    </div>
     </div>
     </div>
 
@@ -712,7 +863,7 @@
     </ResponsivePopup>
 
     <!-- 任务弹窗（小表单：移动端=底部动作面板 / 桌面端=弹窗） -->
-    <ActionSheet v-model="taskDialogVisible" :title="taskForm.id ? '编辑任务' : '添加任务'" width="460px">
+    <ActionSheet v-model="taskDialogVisible" :title="taskForm.id ? '编辑任务' : '添加任务'" width="520px">
       <el-form :model="taskForm" label-width="80px" class="plan-sheet-form">
         <el-form-item label="任务标题" required>
           <el-input v-model="taskForm.title" placeholder="任务内容" maxlength="100" />
@@ -720,6 +871,45 @@
         <el-form-item label="说明">
           <el-input v-model="taskForm.description" type="textarea" :rows="2" placeholder="补充说明（可选）" />
         </el-form-item>
+        <el-form-item label="任务类型">
+          <el-radio-group v-model="taskForm.kind" @change="onTaskKindChange">
+            <el-radio-button value="study">学习</el-radio-button>
+            <el-radio-button value="practice">练习</el-radio-button>
+            <el-radio-button value="quiz">自测</el-radio-button>
+            <el-radio-button value="game">游戏</el-radio-button>
+          </el-radio-group>
+        </el-form-item>
+        <el-form-item label="关联平台">
+          <div class="plan-platform-pick">
+            <el-select
+              v-model="taskForm.platform_id"
+              clearable
+              placeholder="不关联外部平台"
+              style="flex: 1"
+              @change="onTaskPlatformChange"
+            >
+              <el-option
+                v-for="p in platforms"
+                :key="p.id"
+                :label="`${p.name}${p.source === 'student' ? '（我的）' : ''}`"
+                :value="p.id"
+              />
+            </el-select>
+            <el-button text type="primary" @click="addPlatformVisible = true">＋ 添加</el-button>
+          </div>
+        </el-form-item>
+        <el-form-item label="统计方式">
+          <div class="plan-metric-row">
+            <el-select v-model="taskForm.metric" style="width: 120px">
+              <el-option v-for="m in taskMetricOptions" :key="m.key" :label="m.label" :value="m.key" />
+            </el-select>
+            <el-input-number v-model="taskForm.target_value" :min="0" :max="9999" style="width: 120px" />
+            <span class="checkin-unit">{{ taskUnit(taskForm.metric) }}</span>
+          </div>
+        </el-form-item>
+        <p class="plan-field-hint plan-binding-hint">
+          达到目标值自动完成任务；自测 / 游戏会打开内置的闪卡与配对挑战，成绩直接回填。
+        </p>
         <el-form-item label="截止日期">
           <el-date-picker v-model="taskForm.due_date" type="date" value-format="YYYY-MM-DD" style="width:100%" placeholder="不填则视为无期限" />
         </el-form-item>
@@ -729,6 +919,14 @@
             <el-radio-button value="medium">中</el-radio-button>
             <el-radio-button value="low">低</el-radio-button>
           </el-radio-group>
+        </el-form-item>
+        <el-form-item label="预估时长">
+          <el-input-number v-model="taskForm.estimated_minutes" :min="0" :max="600" :step="5" style="width: 130px" />
+          <span class="checkin-unit">分钟</span>
+          <span class="plan-field-hint">用于番茄钟默认时长</span>
+        </el-form-item>
+        <el-form-item label="标签">
+          <el-input v-model="taskForm.tags" placeholder="如：数学, 英语（逗号分隔）" maxlength="100" />
         </el-form-item>
       </el-form>
       <template #footer>
@@ -747,6 +945,9 @@
         </el-form-item>
         <el-form-item label="备注">
           <el-input v-model="checkinForm.note" type="textarea" :rows="2" placeholder="今天学得怎么样？（可选）" />
+        </el-form-item>
+        <el-form-item label="分享">
+          <el-checkbox v-model="checkinForm.share">同步分享到学习社区</el-checkbox>
         </el-form-item>
       </el-form>
       <template #footer>
@@ -819,22 +1020,60 @@
         </div>
         <div class="ai-item-suggest">{{ it.suggest }}</div>
       </div>
+      <template #footer>
+        <el-button @click="aiDialogVisible = false">关闭</el-button>
+        <el-button type="primary" :loading="rebalancing" @click="applyRebalance">应用顺延调整</el-button>
+      </template>
     </ActionSheet>
+
+    <PlatformRecordSheet
+      v-model="platformRecordVisible"
+      :platforms="platforms"
+      :tasks="allTasks"
+      :default-platform-id="platformRecordDefaultId"
+      @saved="refreshAfterTaskProgress"
+    />
+
+    <AddPlatformDialog v-model="addPlatformVisible" @saved="handlePlatformAdded" />
+
+    <TaskRecordDialog
+      v-model="taskRecordVisible"
+      :task="taskRecordTarget"
+      :platforms="platforms"
+      @saved="refreshAfterTaskProgress"
+    />
+
+    <PlanPracticeDialog
+      v-model="practiceVisible"
+      :task="practiceTask"
+      :stages="allStages"
+      :tasks="allTasks"
+      @saved="refreshAfterTaskProgress"
+    />
   </div>
 </template>
 
 <script setup lang="ts">
-import { ref, reactive, computed, onMounted } from 'vue'
+import { ref, reactive, computed, onMounted, onBeforeUnmount, nextTick } from 'vue'
 
 /** embedded：作为学业中心「学习计划」tab 的内嵌内容渲染（v4）。
     隐藏自带 SubPageHeader；.plan-page 在 embedded 下由父级样式接管（透明背景、无独立滚动）。 */
 const props = withDefaults(defineProps<{ embedded?: boolean }>(), { embedded: false })
-import { ElMessage } from 'element-plus'
-import { Plus, ArrowDown, Calendar, WarningFilled, Lock, Check } from '@element-plus/icons-vue'
-import AiMascotMark from '@/components/teacher/ui/AiMascotMark.vue'
+import { ElMessage, ElMessageBox } from 'element-plus'
+import { Plus, ArrowDown, ArrowRight, Aim, Calendar, WarningFilled, Lock, Check } from '@element-plus/icons-vue'
+import AiMascotMark from '@/components/common/AiMascotMark.vue'
 import SubPageHeader from '@/components/common/SubPageHeader.vue'
 import PullRefreshIndicator from '@/components/common/PullRefreshIndicator.vue'
 import { useResponsive } from '@/composables/useResponsive'
+import { useRouter } from 'vue-router'
+import WeeklyReportCard from '@/components/plan/WeeklyReportCard.vue'
+import PlatformQuickCard from '@/components/plan/PlatformQuickCard.vue'
+import PlatformRecordSheet from '@/components/plan/PlatformRecordSheet.vue'
+import AddPlatformDialog from '@/components/plan/AddPlatformDialog.vue'
+import TaskRecordDialog from '@/components/plan/TaskRecordDialog.vue'
+import PlanPracticeDialog from '@/components/plan/PlanPracticeDialog.vue'
+import { getPlatforms, type ExternalPlatform } from '@/api/platform'
+import { useStudyTimerStore } from '@/stores/studyTimer'
 // v6.1 弹窗减负：小内容/小表单走底部动作面板，重表单走全屏子页，确认类用 actionConfirm
 import ActionSheet from '@/components/common/ActionSheet.vue'
 import ResponsivePopup from '@/components/common/ResponsivePopup.vue'
@@ -845,10 +1084,10 @@ import {
   getPlans, createPlan, updatePlan, deletePlan,
   getTasks, createTask, updateTask, deleteTask,
   createCheckin, deleteCheckin, getStreak, getToday,
-  getPlanReminders, getAISuggest, type GrowthGoal, type StudyPlan, type PlanTask,
-  type TodayTask, type Streak, type AISuggest,
+  getPlanReminders, getAISuggest, rebalancePlan, generatePlan, shareCheckin, type GrowthGoal, type StudyPlan, type PlanTask,
+  type TodayTask, type Streak, type AISuggest, getWeeklyReport, type WeeklyReport,
   getStages, aiGenerateStages, createStage, updateStage, deleteStage, submitStage,
-  type PlanStage,
+  type PlanStage, type TaskMetric,
 } from '@/api/plan'
 
 // ---------- 状态 ----------
@@ -860,6 +1099,20 @@ const streak = ref<Streak>({ current: 0, longest: 0, today_checked: false, days:
 const reminderList = ref<string[]>([])
 const expandedPlan = ref<number | null>(null)
 const totalMinutes = ref(0)
+const weeklyReport = ref<WeeklyReport | null>(null)
+const weeklyLoading = ref(false)
+const platforms = ref<ExternalPlatform[]>([])
+const platformRecordVisible = ref(false)
+const platformRecordDefaultId = ref<number | null>(null)
+const platformMinutesById = computed<Record<number, number>>(() => {
+  const map: Record<number, number> = {}
+  for (const row of weeklyReport.value?.platforms || []) {
+    map[row.platform_id] = row.minutes
+  }
+  return map
+})
+const router = useRouter()
+const timerStore = useStudyTimerStore()
 
 const planStatus = ref('active')
 const planFilters = [
@@ -877,7 +1130,24 @@ const planForm = reactive<any>({ id: null, title: '', objective: '', stage: '', 
 
 const taskDialogVisible = ref(false)
 const savingTask = ref(false)
-const taskForm = reactive<any>({ id: null, plan_id: null, stage_id: null, title: '', description: '', due_date: null, priority: 'medium' })
+const taskForm = reactive<any>({
+  id: null, plan_id: null, stage_id: null, title: '', description: '', due_date: null,
+  priority: 'medium', estimated_minutes: 0, estimated_pomodoros: 0, tags: '',
+  kind: 'study', platform_id: null, metric: 'minutes', target_value: null,
+})
+const addPlatformVisible = ref(false)
+const taskRecordVisible = ref(false)
+const taskRecordTarget = ref<PlanTask | null>(null)
+const practiceVisible = ref(false)
+const practiceTask = ref<PlanTask | null>(null)
+
+const allTasks = computed<PlanTask[]>(() => Object.values(tasksByPlan.value).flat())
+const allStages = computed<PlanStage[]>(() => Object.values(stagesByPlan.value).flat())
+const taskMetricOptions = computed(() => {
+  const platform = platforms.value.find(p => p.id === taskForm.platform_id)
+  const allowed = platform?.metrics?.length ? platform.metrics : ['minutes', 'count', 'score', 'times'] as TaskMetric[]
+  return allowed.map(metric => ({ key: metric, label: taskMetricLabel(metric) }))
+})
 
 // 闯关任务流
 const stagesByPlan = ref<Record<number, PlanStage[]>>({})
@@ -896,16 +1166,57 @@ const submitForm = reactive({ result: '' })
 const checkinDialogVisible = ref(false)
 const savingCheckin = ref(false)
 const checkinTask = ref<PlanTask | null>(null)
-const checkinForm = reactive({ minutes: 30, note: '' })
+const checkinForm = reactive({ minutes: 30, note: '', share: false })
 
 const goalDialogVisible = ref(false)
 const savingGoal = ref(false)
 const goalTypes = ['就业', '考研', '技能', '竞赛', '证书', '其他']
+const goalPresets = [
+  { label: '考研上岸', type: '考研', title: '考研上岸：目标院校与专业' },
+  { label: '拿到 Offer', type: '就业', title: '拿到心仪岗位的 Offer' },
+  { label: '四六级 600+', type: '证书', title: '英语四六级达到 600 分' },
+  { label: '技能进阶', type: '技能', title: '完成一个可展示的实战项目' },
+]
 const goalForm = reactive<any>({ id: null, goal_type: '就业', title: '', target_date: null, note: '', progress: 0 })
 
 const aiDialogVisible = ref(false)
 const aiLoading = ref(false)
 const aiSuggest = ref<AISuggest | null>(null)
+const aiSuggestPlanId = ref<number | null>(null)
+const rebalancing = ref(false)
+const aiGenerating = ref(false)
+
+/** 一句话目标 → 长期目标 + 计划 + AI 阶段/任务（LLM 不可用时后端规则拆解） */
+async function aiGeneratePlan() {
+  let value = ''
+  try {
+    const { value: input } = await ElMessageBox.prompt(
+      '描述你想达成的目标，AI 会生成 8 周计划并拆成阶段任务。',
+      'AI 生成学习计划',
+      { inputPlaceholder: '例如：4 周完成 Java 后端入门，每周 6 小时', confirmButtonText: '生成' },
+    )
+    value = (input || '').trim()
+  } catch {
+    return
+  }
+  if (!value) return
+  aiGenerating.value = true
+  try {
+    const res: any = await generatePlan({
+      goal_title: value,
+      goal_type: '技能',
+      plan_title: value,
+      weeks: 8,
+      hours_per_week: 6,
+    })
+    ElMessage.success(res?.summary || '计划已生成')
+    await refreshAll()
+  } catch (e: any) {
+    ElMessage.error(e?.response?.data?.detail || '生成失败')
+  } finally {
+    aiGenerating.value = false
+  }
+}
 
 // ---------- 数据加载 ----------
 async function loadGoals() {
@@ -914,8 +1225,8 @@ async function loadGoals() {
 
 async function loadPlans() {
   plans.value = await getPlans(planStatus.value === 'all' ? undefined : planStatus.value)
-  // 默认展开第一个进行中的计划
-  if (!expandedPlan.value && plans.value.length) {
+  // 移动端默认展开第一个计划；桌面端先显示紧凑列表，点开再看详情
+  if (isMobile.value && !expandedPlan.value && plans.value.length) {
     expandedPlan.value = plans.value[0].id
   }
 }
@@ -941,6 +1252,50 @@ async function loadToday() {
     .reduce((s, c) => s + (Number(c.minutes) || 0), 0)
 }
 
+async function loadWeeklyReport() {
+  weeklyLoading.value = true
+  try {
+    weeklyReport.value = await getWeeklyReport()
+  } catch {
+    weeklyReport.value = null
+  } finally {
+    weeklyLoading.value = false
+  }
+}
+
+async function loadPlatforms() {
+  try {
+    platforms.value = await getPlatforms()
+  } catch {
+    platforms.value = []
+  }
+}
+
+function openPlatform(platform: ExternalPlatform) {
+  window.open(platform.deep_link, '_blank', 'noopener,noreferrer')
+}
+
+function openPlatformRecord(platform?: ExternalPlatform) {
+  platformRecordDefaultId.value = platform?.id ?? null
+  platformRecordVisible.value = true
+}
+
+function startFocus(t: TodayTask) {
+  if (timerStore.running) {
+    ElMessage.info('已有专注正在进行，先到自习室暂停或结束')
+    return
+  }
+  const minutes = t.estimated_minutes && t.estimated_minutes > 0 ? t.estimated_minutes : 25
+  timerStore.setMode('focus', Math.min(180, Math.max(5, minutes)))
+  timerStore.setContext({
+    title: t.title,
+    taskId: t.task_id,
+    planId: t.plan_id,
+    tag: t.tags || '',
+  })
+  void router.push('/student/schedule?tab=study')
+}
+
 async function getCheckins() {
   const { getCheckins: api } = await import('@/api/plan')
   return api()
@@ -954,7 +1309,11 @@ async function loadReminders() {
 }
 
 async function refreshAll() {
-  await Promise.all([loadGoals(), loadPlans(), loadToday(), loadReminders()])
+  await Promise.all([loadGoals(), loadPlans(), loadToday(), loadReminders(), loadWeeklyReport(), loadPlatforms()])
+  // 平台补录的“关联任务”需要跨计划选择，先加载当前筛选下所有计划的任务
+  if (plans.value.length) {
+    await Promise.all(plans.value.map(p => loadTasks(p.id)))
+  }
   if (expandedPlan.value) {
     await Promise.all([loadTasks(expandedPlan.value), loadStages(expandedPlan.value)])
   }
@@ -1041,20 +1400,81 @@ function switchPlanStatus(v: string) {
 }
 
 // ---------- 任务 ----------
+function taskKindLabel(kind: string) {
+  return ({ study: '学习', practice: '练习', quiz: '自测', game: '游戏' } as Record<string, string>)[kind] || '学习'
+}
+
+function taskMetricLabel(metric: string) {
+  return ({ minutes: '分钟', count: '题数', score: '得分', times: '次数' } as Record<string, string>)[metric] || '数量'
+}
+
+function taskUnit(metric: string) {
+  return metric === 'minutes' ? '分钟' : metric === 'score' ? '分' : metric === 'times' ? '次' : '题'
+}
+
+function isQuizTask(task: Pick<PlanTask, 'kind'> | Pick<TodayTask, 'kind'>) {
+  return task.kind === 'quiz' || task.kind === 'game'
+}
+
+function taskProgressText(task: { current_value?: number; target_value?: number | null; metric: string }) {
+  if (!task.target_value) return ''
+  return `${task.current_value || 0}/${task.target_value} ${taskUnit(task.metric)}`
+}
+
+function defaultTarget(kind: string) {
+  if (kind === 'quiz') return 80
+  if (kind === 'game') return 60
+  return 60
+}
+
+function onTaskKindChange(kind: string) {
+  if (kind === 'quiz' || kind === 'game') {
+    taskForm.metric = 'score'
+    taskForm.target_value = taskForm.target_value || defaultTarget(kind)
+  } else {
+    if (taskForm.metric === 'score') taskForm.metric = 'minutes'
+    taskForm.target_value = taskForm.target_value || taskForm.estimated_minutes || 60
+  }
+}
+
+function onTaskPlatformChange() {
+  const options = taskMetricOptions.value
+  if (!options.some(item => item.key === taskForm.metric)) {
+    taskForm.metric = options[0]?.key || 'minutes'
+  }
+}
+
 function openTaskDialog(planId: number, t?: PlanTask) {
   if (t) {
     Object.assign(taskForm, {
       id: t.id, plan_id: t.plan_id, stage_id: t.stage_id || null, title: t.title, description: t.description || '',
       due_date: t.due_date, priority: t.priority,
+      estimated_minutes: t.estimated_minutes || 0,
+      estimated_pomodoros: t.estimated_pomodoros || 0,
+      tags: t.tags || '',
+      kind: t.kind || 'study',
+      platform_id: t.platform_id || null,
+      metric: t.metric || 'minutes',
+      target_value: t.target_value || null,
     })
   } else {
-    Object.assign(taskForm, { id: null, plan_id: planId, stage_id: null, title: '', description: '', due_date: null, priority: 'medium' })
+    Object.assign(taskForm, {
+      id: null, plan_id: planId, stage_id: null, title: '', description: '', due_date: null,
+      priority: 'medium', estimated_minutes: 0, estimated_pomodoros: 0, tags: '',
+      kind: 'study', platform_id: null, metric: 'minutes', target_value: null,
+    })
   }
   taskDialogVisible.value = true
 }
 
-function openStageTaskDialog(planId: number, stageId: number) {
-  Object.assign(taskForm, { id: null, plan_id: planId, stage_id: stageId, title: '', description: '', due_date: null, priority: 'medium' })
+function openStageTaskDialog(planId: number, stageId: number, kind: 'study' | 'quiz' = 'study') {
+  Object.assign(taskForm, {
+    id: null, plan_id: planId, stage_id: stageId, title: '', description: '', due_date: null,
+    priority: 'medium', estimated_minutes: kind === 'quiz' ? 15 : 0, estimated_pomodoros: 0, tags: kind === 'quiz' ? '自测' : '',
+    kind, platform_id: null,
+    metric: kind === 'quiz' ? 'score' : 'minutes',
+    target_value: kind === 'quiz' ? 80 : null,
+  })
   taskDialogVisible.value = true
 }
 
@@ -1066,6 +1486,13 @@ async function saveTask() {
       title: taskForm.title.trim(), description: taskForm.description || null,
       due_date: taskForm.due_date || null, priority: taskForm.priority,
       stage_id: taskForm.stage_id || null,
+      estimated_minutes: Number(taskForm.estimated_minutes) || 0,
+      estimated_pomodoros: Number(taskForm.estimated_pomodoros) || 0,
+      tags: (taskForm.tags || '').trim() || null,
+      kind: taskForm.kind || 'study',
+      platform_id: taskForm.platform_id || null,
+      metric: taskForm.metric || 'minutes',
+      target_value: Number(taskForm.target_value) > 0 ? Number(taskForm.target_value) : null,
     }
     if (taskForm.id) await updateTask(taskForm.id, data)
     else await createTask({ ...data, plan_id: taskForm.plan_id })
@@ -1074,8 +1501,61 @@ async function saveTask() {
     await loadTasks(taskForm.plan_id)
     await loadStages(taskForm.plan_id)
     await loadPlans()
+    await loadToday()
+    await loadWeeklyReport()
   } catch (e: any) { ElMessage.error(e?.response?.data?.detail || '保存失败') }
   finally { savingTask.value = false }
+}
+
+async function ensurePlanTask(taskId: number | null | undefined, planId: number): Promise<PlanTask | null> {
+  if (!taskId) return null
+  const found = allTasks.value.find(t => t.id === taskId)
+  if (found) return found
+  await loadTasks(planId)
+  return allTasks.value.find(t => t.id === taskId) || null
+}
+
+async function openTaskRecord(t: PlanTask) {
+  taskRecordTarget.value = t
+  taskRecordVisible.value = true
+}
+
+async function openTaskRecordForToday(t: TodayTask) {
+  const task = await ensurePlanTask(t.task_id, t.plan_id)
+  if (task) await openTaskRecord(task)
+}
+
+function openPractice(t: PlanTask) {
+  practiceTask.value = t
+  practiceVisible.value = true
+}
+
+async function openPracticeForToday(t: TodayTask) {
+  const task = await ensurePlanTask(t.task_id, t.plan_id)
+  if (!task) return
+  if (!stagesByPlan.value[t.plan_id]) await loadStages(t.plan_id)
+  openPractice(task)
+}
+
+function openTaskPrimary(t: TodayTask) {
+  if (isQuizTask(t)) void openPracticeForToday(t)
+  else if (t.platform_id) void openTaskRecordForToday(t)
+  else startFocus(t)
+}
+
+async function refreshAfterTaskProgress() {
+  const planId = taskRecordTarget.value?.plan_id || practiceTask.value?.plan_id || expandedPlan.value
+  if (planId) {
+    await loadTasks(planId)
+    await loadStages(planId)
+  }
+  await Promise.all([loadToday(), loadPlans(), loadWeeklyReport()])
+}
+
+async function handlePlatformAdded(platform: ExternalPlatform) {
+  addPlatformVisible.value = false
+  await loadPlatforms()
+  if (taskDialogVisible.value) taskForm.platform_id = platform.id
 }
 
 async function setTaskStatus(t: PlanTask, status: string) {
@@ -1256,6 +1736,7 @@ async function openCheckinDialog(t: PlanTask) {
   checkinTask.value = t
   checkinForm.minutes = 30
   checkinForm.note = ''
+  checkinForm.share = false
   checkinDialogVisible.value = true
 }
 
@@ -1263,13 +1744,22 @@ async function saveCheckin() {
   if (!checkinTask.value) return
   savingCheckin.value = true
   try {
-    await createCheckin({
+    const created: any = await createCheckin({
       plan_id: checkinTask.value.plan_id,
       task_id: checkinTask.value.id,
       minutes: checkinForm.minutes || 30,
       note: checkinForm.note || null,
     })
-    ElMessage.success('打卡成功，继续保持！')
+    if (checkinForm.share && created?.id) {
+      try {
+        await shareCheckin(created.id, { content: checkinForm.note || undefined })
+        ElMessage.success('打卡成功，已分享到学习社区')
+      } catch {
+        ElMessage.warning('打卡成功，但分享到社区失败')
+      }
+    } else {
+      ElMessage.success('打卡成功，继续保持！')
+    }
     checkinDialogVisible.value = false
     await refreshToday()
     await loadPlans()
@@ -1308,6 +1798,13 @@ function openGoalDialog(g?: GrowthGoal) {
   goalDialogVisible.value = true
 }
 
+/** 空态预设：只预填类型/标题，日期与说明留给学生自己补 */
+function openGoalPreset(preset: { type: string; title: string }) {
+  openGoalDialog()
+  goalForm.goal_type = preset.type
+  goalForm.title = preset.title
+}
+
 async function saveGoal() {
   if (!goalForm.title.trim()) { ElMessage.warning('请输入目标描述'); return }
   savingGoal.value = true
@@ -1340,10 +1837,30 @@ async function handleDeleteGoal(g: GrowthGoal) {
 async function runAISuggest(planId?: number) {
   aiLoading.value = true
   try {
+    aiSuggestPlanId.value = planId ?? null
     aiSuggest.value = await getAISuggest(planId)
     aiDialogVisible.value = true
   } catch (e: any) { ElMessage.error(e?.response?.data?.detail || 'AI 建议生成失败') }
   finally { aiLoading.value = false }
+}
+
+/** 把逾期任务顺延到未来 7 天并提升优先级；写入 plan.rebalanced 事件 */
+async function applyRebalance() {
+  if (!aiSuggestPlanId.value) {
+    ElMessage.warning('请先选择一个具体计划')
+    return
+  }
+  rebalancing.value = true
+  try {
+    const res = await rebalancePlan(aiSuggestPlanId.value, true)
+    ElMessage.success(res.summary)
+    aiDialogVisible.value = false
+    await refreshAll()
+  } catch (e: any) {
+    ElMessage.error(e?.response?.data?.detail || '调整失败')
+  } finally {
+    rebalancing.value = false
+  }
 }
 
 // ============================================================
@@ -1351,6 +1868,40 @@ async function runAISuggest(planId?: number) {
 // 三个信息块 + 首次进入强制立目标（保底一个，之后可加）
 // ============================================================
 const { isMobile } = useResponsive()
+
+// 内嵌页头吸顶后的紧凑形态：它天然就停在滚动口的 sticky 偏移上，
+// 所以滚动容器一离开顶部即视为「已固定」，切换 class 缩短高度。
+const focusEl = ref<HTMLElement | null>(null)
+const focusStuck = ref(false)
+let focusScrollEl: HTMLElement | null = null
+
+function resolveFocusScroller(el: HTMLElement | null): HTMLElement | null {
+  let node = el?.parentElement ?? null
+  while (node) {
+    const overflowY = getComputedStyle(node).overflowY
+    if (overflowY === 'auto' || overflowY === 'scroll') return node
+    node = node.parentElement
+  }
+  return null
+}
+
+function syncFocusStuck() {
+  focusStuck.value = !!focusScrollEl && focusScrollEl.scrollTop > 2
+}
+
+onMounted(() => {
+  if (!props.embedded) return
+  nextTick(() => {
+    focusScrollEl = resolveFocusScroller(focusEl.value)
+    focusScrollEl?.addEventListener('scroll', syncFocusStuck, { passive: true })
+    syncFocusStuck()
+  })
+})
+
+onBeforeUnmount(() => {
+  focusScrollEl?.removeEventListener('scroll', syncFocusStuck)
+  focusScrollEl = null
+})
 
 // 下拉刷新（移动端独立路由）：复用 refreshAll 重拉目标/计划/今日任务；
 // embedded（学业中心 tab）由父级滚动区统一接管，这里不重复响应手势
@@ -1579,9 +2130,9 @@ defineExpose({ refreshAll })
 
 <style scoped>
 .plan-page {
-  max-width: 960px;
+  max-width: 1600px;
   margin: 0 auto;
-  padding: 0 0 28px;
+  padding: 0 clamp(20px, 2.5vw, 56px) 28px;
   background: linear-gradient(180deg, #eef4ff 0%, #f4f7fd 220px, #f7f9ff 100%);
   height: 100%;
   overflow-y: auto;
@@ -1691,6 +2242,9 @@ defineExpose({ refreshAll })
 .hero-stat-sep { width: 1px; height: 30px; background: rgba(255, 255, 255, 0.22); }
 
 /* ========== 卡片系统 ========== */
+/* 左侧卡片组只在桌面独立页启用 flex；移动端及学业中心内嵌 tab 走 display:contents，
+   让两张卡片继续作为 .content 的直接子元素参与原布局。 */
+.plan-main-col { display: contents; }
 .content {
   padding: 14px 14px 0;
 }
@@ -1865,25 +2419,119 @@ defineExpose({ refreshAll })
 .task-item:last-child { border-bottom: none; }
 .task-item-main { flex: 1; min-width: 0; }
 .task-title-row { display: flex; align-items: center; gap: 8px; }
+.task-kind-chip { padding: 1px 7px; border-radius: 999px; background: #f1edff; color: #6b4fd8; font-size: 10px; font-weight: 600; }
+.task-platform-chip { padding: 1px 7px; border-radius: 999px; background: #eef3ff; color: #3563d9; font-size: 10px; }
+.task-progress-chip { padding: 1px 7px; border-radius: 999px; background: #eefaf3; color: #1f7a4d; font-size: 10px; font-variant-numeric: tabular-nums; }
+.plan-platform-pick { display: flex; align-items: center; gap: 8px; width: 100%; }
+.plan-metric-row { display: flex; align-items: center; gap: 8px; width: 100%; }
+.plan-binding-hint { display: block; margin: -2px 0 12px 80px; }
 .task-title { font-size: 14px; color: #101828; font-weight: 500; }
 .task-desc { font-size: 12px; color: #667085; margin-top: 4px; line-height: 1.5; }
 .task-meta { display: flex; align-items: center; gap: 8px; margin-top: 6px; flex-wrap: wrap; }
 .task-actions { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; flex-shrink: 0; }
 
 /* ========== 长期目标 ========== */
+.goal-head-hint { margin-left: auto; color: #9aa0a6; font-size: 10px; letter-spacing: .12em; }
+.goal-empty {
+  position: relative;
+  overflow: hidden;
+  padding: 17px 16px 15px;
+  border: 1px solid #edf0f7;
+  border-radius: 14px;
+  background:
+    radial-gradient(130% 120% at 100% 0%, #eaf0ff 0%, rgba(255, 255, 255, 0) 58%),
+    linear-gradient(160deg, #fbfcff 0%, #f5f8ff 100%);
+}
+.goal-empty::after {
+  content: '';
+  position: absolute;
+  top: -52px;
+  right: -44px;
+  width: 116px;
+  height: 116px;
+  border: 1px dashed rgba(77, 107, 254, .24);
+  border-radius: 50%;
+}
+.goal-empty-art { position: relative; width: 42px; height: 42px; }
+.goal-orbit {
+  position: absolute;
+  inset: -7px;
+  border: 1px dashed rgba(77, 107, 254, .26);
+  border-radius: 50%;
+}
+.goal-aim {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  width: 42px;
+  height: 42px;
+  place-items: center;
+  border-radius: 13px;
+  background: #fff;
+  color: var(--stu-primary, #4d6bfe);
+  box-shadow: 0 6px 16px rgba(77, 107, 254, .16);
+}
+.goal-empty-copy { position: relative; z-index: 1; margin-top: 8px; }
+.goal-empty-copy b { color: #14171a; font-size: 14px; }
+.goal-empty-copy p { margin: 4px 0 0; color: #7b8494; font-size: 11.5px; line-height: 1.65; }
+.goal-presets { position: relative; z-index: 1; display: flex; flex-wrap: wrap; gap: 6px; margin: 11px 0 12px; }
+.goal-presets button {
+  padding: 5px 9px;
+  border: 1px solid #e4e9f2;
+  border-radius: 999px;
+  background: #fff;
+  color: #5b6470;
+  font-size: 10.5px;
+  cursor: pointer;
+  transition: border-color .15s, color .15s, transform .15s;
+}
+.goal-presets button:hover { border-color: var(--stu-primary, #4d6bfe); color: var(--stu-primary, #4d6bfe); transform: translateY(-1px); }
+.goal-empty-cta {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  width: 100%;
+  height: 34px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--stu-primary, #4d6bfe);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  box-shadow: 0 6px 16px rgba(77, 107, 254, .22);
+}
+.goal-empty-cta:hover { background: #3f5ce0; }
 .goal-card {
-  border: 1px solid rgba(15,23,42,0.06);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  border: 1px solid #eef0f4;
   border-radius: 14px;
   padding: 12px 14px;
   margin-bottom: 10px;
-  background: linear-gradient(135deg, #fbfcff, #f6f9ff);
+  background: #fff;
+  transition: border-color .15s, box-shadow .15s;
 }
-.goal-head { display: flex; align-items: center; gap: 8px; }
-.goal-title { font-size: 14px; font-weight: 600; color: #101828; }
-.goal-meta { display: flex; gap: 12px; margin: 8px 0; }
-.goal-progress { display: flex; align-items: center; gap: 10px; }
-.goal-progress-label { font-size: 12px; color: #98a2b3; flex-shrink: 0; }
-.goal-progress-bar { flex: 1; }
+.goal-card:last-child { margin-bottom: 0; }
+.goal-card:hover { border-color: #dfe5f2; box-shadow: 0 6px 18px rgba(17, 19, 24, .04); }
+.goal-ring { position: relative; flex: none; display: grid; width: 46px; height: 46px; place-items: center; }
+.goal-ring svg { position: absolute; inset: 0; width: 100%; height: 100%; transform: rotate(-90deg); }
+.goal-ring-bg { fill: none; stroke: #eef1f6; stroke-width: 4; }
+.goal-ring-fg { fill: none; stroke: var(--stu-primary, #4d6bfe); stroke-width: 4; stroke-linecap: round; transition: stroke-dashoffset .45s ease; }
+.goal-ring b { position: relative; color: var(--stu-primary, #4d6bfe); font-size: 11px; font-weight: 750; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+.goal-ring b.is-empty { color: #a6adb8; }
+.goal-ring b i { font-size: 8px; font-style: normal; font-weight: 600; }
+.goal-body { flex: 1; min-width: 0; }
+.goal-head { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.goal-type { flex: none; padding: 1px 7px; border-radius: 999px; background: #eef3ff; color: #3563d9; font-size: 10px; font-weight: 600; }
+.goal-title { overflow: hidden; color: #101828; font-size: 13px; font-weight: 650; line-height: 1.4; text-overflow: ellipsis; white-space: nowrap; }
+.goal-meta { display: flex; align-items: center; gap: 8px; margin-top: 5px; }
+.goal-actions-inline { display: inline-flex; align-items: center; margin-left: auto; }
+.goal-actions-inline :deep(.el-button) { padding: 0 2px; font-size: 10.5px; }
 
 /* ========== 空状态 ========== */
 .empty-block {
@@ -2342,6 +2990,17 @@ defineExpose({ refreshAll })
   gap: 12px;
   padding: 2px 0 20px;
 }
+html.dark .pm {
+  --pm-green: #4cc79a;
+  --pm-ink: #e8eaee;
+  --pm-ink2: #b6bcc4;
+  --pm-ink3: #8a9099;
+  --pm-line: #2a2f37;
+}
+.plan-weekly { margin: 0 0 14px; }
+.pm-weekly { margin: 0; }
+.plan-field-hint { margin-left: 8px; font-size: 11px; color: #98a29c; }
+.plan-main-col :deep(.pc.is-grid) { margin-top: 14px; }
 
 /* ── ① 今日 hero ── */
 .pm-hero {
@@ -2424,6 +3083,8 @@ defineExpose({ refreshAll })
 .pm-task-body { flex: 1; min-width: 0; }
 .pm-task-t { margin: 0; font-size: 13.5px; line-height: 1.35; font-weight: 500; color: var(--pm-ink); word-break: break-word; }
 .pm-task.done .pm-task-t { color: #a4ada8; text-decoration: line-through; text-decoration-color: #d6ded9; }
+.pm-focus-btn { flex: none; border: 1px solid #cfe8d8; background: #f4fbf7; color: #1f7a4d; border-radius: 999px; padding: 5px 9px; font-size: 10.5px; cursor: pointer; }
+.pm-task-chip { flex: none; margin-left: auto; border: 1px solid #dcebe2; background: #f6fbf8; color: #1f7a4d; border-radius: 999px; padding: 2px 7px; font-size: 9.5px; cursor: pointer; }
 .pm-task-m { margin: 3px 0 0; display: flex; flex-wrap: wrap; align-items: center; gap: 4px; font-size: 10.5px; color: var(--pm-ink3); }
 .pm-task-plan { max-width: 132px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pm-sep { color: #ccd6d0; }
@@ -2646,5 +3307,304 @@ defineExpose({ refreshAll })
 }
 .pm-gate-cta:disabled { opacity: .62; }
 .pm-gate-tip { margin: 10px 0 0; text-align: center; font-size: 10.5px; color: #a4ada8; }
+
+/* ===== 网页端独立「学习计划」页（2026-12）=====
+   旧版是 960px 单列 + 蓝色渐变头，和今天/成长/资源不是一套语言。
+   这里只覆盖独立路由（:not(.is-embedded)）：学业中心里的 plan tab 仍保持原样，
+   避免一次改动同时影响两个入口。 */
+@media (min-width: 768px) {
+  .plan-page:not(.is-embedded) {
+    width: 100%;
+    max-width: 1280px;
+    padding: 0 0 40px;
+    background: transparent;
+  }
+  .plan-page:not(.is-embedded) .plan-hero {
+    padding: 26px 28px 22px;
+    border-radius: var(--stu-radius-lg, 20px);
+    background:
+      radial-gradient(circle at 88% 12%, rgba(124, 92, 255, .35), transparent 38%),
+      radial-gradient(circle at 8% 92%, rgba(77, 107, 254, .22), transparent 42%),
+      linear-gradient(135deg, #111318 0%, #1b1f2b 58%, #242938 100%);
+    box-shadow: 0 18px 44px rgba(17, 19, 24, .16);
+  }
+  .plan-page:not(.is-embedded) .hero-title { font-size: 24px; letter-spacing: -.02em; }
+  .plan-page:not(.is-embedded) .hero-sub { font-size: 13px; color: rgba(255, 255, 255, .68); }
+  .plan-page:not(.is-embedded) .hero-add {
+    color: var(--stu-ink, #111318) !important;
+    border-radius: var(--stu-radius-pill, 999px) !important;
+  }
+  .plan-page:not(.is-embedded) .hero-stats {
+    border-radius: 16px;
+    border-color: rgba(255, 255, 255, .14);
+    background: rgba(255, 255, 255, .07);
+  }
+  .plan-page:not(.is-embedded) .content {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 400px;
+    gap: 18px;
+    padding: 20px 0 0;
+    align-items: start;
+  }
+  .plan-page:not(.is-embedded) .plan-main-col {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+    min-width: 0;
+  }
+  .plan-page:not(.is-embedded) .plan-main-col .card,
+  .plan-page:not(.is-embedded) .content > .card {
+    margin-bottom: 0;
+    border-radius: var(--stu-radius-lg, 20px);
+    border-color: var(--stu-border, #e9ebee);
+    box-shadow: var(--stu-shadow-sm, 0 1px 2px rgba(17, 19, 24, .04));
+  }
+  .plan-page:not(.is-embedded) .content > .card {
+    grid-column: 2;
+    grid-row: 1;
+  }
+  .plan-page:not(.is-embedded) .head-bar {
+    background: linear-gradient(180deg, var(--stu-primary, #4d6bfe), var(--stu-accent, #7c5cff));
+  }
+  .plan-page:not(.is-embedded) .head-title { color: var(--stu-ink, #111318); }
+}
+
+/* ===== 学业中心内嵌版：侧栏驱动后的紧凑布局 ===== */
+@media (min-width: 768px) {
+  .plan-page.is-embedded { padding: 0; }
+  .plan-page.is-embedded { padding: 0; overflow-anchor: none; }
+  .plan-page.is-embedded .plan-hero { display: none; }
+  /* 内嵌专属页头：以「今天」为核心，替代统一学业标题栏 + 四张统计卡 */
+  .plan-focus {
+    /* 跟随页面滚动固定：滚动容器是父级 .schedule-page（padding-top 24px），
+       sticky 贴的是其内容盒上沿，因此钉住后位于 24px 内边距下方。
+       这段内边距不会被滚动容器裁剪，滚过去的卡片会从上方露出来 ——
+       用一块与页面同色的伪元素把这条缝盖住，视觉上与未滚动时一致。 */
+    position: sticky;
+    top: 0;
+    z-index: 30;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 24px;
+    margin-bottom: 16px;
+    padding: 26px 28px;
+    border: 1px solid var(--stu-border, #e9ebee);
+    border-radius: 20px;
+    background:
+      radial-gradient(120% 160% at 100% 0%, #eef3ff 0%, rgba(255, 255, 255, 0) 55%),
+      #fff;
+  }
+  .pf-focus-copy { min-width: 0; }
+  /* 吸顶后收成一条轻量工具条：去掉卡片外壳（无圆角/描边/投影），
+     底色与页面完全一致且不透明（透底会透出下面卡片的深浅块），只用一条发丝线分隔 */
+  .plan-focus.is-stuck {
+    gap: 18px;
+    padding: 10px 0 12px;
+    border: 0;
+    border-bottom: 1px solid rgba(17, 19, 24, .07);
+    border-radius: 0;
+    background: var(--stu-bg, #fff);
+    box-shadow: none;
+  }
+  .plan-focus.is-stuck .pf-kicker,
+  .plan-focus.is-stuck .pf-facts,
+  .plan-focus.is-stuck .pf-note { display: none; }
+  .plan-focus.is-stuck .pf-title { margin-top: 0; font-size: 17px; letter-spacing: -.02em; }
+  .plan-focus.is-stuck .pf-sub { margin-top: 2px; gap: 7px; font-size: 11.5px; }
+  /* 圆环在紧凑态换成「今日完成」读数：一行文字 + 一条细进度条，不再套小卡外壳 */
+  .plan-focus.is-stuck .pf-ring-wrap {
+    width: 122px;
+    height: auto;
+    padding: 0;
+    border-radius: 0;
+    background: transparent;
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 6px;
+  }
+  .plan-focus.is-stuck .pf-ring { display: none; }
+  .plan-focus.is-stuck .pf-ring-txt { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; text-align: left; }
+  .plan-focus.is-stuck .pf-ring-txt span { order: -1; margin-top: 0; font-size: 10.5px; }
+  .plan-focus.is-stuck .pf-ring-txt b { font-size: 14px; line-height: 1; }
+  .plan-focus.is-stuck .pf-ring-txt b i { font-size: 10px; }
+  .plan-focus.is-stuck .pf-ring-wrap::after {
+    content: '';
+    display: block;
+    height: 4px;
+    border-radius: 999px;
+    background: linear-gradient(90deg, var(--stu-primary, #4d6bfe) var(--pf-pct, 0%), rgba(77, 107, 254, .16) var(--pf-pct, 0%));
+  }
+  .plan-focus::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: -32px;
+    height: 32px;
+    background: var(--stu-bg, #f7f8fa);
+    pointer-events: none;
+  }
+  .pf-kicker { margin: 0; color: var(--stu-subtle, #9aa0a6); font-size: 12px; letter-spacing: .02em; }
+  .pf-title { margin: 8px 0 0; color: var(--stu-ink, #111318); font-size: 30px; line-height: 1.15; font-weight: 750; letter-spacing: -.03em; }
+  .pf-sub { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin: 8px 0 0; color: var(--stu-muted, #6b7280); font-size: 13px; }
+  .pf-state { display: inline-flex; align-items: center; gap: 5px; padding: 2px 8px; border-radius: 999px; background: #fff7e8; color: #b26a00; font-size: 11px; font-weight: 600; }
+  .pf-state i { width: 6px; height: 6px; border-radius: 50%; background: #f59e0b; }
+  .pf-state.is-on { background: #ecfdf3; color: #15803d; }
+  .pf-state.is-on i { background: #22c55e; }
+  .pf-note { display: flex; align-items: center; gap: 6px; margin: 8px 0 0; color: #b26a00; font-size: 12px; }
+  .pf-facts { display: flex; align-items: center; gap: 14px; margin-top: 16px; padding-top: 14px; border-top: 1px solid #eef0f4; }
+  .pf-fact { color: var(--stu-subtle, #9aa0a6); font-size: 11.5px; }
+  .pf-fact b { margin-right: 3px; color: var(--stu-ink, #111318); font-size: 15px; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .pf-fact-sep { width: 1px; height: 12px; background: #e8eaf0; }
+  .pf-ring-wrap { position: relative; flex: 0 0 auto; width: 96px; height: 96px; display: grid; place-items: center; }
+  .pf-ring { position: absolute; inset: 0; width: 100%; height: 100%; transform: rotate(-90deg); }
+  .pf-ring-bg { fill: none; stroke: #eef1f7; stroke-width: 7; }
+  .pf-ring-fg { fill: none; stroke: var(--stu-primary, #4d6bfe); stroke-width: 7; stroke-linecap: round; transition: stroke-dasharray .6s ease; }
+  .pf-ring-txt { position: relative; text-align: center; }
+  .pf-ring-txt b { display: block; color: var(--stu-ink, #111318); font-size: 22px; font-weight: 750; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+  .pf-ring-txt b i { margin-left: 1px; color: var(--stu-subtle, #9aa0a6); font-size: 12px; font-style: normal; font-weight: 600; }
+  .pf-ring-txt span { display: block; margin-top: 2px; color: var(--stu-subtle, #9aa0a6); font-size: 10.5px; }
+  .plan-page.is-embedded .content {
+    display: grid;
+    grid-template-columns: minmax(0, 1.5fr) minmax(320px, .9fr);
+    gap: 16px;
+    padding: 0;
+    align-items: start;
+  }
+  .plan-page.is-embedded .plan-main-col {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    min-width: 0;
+    grid-column: 1;
+    grid-row: 1 / span 2;
+  }
+  .plan-page.is-embedded .plan-main-col .card,
+  .plan-page.is-embedded .content > .card {
+    margin-bottom: 0;
+    border-radius: 18px;
+    border-color: #ececf0;
+    box-shadow: none;
+  }
+  .plan-page.is-embedded .content > .card {
+    grid-column: 2;
+    padding: 18px;
+  }
+  .plan-page.is-embedded .content > .card:nth-of-type(2) { grid-row: 1; }
+  .plan-page.is-embedded .content > .card:nth-of-type(3) { grid-row: 2; }
+  .plan-page.is-embedded .head-bar { display: none; }
+  .plan-page.is-embedded .head-title { color: var(--stu-ink, #111318); font-size: 15px; font-weight: 650; letter-spacing: -.01em; }
+  .plan-page.is-embedded .card { padding: 18px; }
+  .plan-page.is-embedded .card-head { margin-bottom: 12px; }
+  /* 计划卡头像块：去掉渐变，改成浅蓝底 + 品牌蓝字 */
+  .plan-page.is-embedded .plan-ico {
+    background: #eef2ff !important;
+    color: var(--stu-primary, #4d6bfe) !important;
+    box-shadow: none;
+  }
+  /* 今日任务空态：灰底圆圈 + 对勾，替代大号 emoji */
+  .plan-page.is-embedded .empty-block.is-clear .empty-ico {
+    width: 44px;
+    height: 44px;
+    display: grid;
+    place-items: center;
+    border-radius: 50%;
+    background: #f2f5f7;
+    color: #98a2b3;
+    font-size: 18px;
+    font-weight: 700;
+  }
+  .plan-page.is-embedded .today-head { gap: 10px; }
+  .plan-page.is-embedded .today-ring { width: 38px; height: 38px; }
+  .plan-page.is-embedded .today-title { font-size: 14px; }
+  .plan-page.is-embedded .today-hint { font-size: 10px; }
+  .plan-page.is-embedded .today-task { padding: 7px 2px; gap: 8px; }
+  .plan-page.is-embedded .today-task-title { font-size: 12.5px; }
+  .plan-page.is-embedded .today-task-meta { margin-top: 3px; gap: 6px; }
+  .plan-page.is-embedded .meta-plan,
+  .plan-page.is-embedded .meta-date { font-size: 10px; }
+  .plan-page.is-embedded .today-task .el-checkbox__inner { width: 17px; height: 17px; border-radius: 50%; }
+  /* 计划筛选：Apple 分段控件（灰底槽 + 白色选中块） */
+  .plan-page.is-embedded .plan-filter {
+    display: inline-flex;
+    gap: 2px;
+    margin-bottom: 10px;
+    padding: 3px;
+    border-radius: 10px;
+    background: #f2f3f7;
+  }
+  .plan-page.is-embedded .filter-tag {
+    height: 26px;
+    padding: 0 11px;
+    border: 0 !important;
+    border-radius: 8px !important;
+    background: transparent !important;
+    color: var(--stu-muted, #6b7280) !important;
+    font-size: 11px;
+    cursor: pointer;
+    box-shadow: none;
+  }
+  .plan-page.is-embedded .filter-tag.el-tag--dark {
+    background: #fff !important;
+    color: var(--stu-ink, #111318) !important;
+    box-shadow: 0 1px 3px rgba(17, 19, 24, .12);
+  }
+  .plan-page.is-embedded .plan-card { border-radius: 14px; }
+  .plan-page.is-embedded .plan-card-title { font-size: 13.5px; }
+  .plan-page.is-embedded .plan-card-meta { font-size: 11px; }
+  /* 强调色收口到品牌蓝：AI 生成 / 进度条不再用橙黄 */
+  .plan-page.is-embedded .card-head .el-button--warning { color: var(--stu-primary, #4d6bfe); }
+  .plan-page.is-embedded .pp-rate { color: var(--stu-primary, #4d6bfe) !important; }
+  .plan-page.is-embedded :deep(.el-progress-bar__inner) { background-color: var(--stu-primary, #4d6bfe) !important; }
+  .plan-page.is-embedded .goal-card { padding: 10px 0; }
+}
+
+/* ===== 深色：学业中心内嵌计划页跟随成长档案主题 ===== */
+html.dark .plan-page.is-embedded .plan-focus {
+  background: var(--stu-surface, #1a1d23);
+  border-color: var(--stu-border, #2a2f39);
+}
+html.dark .plan-page.is-embedded .plan-focus.is-stuck {
+  border-bottom-color: rgba(255, 255, 255, .08);
+  background: var(--stu-bg, #121418);
+  box-shadow: none;
+}
+html.dark .plan-page.is-embedded .plan-focus.is-stuck .pf-ring-wrap { background: transparent; }
+html.dark .plan-page.is-embedded .plan-focus.is-stuck .pf-ring-wrap::after {
+  background: linear-gradient(90deg, #8ea3ff var(--pf-pct, 0%), rgba(142, 163, 255, .18) var(--pf-pct, 0%));
+}
+html.dark .plan-page.is-embedded .pf-facts { border-top-color: #262b34; }
+html.dark .plan-page.is-embedded .pf-fact-sep { background: #2a2f39; }
+html.dark .plan-page.is-embedded .pf-ring-bg { stroke: #262b34; }
+html.dark .plan-page.is-embedded .pf-state { background: rgba(217, 119, 6, .16); color: #f3c77a; }
+html.dark .plan-page.is-embedded .pf-state.is-on { background: rgba(22, 163, 74, .15); color: #7fd3a0; }
+html.dark .plan-page.is-embedded .content > .card,
+html.dark .plan-page.is-embedded .plan-main-col .card {
+  background: var(--stu-surface, #1a1d23);
+  border-color: var(--stu-border, #2a2f39);
+}
+html.dark .plan-page.is-embedded .plan-ico {
+  background: rgba(77, 107, 254, .18) !important;
+  color: #aab9ff !important;
+}
+html.dark .plan-page.is-embedded .empty-block.is-clear .empty-ico { background: #262b34; color: #727b87; }
+html.dark .plan-page.is-embedded .goal-empty {
+  border-color: #2a2f39;
+  background:
+    radial-gradient(130% 120% at 100% 0%, rgba(77, 107, 254, .18) 0%, rgba(26, 29, 35, 0) 58%),
+    linear-gradient(160deg, #1b1f27 0%, #171a21 100%);
+}
+html.dark .plan-page.is-embedded .goal-empty::after { border-color: rgba(120, 145, 255, .22); }
+html.dark .plan-page.is-embedded .goal-empty-copy b { color: #e8eaee; }
+html.dark .plan-page.is-embedded .goal-empty-copy p { color: #9aa2ae; }
+html.dark .plan-page.is-embedded .goal-empty-cta { background: #4d6bfe; }
+html.dark .plan-page.is-embedded .goal-empty-cta:hover { background: #5b76ff; }
+html.dark .plan-page.is-embedded .goal-presets button { background: #20242c; border-color: #30353f; color: #aeb6c2; }
+html.dark .plan-page.is-embedded .goal-card { background: #1a1d23; border-color: #2a2f39; }
+html.dark .plan-page.is-embedded .goal-title { color: #e8eaee; }
+html.dark .plan-page.is-embedded .goal-type { background: rgba(77, 107, 254, .18); color: #aab9ff; }
+html.dark .plan-page.is-embedded .goal-ring-bg { stroke: #2a2f39; }
 
 </style>

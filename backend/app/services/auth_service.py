@@ -13,7 +13,7 @@ def authenticate_user(db: Session, username: str, password: str) -> User | None:
 
 def login_user(db: Session, username: str, password: str) -> dict | None:
     user = authenticate_user(db, username, password)
-    if not user:
+    if not user or not getattr(user, "is_active", True):
         return None
     token = create_access_token({"sub": str(user.id), "role": user.role.value, "ph": user.password_hash[:8]})
     from app.schemas.user import UserInfo

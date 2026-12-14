@@ -784,9 +784,9 @@ async function handleAdd() {
 
 <style scoped>
 .growth-page {
-  max-width: 1200px;
+  max-width: 1600px;
   margin: 0 auto;
-  padding: 4px 0 24px;
+  padding: 4px clamp(20px, 2.5vw, 56px) 24px;
   height: 100%;
   overflow-y: auto;
   box-sizing: border-box;

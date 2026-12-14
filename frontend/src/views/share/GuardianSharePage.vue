@@ -11,7 +11,7 @@
       <div v-else-if="error" class="gs-state gs-error">
         <el-icon :size="38" color="#f04438"><WarningFilled /></el-icon>
         <p>{{ error }}</p>
-        <small>如需查看，请联系辅导员重新生成分享链接</small>
+        <small>如需查看，请联系管理员重新生成分享链接</small>
       </div>
 
       <template v-else-if="data">
@@ -21,7 +21,7 @@
         </div>
         <div class="gs-content">{{ data.content_summary }}</div>
         <div class="gs-footer">
-          <span>辅导员：{{ data.teacher_name || '—' }}</span>
+          <span>管理员：{{ data.teacher_name || '—' }}</span>
           <span>链接有效期至 {{ (data.expires_at || '').slice(0, 10) }}</span>
         </div>
         <div class="gs-note">

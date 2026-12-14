@@ -63,6 +63,11 @@
 
       <div class="canvas-panel">
         <div v-if="!loaded" class="canvas-placeholder">正在加载院系数据…</div>
+        <div v-else-if="loadError" class="canvas-placeholder canvas-empty">
+          <el-empty description="院系数据加载失败">
+            <el-button type="primary" @click="retryLoad">重新加载</el-button>
+          </el-empty>
+        </div>
         <OrgFlowCanvas
           v-else-if="colleges.length"
           :tree="tree"
@@ -212,7 +217,7 @@
             <el-button v-if="detailNode && detailNode.type !== 'root'" type="danger" plain @click="confirmDelete(detailNode)">
               <el-icon><Trash2 /></el-icon>删除
             </el-button>
-            <el-button v-if="detailNode" type="primary" @click="openEditDialog(detailNode)">
+            <el-button v-if="detailNode && detailNode.type !== 'root'" type="primary" @click="openEditDialog(detailNode)">
               <el-icon><PenLine /></el-icon>编辑内容
             </el-button>
           </div>
@@ -732,6 +737,20 @@ async function confirmDelete(node: FlowNode) {
 }
 
 // ─── 加载 ─────────────────────────────────────────────
+const loadError = ref(false)
+
+async function retryLoad() {
+  loaded.value = false
+  loadError.value = false
+  try {
+    await loadData()
+  } catch {
+    loadError.value = true
+  } finally {
+    loaded.value = true
+  }
+}
+
 async function loadData() {
   const [c, m, cg, stats] = await Promise.all([
     getColleges(), getMajors(), getClassGroups(), getStudentStats(),
@@ -746,6 +765,8 @@ async function loadData() {
 onMounted(async () => {
   try {
     await loadData()
+  } catch {
+    loadError.value = true
   } finally {
     loaded.value = true
   }

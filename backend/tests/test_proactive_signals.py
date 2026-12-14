@@ -543,7 +543,7 @@ def test_proactive_insight_endpoint(client, db, login_token, monkeypatch, frozen
 
 def test_proactive_insight_endpoint_for_teacher_returns_null(client, login_token):
     """非学生角色不生成洞察（教师端卡片不需要）"""
-    auth = login_token(role=UserRole.TEACHER)
+    auth = login_token(role=UserRole.ADMIN)
     resp = client.get("/api/agent/proactive/insight", headers=auth["headers"])
     assert resp.status_code == 200
     assert resp.json()["insight"] is None

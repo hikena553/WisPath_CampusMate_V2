@@ -75,12 +75,41 @@ def _detect_behavioral_patterns(db, student_id: int, now=None) -> dict:
     last_at = _naive_utc(last_conv.updated_at) if last_conv else None
     inactive_days = max(0, (now_naive - last_at).days) if last_at else 999
 
+    from app.models.plan import PlanCheckin, PlanTask, StudyPlan
+    from app.models.study_resource import ResourceView
+
+    plan_ids = [
+        pid for (pid,) in db.query(StudyPlan.id).filter(StudyPlan.student_id == student_id).all()
+    ]
+    task_total = task_done = task_overdue = 0
+    if plan_ids:
+        tasks = db.query(PlanTask).filter(PlanTask.plan_id.in_(plan_ids)).all()
+        task_total = len(tasks)
+        task_done = sum(1 for t in tasks if safe_enum_val(t.status) == "done")
+        task_overdue = sum(
+            1 for t in tasks
+            if t.due_date and t.due_date < date.today() and safe_enum_val(t.status) != "done"
+        )
+    since_30 = date.today() - timedelta(days=30)
+    checkin_days_30 = db.query(PlanCheckin.check_date).filter(
+        PlanCheckin.student_id == student_id,
+        PlanCheckin.check_date >= since_30,
+    ).distinct().count()
+    resource_views_30 = db.query(ResourceView).filter(
+        ResourceView.user_id == student_id,
+        ResourceView.created_at >= datetime.combine(since_30, datetime.min.time()),
+    ).count()
+
     return {
         "leave_frequency": leave_frequency,
         "crisis_trend": crisis_trend,
         "grade_trajectory": grade_trajectory,
         "engagement_level": engagement_level,
         "inactive_days": inactive_days,
+        "plan_done_rate": round(task_done / task_total, 2) if task_total else 0,
+        "plan_overdue": task_overdue,
+        "checkin_days_30": checkin_days_30,
+        "resource_views_30": resource_views_30,
     }
 
 
@@ -110,6 +139,35 @@ def _compute_dimension_scores(db, student_id: int, user=None) -> dict:
         gpas = [g.gpa for g in grades if g.gpa]
         if gpas:
             academic = min(100, academic + (sum(gpas) / len(gpas)) * 15)
+
+    # 计划完成率 / 打卡 / 资源使用：让画像反映“最近在做什么”，而不只看历史荣誉
+    from datetime import date, timedelta
+    from app.models.plan import PlanCheckin, PlanTask, StudyPlan
+    from app.models.study_resource import ResourceView
+
+    plan_ids = [
+        pid for (pid,) in db.query(StudyPlan.id).filter(StudyPlan.student_id == student_id).all()
+    ]
+    task_total = task_done = 0
+    if plan_ids:
+        tasks = db.query(PlanTask).filter(PlanTask.plan_id.in_(plan_ids)).all()
+        task_total = len(tasks)
+        task_done = sum(1 for t in tasks if safe_enum_val(t.status) == "done")
+    done_rate = (task_done / task_total) if task_total else 0.0
+    since_30 = date.today() - timedelta(days=30)
+    checkin_days_30 = {
+        d for (d,) in db.query(PlanCheckin.check_date).filter(
+            PlanCheckin.student_id == student_id,
+            PlanCheckin.check_date >= since_30,
+        ).all()
+    }
+    resource_views_30 = db.query(ResourceView).filter(
+        ResourceView.user_id == student_id,
+        ResourceView.created_at >= datetime.combine(since_30, datetime.min.time()),
+    ).count()
+
+    engagement = min(100, engagement + done_rate * 40 + len(checkin_days_30) * 2 + min(resource_views_30, 20))
+    growth = min(100, growth + done_rate * 20 + min(len(checkin_days_30), 30) * 1.5)
 
     recent_crises = db.query(AIDialogSummary).filter(
         AIDialogSummary.student_id == student_id
@@ -162,6 +220,84 @@ async def _batch_generate_insights(db, students_batch: list[tuple[int, dict, dic
         return {}
 
 
+def _upsert_snapshot(db: Session, student_id: int, scores: dict, patterns: dict, insights: list) -> StudentProfileSnapshot:
+    """同一天只保留一条画像快照：存在则更新，避免定时任务/重启重复插入。"""
+    today = date.today()
+    snapshot = (
+        db.query(StudentProfileSnapshot)
+        .filter(
+            StudentProfileSnapshot.student_id == student_id,
+            StudentProfileSnapshot.snapshot_date == today,
+        )
+        .order_by(StudentProfileSnapshot.id.desc())
+        .first()
+    )
+    if snapshot is None:
+        snapshot = StudentProfileSnapshot(student_id=student_id, snapshot_date=today)
+        db.add(snapshot)
+    snapshot.academic_score = scores["academic"]
+    snapshot.psychological_risk = scores["psychological_risk"]
+    snapshot.engagement_score = scores["engagement"]
+    snapshot.growth_score = scores["growth"]
+    snapshot.overall_risk = scores["overall_risk"]
+    snapshot.behavioral_patterns = patterns
+    snapshot.key_insights = insights or []
+    return snapshot
+
+
+def ensure_initial_profile(db: Session, student_id: int) -> StudentProfileSnapshot | None:
+    """同步建立/刷新当天画像（不调用 LLM，注册与后台任务都可安全调用）。
+
+    - 同一天已有快照则直接复用，避免重复插入；
+    - 规则洞察保证 LLM 不可用时画像仍有可读内容。
+    """
+    user = db.query(User).filter(User.id == student_id).first()
+    if not user:
+        return None
+    today = date.today()
+    existing = (
+        db.query(StudentProfileSnapshot)
+        .filter(
+            StudentProfileSnapshot.student_id == student_id,
+            StudentProfileSnapshot.snapshot_date == today,
+        )
+        .order_by(StudentProfileSnapshot.id.desc())
+        .first()
+    )
+    if existing:
+        return existing
+
+    scores = _compute_dimension_scores(db, student_id, user)
+    patterns = _detect_behavioral_patterns(db, student_id)
+    insights: list[str] = []
+    if scores.get("overall_risk", 0) >= 60:
+        insights.append("当前综合风险偏高，建议优先关注心理状态与学业压力。")
+    elif scores.get("overall_risk", 0) >= 30:
+        insights.append("存在一定风险信号，建议保持规律作息并主动记录学习进展。")
+    if patterns.get("inactive_days", 0) >= 14:
+        insights.append("最近两周活跃度偏低，可以从一个小目标开始恢复学习节奏。")
+    if patterns.get("leave_frequency") == "high":
+        insights.append("近 90 天请假较频繁，建议与管理员沟通是否存在持续性困难。")
+    if not insights:
+        insights.append("画像已建立，后续会随学习计划、打卡与资源使用持续更新。")
+
+    snapshot = StudentProfileSnapshot(
+        student_id=student_id,
+        snapshot_date=today,
+        academic_score=scores["academic"],
+        psychological_risk=scores["psychological_risk"],
+        engagement_score=scores["engagement"],
+        growth_score=scores["growth"],
+        overall_risk=scores["overall_risk"],
+        behavioral_patterns=patterns,
+        key_insights=insights,
+    )
+    db.add(snapshot)
+    db.commit()
+    db.refresh(snapshot)
+    return snapshot
+
+
 async def refresh_single_profile(db: Session, student_id: int) -> StudentProfileSnapshot | None:
     user = db.query(User).filter(User.id == student_id).first()
     if not user:
@@ -169,18 +305,7 @@ async def refresh_single_profile(db: Session, student_id: int) -> StudentProfile
     scores = _compute_dimension_scores(db, student_id, user)
     patterns = _detect_behavioral_patterns(db, student_id)
     insights = await _batch_generate_insights(db, [(student_id, scores, patterns)])
-    snapshot = StudentProfileSnapshot(
-        student_id=student_id,
-        snapshot_date=date.today(),
-        academic_score=scores["academic"],
-        psychological_risk=scores["psychological_risk"],
-        engagement_score=scores["engagement"],
-        growth_score=scores["growth"],
-        overall_risk=scores["overall_risk"],
-        behavioral_patterns=patterns,
-        key_insights=insights.get(student_id, []),
-    )
-    db.add(snapshot)
+    snapshot = _upsert_snapshot(db, student_id, scores, patterns, insights.get(student_id, []))
     db.commit()
     return snapshot
 
@@ -201,18 +326,7 @@ async def refresh_all_profiles():
             for s in batch:
                 scores = _compute_dimension_scores(db, s.id, s)
                 patterns = _detect_behavioral_patterns(db, s.id)
-                snapshot = StudentProfileSnapshot(
-                    student_id=s.id,
-                    snapshot_date=date.today(),
-                    academic_score=scores["academic"],
-                    psychological_risk=scores["psychological_risk"],
-                    engagement_score=scores["engagement"],
-                    growth_score=scores["growth"],
-                    overall_risk=scores["overall_risk"],
-                    behavioral_patterns=patterns,
-                    key_insights=insights_map.get(s.id, []),
-                )
-                db.add(snapshot)
+                _upsert_snapshot(db, s.id, scores, patterns, insights_map.get(s.id, []))
             db.commit()
             logger.info("已刷新学生画像 %d-%d / %d", i + 1, min(i + batch_size, len(students)), len(students))
     finally:

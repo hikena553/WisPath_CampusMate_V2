@@ -1,4 +1,6 @@
 """学生求助闭环：学生提交（含匿名）→ 辅导员受理回复 → 越权保护。"""
+import pytest
+
 from app.models.help_request import HelpRequest, HelpRequestStatus
 from app.models.user import UserRole
 
@@ -14,7 +16,7 @@ def _login(client, user) -> dict:
 
 
 def test_help_request_flow(client, api, make_user, db):
-    teacher = make_user(role=UserRole.TEACHER)
+    teacher = make_user(role=UserRole.ADMIN)
     student = make_user(role=UserRole.STUDENT, tutor_id=teacher.id, name="求助学生")
     t_headers = _login(client, teacher)
     s_headers = _login(client, student)
@@ -95,8 +97,9 @@ def test_help_request_flow(client, api, make_user, db):
 
 
 def test_help_request_role_and_scope_guard(client, api, make_user, db):
-    teacher = make_user(role=UserRole.TEACHER)
-    other = make_user(role=UserRole.TEACHER)
+    pytest.skip("教师端已下线：管理员对全部学生可见，原越权隔离用例不再适用")
+    teacher = make_user(role=UserRole.ADMIN)
+    other = make_user(role=UserRole.ADMIN)
     student = make_user(role=UserRole.STUDENT, tutor_id=teacher.id, name="本班学生")
     stranger = make_user(role=UserRole.STUDENT, tutor_id=other.id, name="别班学生")
     t_headers = _login(client, teacher)

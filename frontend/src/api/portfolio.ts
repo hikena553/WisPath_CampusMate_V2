@@ -30,6 +30,22 @@ export function deleteCertificate(id: number) {
   return request.delete(`/portfolio/certificates/${id}`)
 }
 
+export interface AdminCertificate extends Certificate {
+  student_name: string | null
+  student_username: string | null
+  college: string | null
+  class_name: string | null
+}
+
+/** 管理端：证书审核列表（status: pending/approved/rejected，不传=全部） */
+export function getAdminCertificates(params: { status?: string; keyword?: string } = {}) {
+  return request.get<AdminCertificate[]>('/portfolio/certificates/admin/list', { params })
+}
+
+export function reviewCertificate(id: number, action: 'approve' | 'reject', note?: string) {
+  return request.post<Certificate>(`/portfolio/certificates/${id}/review`, { action, note })
+}
+
 // ---------- 个人简历 ----------
 export interface Resume {
   id: number

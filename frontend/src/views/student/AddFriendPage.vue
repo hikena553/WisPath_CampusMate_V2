@@ -1,18 +1,12 @@
 <template>
   <div class="af-page subpage-underlay" :class="{ 'is-subpushed': isMobile && createGroupOpen }">
-    <!-- 子页头：返回 + 居中标题。样式与学业中心 / 搜索子页同规格（48px 白底 + 发丝线），
-         移动端吸顶、桌面端退化成同一条（宽度由 .af-body 收窄），不进底部导航白名单。 -->
-    <header class="af-head">
+    <!-- 移动端保留页内搜索；桌面端用顶栏全局搜索，页面只留返回 + 标题 -->
+    <header v-if="isMobile" class="af-head">
       <button type="button" class="af-back" aria-label="返回" @click="goBack">
         <el-icon :size="20"><ArrowLeft /></el-icon>
       </button>
-      <h1 class="af-title">添加朋友</h1>
-      <span class="af-head-side" aria-hidden="true" />
-    </header>
-
-    <div class="af-body">
-      <div class="af-search">
-        <el-icon :size="15"><Search /></el-icon>
+      <div class="af-head-search">
+        <SearchLineIcon :size="16" :stroke-width="1.8" />
         <input
           ref="inputRef"
           v-model="keyword"
@@ -25,7 +19,16 @@
           <el-icon :size="15"><CircleCloseFilled /></el-icon>
         </button>
       </div>
+    </header>
 
+    <div v-if="!isMobile" class="af-subhead">
+      <button type="button" class="af-back" aria-label="返回" @click="goBack">
+        <el-icon :size="18"><ArrowLeft /></el-icon>
+      </button>
+      <h1>添加朋友</h1>
+    </div>
+
+    <div class="af-body">
       <!-- Ⅰ 搜索结果：按学号 / 姓名找人，直接关注或开聊 -->
       <template v-if="kw">
         <p v-if="searching" class="af-status">搜索中…</p>
@@ -160,6 +163,7 @@ import {
   Search,
   User,
 } from '@element-plus/icons-vue'
+import { Search as SearchLineIcon } from 'lucide-vue-next'
 import type { Component } from 'vue'
 import QRCode from 'qrcode'
 import CreateGroupPopup from '@/components/chat/CreateGroupPopup.vue'
@@ -185,6 +189,12 @@ function goBack() {
 
 /* ==================== 搜索 ==================== */
 const keyword = ref('')
+/** 桌面端没有页内搜索框：顶栏全局搜索把关键词写进 ?q=，这里同步过滤 */
+watch(
+  () => (typeof route.query.q === 'string' ? route.query.q : ''),
+  (q) => { keyword.value = q },
+  { immediate: true },
+)
 const inputRef = ref<HTMLInputElement | null>(null)
 const results = ref<Array<{ id: number; name: string; username: string; avatar: string | null; role: string }>>([])
 const searching = ref(false)
@@ -448,6 +458,31 @@ onMounted(() => {
   letter-spacing: 0.2px;
 }
 .af-head-side { width: 32px; flex-shrink: 0; margin-right: -4px; }
+/* 桌面端：页面只留「返回 + 标题」，搜索交给顶栏全局搜索；标题贴页面左侧 */
+.af-subhead {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 16px 24px 8px;
+  box-sizing: border-box;
+}
+.af-subhead h1 { margin: 0; color: #1f2329; font-size: 20px; font-weight: 600; letter-spacing: -.01em; }
+.af-subhead .af-back { margin-left: -4px; color: #4b5563; }
+/* QQ 网页端式：抬头里直接放搜索框，不再单独一条标题 */
+.af-head-search {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  height: 36px;
+  padding: 0 12px;
+  background: #f5f5f5;
+  border: 1px solid #e7e7e7;
+  border-radius: 18px;
+  color: #9aa0a6;
+}
 
 /* ================= 主体 ================= */
 .af-body {
@@ -562,8 +597,8 @@ onMounted(() => {
   cursor: pointer;
 }
 .af-mini:active { background: #f4f5f7; }
-.af-mini.is-primary { border-color: #3b82f6; color: #3b82f6; }
-.af-mini.is-primary:active { background: #eef4ff; }
+.af-mini.is-primary { border-color: #07c160; color: #07c160; }
+.af-mini.is-primary:active { background: #e8f9ef; }
 
 /* ================= 可能认识的人 ================= */
 .af-suggest { margin-top: 6px; padding-top: 6px; border-top: 8px solid #f5f6f8; }
@@ -575,7 +610,7 @@ onMounted(() => {
   font-size: 13px;
   color: #6b7280;
 }
-.af-text-btn { border: 0; background: none; color: #3b82f6; font-size: 12.5px; cursor: pointer; }
+.af-text-btn { border: 0; background: none; color: #07c160; font-size: 12.5px; cursor: pointer; }
 .af-text-btn:disabled { color: #a8adb5; cursor: default; }
 .af-suggest-empty { margin: 0; padding: 14px 16px 18px; font-size: 13px; color: #9aa0a6; }
 
@@ -641,23 +676,43 @@ onMounted(() => {
 .af-blank p { margin: 0; font-size: 14px; color: #6b7280; }
 .af-blank span { font-size: 12.5px; color: #9aa0a6; }
 
-/* 桌面端：页头与内容一起收窄成一列，两侧留出页面底色，靠一层很轻的投影把这一列托起来 */
+/* 桌面端：QQ 网页端式通栏布局——抬头通栏、内容不再是一张浮在灰底上的独立卡片 */
 @media (min-width: 768px) {
-  .af-page { background: #f5f6f8; }
+  .af-page { background: #fff; }
   .af-head {
-    max-width: 640px;
     width: 100%;
-    margin: 0 auto;
+    max-width: none;
+    height: 56px;
+    margin: 0;
+    padding: 0 24px;
     background: #fff;
-    border-radius: 14px 14px 0 0;
-    box-shadow: 0 6px 18px rgba(17, 24, 39, 0.05);
+    border-bottom: 1px solid #f0f0f0;
+    border-radius: 0;
+    box-shadow: none;
     position: relative;
     z-index: 1;
   }
-  .af-body { background: #fff; box-shadow: 0 12px 30px rgba(17, 24, 39, 0.05); }
-  .af-entry-btn { padding: 16px 20px; }
-  .af-entry + .af-entry .af-entry-btn::before { left: 58px; right: 20px; }
-  .af-person { padding: 12px 20px; }
-  .af-search { margin: 14px 20px 6px; }
+  .af-head-search {
+    flex: 0 1 640px;
+    margin: 0 auto;
+    height: 38px;
+    border-radius: 19px;
+  }
+  .af-input { font-size: 14px; }
+  .af-body {
+    width: 100%;
+    max-width: 760px;
+    margin: 0 auto;
+    background: #fff;
+    border-radius: 0;
+    box-shadow: none;
+    padding: 8px 24px 40px;
+    box-sizing: border-box;
+  }
+  .af-entry-btn { padding: 16px 8px; }
+  .af-entry + .af-entry .af-entry-btn::before { left: 46px; right: 8px; }
+  .af-entry-title { font-size: 15px; }
+  .af-person { padding: 14px 8px; }
+  .af-card { border: 1px solid #ededed; border-radius: 10px; box-shadow: none; }
 }
 </style>

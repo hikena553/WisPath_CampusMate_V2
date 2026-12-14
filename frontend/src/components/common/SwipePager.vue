@@ -78,6 +78,11 @@ interface Props {
   flingVelocity?: number
   /** 吸附 / 回弹 / 换页时长（ms），与 CSS 里的 transform 过渡一致 */
   duration?: number
+  /**
+   * 桌面端鼠标拖动是否接管：默认接管（资讯分类这类需要拖轨道），
+   * 消息列表是桌面软件式交互，要关掉 —— 鼠标按下后稍有位移就会抢走 click。
+   */
+  mouseDrag?: boolean
 }
 
 const props = withDefaults(defineProps<Props>(), {
@@ -87,6 +92,7 @@ const props = withDefaults(defineProps<Props>(), {
   swipeThreshold: 56,
   flingVelocity: 0.35,
   duration: 200,
+  mouseDrag: true,
 })
 
 const emit = defineEmits<{
@@ -245,7 +251,7 @@ function onPointerDown(e: PointerEvent) {
   cancelQueuedX()
   if (animating.value) return
   // 只处理主键 / 单指；右键与双指不接管
-  if (e.pointerType === 'mouse' && e.button !== 0) return
+  if (e.pointerType === 'mouse' && (e.button !== 0 || !props.mouseDrag)) return
   if (!e.isPrimary) return
   const target = e.target as HTMLElement | null
   if (!target) return

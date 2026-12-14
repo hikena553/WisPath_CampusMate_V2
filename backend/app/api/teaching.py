@@ -23,6 +23,7 @@ from app.schemas.teaching import (
     ScheduleClassOut,
     TeachingCourseOut,
 )
+from app.services.academic_calendar import semester_start, teaching_week
 from app.services.teaching_scope import (
     default_semester,
     resolve_teacher_id,
@@ -31,7 +32,7 @@ from app.services.teaching_scope import (
 
 router = APIRouter(prefix="/api/teaching", tags=["teaching"])
 
-_teacher_only = require_role(UserRole.TEACHER)
+_teacher_only = require_role(UserRole.ADMIN)
 
 
 # ==============================================================
@@ -40,7 +41,7 @@ _teacher_only = require_role(UserRole.TEACHER)
 
 
 def _week_of_semester(semester: str | None) -> tuple[int | None, str]:
-    """推算教学周：以 9 月 1 日 / 2 月 20 日作为学期起点。
+    """推算教学周：与 ``academic_calendar`` 共用同一套校历口径。
 
     学校并未维护「学期开始日」字段，这里按国内高校通行校历估算，仅供界面提示
     「第 N 教学周」，不参与任何判定——估算错一两天不会影响业务，但能立刻让
@@ -48,16 +49,10 @@ def _week_of_semester(semester: str | None) -> tuple[int | None, str]:
     """
     if not semester:
         return None, ""
-    try:
-        year = int(str(semester).split("-")[0])
-        term = int(str(semester).split("-")[-1])
-    except (ValueError, IndexError):
+    start = semester_start(semester)
+    week = teaching_week(semester)
+    if start is None or week is None:
         return None, ""
-    start = date(year, 9, 1) if term == 1 else date(year + 1, 2, 20)
-    today = date.today()
-    week = (today - start).days // 7 + 1
-    if week < 0:
-        week = 0
     return week, f"{start.isoformat()} 起"
 
 

@@ -55,7 +55,7 @@ def test_preview_of_attachment_and_text():
 def test_attachment_message_kept_raw_and_preview_is_human(client, api, login_token):
     """发一条语音：库里/接口里是原文 JSON，会话摘要给人话。"""
     student = login_token()
-    tutor = login_token(UserRole.TEACHER)
+    tutor = login_token(UserRole.ADMIN)
     content = _attach("voice", url=VOICE_URL, text="", duration=75)
 
     resp = api.post(
@@ -77,7 +77,7 @@ def test_attachment_message_kept_raw_and_preview_is_human(client, api, login_tok
 
 def test_image_attachment_preview_in_conversation(client, api, login_token):
     student = login_token()
-    tutor = login_token(UserRole.TEACHER)
+    tutor = login_token(UserRole.ADMIN)
     resp = api.post(
         "/api/messages/send",
         json={"receiver_id": tutor["user"].id, "content": _attach("image", url=IMAGE_URL, text="校园.png")},

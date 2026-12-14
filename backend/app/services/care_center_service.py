@@ -113,6 +113,19 @@ def _month_range(month: str | None) -> tuple[str, date, date]:
 # ── 关怀日历事件 ──────────────────────────────────────────────
 
 
+def _default_care_method(event: CareEvent) -> str:
+    """存量数据没有 care_method 时，按标题/类型归纳一个方式。"""
+    title = event.title or ""
+    if title.startswith("AI "):
+        return "AI 关怀"
+    etype = event.event_type.value if event.event_type else "other"
+    return {
+        "birthday": "生日关怀",
+        "academic": "学业帮扶",
+        "difficulty": "心理疏导",
+    }.get(etype, "谈心谈话")
+
+
 def _serialize_event(event: CareEvent, student_name: str = "") -> dict:
     return {
         "id": event.id,
@@ -120,6 +133,7 @@ def _serialize_event(event: CareEvent, student_name: str = "") -> dict:
         "student_id": event.student_id,
         "student_name": student_name,
         "event_type": event.event_type.value if event.event_type else "other",
+        "care_method": event.care_method or _default_care_method(event),
         "event_date": event.event_date,
         "title": event.title,
         "note": event.note,
@@ -137,6 +151,7 @@ def create_event(
     title: str,
     event_date: date,
     event_type: str | CareEventType = CareEventType.OTHER,
+    care_method: str | None = None,
     note: str | None = None,
     student_id: int | None = None,
     auto_generated: bool = False,
@@ -145,6 +160,7 @@ def create_event(
         teacher_id=teacher_id,
         student_id=student_id,
         event_type=_event_type(event_type),
+        care_method=(care_method or "").strip() or None,
         event_date=event_date,
         title=title,
         note=note,
@@ -153,16 +169,25 @@ def create_event(
     db.add(event)
     db.commit()
     db.refresh(event)
+    if student_id and not auto_generated:
+        _notify_student(
+            db,
+            student_id,
+            title="老师为你记录了一条关怀事项",
+            content=f"「{title}」已记录，可在「我的关怀」查看。",
+            related_id=event.id,
+        )
     return event
 
 
-def list_events(db: Session, teacher_id: int, month: str | None = None, student_id: int | None = None) -> list[dict]:
+def list_events(db: Session, teacher_id: int | None, month: str | None = None, student_id: int | None = None) -> list[dict]:
     _, start, end = _month_range(month)
     query = db.query(CareEvent).filter(
-        CareEvent.teacher_id == teacher_id,
         CareEvent.event_date >= start,
         CareEvent.event_date <= end,
     )
+    if teacher_id is not None:
+        query = query.filter(CareEvent.teacher_id == teacher_id)
     if student_id is not None:
         query = query.filter(CareEvent.student_id == student_id)
     events = query.order_by(CareEvent.event_date.asc(), CareEvent.id.asc()).all()
@@ -443,12 +468,13 @@ def update_visit(
 
 
 def list_visits(
-    db: Session, teacher_id: int, *, student_id: int | None = None, limit: int = 100
+    db: Session, teacher_id: int | None, *, student_id: int | None = None, limit: int = 100
 ) -> list[dict]:
     query = db.query(HomeVisitRecord).filter(
-        HomeVisitRecord.teacher_id == teacher_id,
         HomeVisitRecord.is_deleted.is_(False),
     )
+    if teacher_id is not None:
+        query = query.filter(HomeVisitRecord.teacher_id == teacher_id)
     if student_id is not None:
         query = query.filter(HomeVisitRecord.student_id == student_id)
     records = query.order_by(HomeVisitRecord.visit_date.desc(), HomeVisitRecord.id.desc()).limit(limit).all()
@@ -524,12 +550,13 @@ def create_praise(
 
 
 def list_praises(
-    db: Session, teacher_id: int, *, student_id: int | None = None, limit: int = 100
+    db: Session, teacher_id: int | None, *, student_id: int | None = None, limit: int = 100
 ) -> list[dict]:
     query = db.query(PraiseRecord).filter(
-        PraiseRecord.teacher_id == teacher_id,
         PraiseRecord.is_deleted.is_(False),
     )
+    if teacher_id is not None:
+        query = query.filter(PraiseRecord.teacher_id == teacher_id)
     if student_id is not None:
         query = query.filter(PraiseRecord.student_id == student_id)
     records = query.order_by(PraiseRecord.occurred_on.desc(), PraiseRecord.id.desc()).limit(limit).all()
@@ -562,7 +589,6 @@ def overview(db: Session, teacher_id: int, month: str | None = None) -> dict:
     event_count = (
         db.query(CareEvent)
         .filter(
-            CareEvent.teacher_id == teacher_id,
             CareEvent.event_date >= start,
             CareEvent.event_date <= end,
         )
@@ -571,7 +597,6 @@ def overview(db: Session, teacher_id: int, month: str | None = None) -> dict:
     visit_count = (
         db.query(HomeVisitRecord)
         .filter(
-            HomeVisitRecord.teacher_id == teacher_id,
             HomeVisitRecord.is_deleted.is_(False),
             HomeVisitRecord.visit_date >= start,
             HomeVisitRecord.visit_date <= end,
@@ -581,7 +606,6 @@ def overview(db: Session, teacher_id: int, month: str | None = None) -> dict:
     praise_count = (
         db.query(PraiseRecord)
         .filter(
-            PraiseRecord.teacher_id == teacher_id,
             PraiseRecord.is_deleted.is_(False),
             PraiseRecord.occurred_on >= start,
             PraiseRecord.occurred_on <= end,
@@ -592,7 +616,6 @@ def overview(db: Session, teacher_id: int, month: str | None = None) -> dict:
     pending_visits = (
         db.query(HomeVisitRecord)
         .filter(
-            HomeVisitRecord.teacher_id == teacher_id,
             HomeVisitRecord.is_deleted.is_(False),
             HomeVisitRecord.visit_date >= start,
             HomeVisitRecord.visit_date <= end,
@@ -604,7 +627,6 @@ def overview(db: Session, teacher_id: int, month: str | None = None) -> dict:
     closed_visits = (
         db.query(HomeVisitRecord)
         .filter(
-            HomeVisitRecord.teacher_id == teacher_id,
             HomeVisitRecord.is_deleted.is_(False),
             HomeVisitRecord.visit_date >= start,
             HomeVisitRecord.visit_date <= end,
@@ -616,7 +638,6 @@ def overview(db: Session, teacher_id: int, month: str | None = None) -> dict:
     upcoming_events = (
         db.query(CareEvent)
         .filter(
-            CareEvent.teacher_id == teacher_id,
             CareEvent.event_date >= date.today(),
         )
         .count()
@@ -675,8 +696,17 @@ def list_student_care(db: Session, student_id: int) -> dict:
         .order_by(HomeVisitRecord.visit_date.desc(), HomeVisitRecord.id.desc())
         .all()
     )
+    event_rows = (
+        db.query(CareEvent)
+        .filter(
+            CareEvent.student_id == student_id,
+            CareEvent.auto_generated.is_(False),
+        )
+        .order_by(CareEvent.event_date.desc(), CareEvent.id.desc())
+        .all()
+    )
 
-    tids = {r.teacher_id for r in praise_rows + record_rows + visit_rows}
+    tids = {r.teacher_id for r in praise_rows + record_rows + visit_rows + event_rows}
     names = _student_names(db, tids)
 
     praises = [
@@ -713,11 +743,31 @@ def list_student_care(db: Session, student_id: int) -> dict:
         }
         for r in visit_rows
     ]
+    events = [
+        {
+            "id": r.id,
+            "event_type": r.event_type.value if r.event_type else "other",
+            "care_method": r.care_method or _default_care_method(r),
+            "event_date": r.event_date,
+            "title": r.title,
+            "note": r.note,
+            "status": r.status.value if r.status else "pending",
+            "done_at": r.done_at.isoformat() if r.done_at else None,
+            "teacher_name": names.get(r.teacher_id, ""),
+        }
+        for r in event_rows
+    ]
     return {
         "praises": praises,
         "records": records,
         "visits": visits,
-        "summary": {"praises": len(praises), "visits": len(visits), "records": len(records)},
+        "events": events,
+        "summary": {
+            "praises": len(praises),
+            "visits": len(visits),
+            "records": len(records),
+            "events": len(events),
+        },
     }
 
 

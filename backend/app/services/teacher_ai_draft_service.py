@@ -29,7 +29,12 @@ def _fallback_text(
 
 
 def _build_prompt(
-    scene: str, brief: str, points: list[str], reference: str, max_length: int
+    scene: str,
+    brief: str,
+    points: list[str],
+    reference: str,
+    max_length: int,
+    persona: str = "高校辅导员工作台的写作助手",
 ) -> str:
     point_line = "、".join(points) if points else "无固定要点，按场景自然展开"
     ref_line = reference.strip() or "（无）"
@@ -55,6 +60,7 @@ async def ai_draft(
     points: list[str] | None = None,
     reference: str = "",
     max_length: int = 500,
+    persona: str = "高校辅导员工作台的写作助手",
 ) -> str:
     """调用大模型起草文案；失败时抛异常，由接口层兜底。"""
     scene = (scene or "").strip()[:40] or "教师工作记录"
@@ -63,7 +69,7 @@ async def ai_draft(
     points = [str(p).strip()[:40] for p in (points or []) if str(p).strip()][:10]
     max_length = max(20, min(int(max_length), 2000))
 
-    prompt = _build_prompt(scene, brief, points, reference, max_length)
+    prompt = _build_prompt(scene, brief, points, reference, max_length, persona)
     raw = await complete(
         prompt,
         temperature=0.45,

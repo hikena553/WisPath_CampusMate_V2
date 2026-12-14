@@ -31,4 +31,5 @@ class DocumentChunk(Base):
     content: Mapped[str] = mapped_column(Text)
     chunk_index: Mapped[int] = mapped_column(Integer)
     embedding_json: Mapped[str | None] = mapped_column(Text, nullable=True)  # JSON序列化的向量
+    embedding_model: Mapped[str | None] = mapped_column(String(100), nullable=True, comment="生成该向量的模型，换模型时据此重建")
     created_at: Mapped[str] = mapped_column(DateTime, server_default=func.now())

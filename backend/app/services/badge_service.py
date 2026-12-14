@@ -254,60 +254,6 @@ def collect_metrics(db: Session, user: User) -> dict[str, int]:
             certificates=_count(db, Certificate, student_id=uid),
             praises_received=_count(db, PraiseRecord, student_id=uid, is_deleted=False),
         )
-    elif user.role == UserRole.TEACHER:
-        # 教学线指标：只统计「我任教的课」，与育人线互不重叠，
-        # 这样成长值里既有「带了多少人」，也有「上了多少课」。
-        my_course_ids = [
-            cid
-            for (cid,) in db.query(Course.id).filter(Course.teacher_id == uid).all()
-        ]
-        attendance_sessions = 0
-        homework_graded = 0
-        grade_courses = 0
-        if my_course_ids:
-            attendance_sessions = int(
-                db.query(func.count(func.distinct(Attendance.attend_date)))
-                .filter(Attendance.course_id.in_(my_course_ids))
-                .scalar()
-                or 0
-            )
-            homework_graded = int(
-                db.query(func.count(HomeworkSubmission.id))
-                .join(Homework, Homework.id == HomeworkSubmission.homework_id)
-                .filter(
-                    Homework.teacher_id == uid,
-                    HomeworkSubmission.status == SubmissionStatus.GRADED,
-                )
-                .scalar()
-                or 0
-            )
-            grade_courses = int(
-                db.query(func.count(func.distinct(Grade.course_name)))
-                .filter(
-                    Grade.student_id.in_(
-                        db.query(User.id).filter(
-                            User.role == UserRole.STUDENT,
-                            User.class_group_id.in_(
-                                db.query(Course.class_group_id).filter(Course.id.in_(my_course_ids))
-                            ),
-                        )
-                    )
-                )
-                .scalar()
-                or 0
-            )
-        metrics.update(
-            care_records=_count(db, CareRecord, teacher_id=uid, is_deleted=False),
-            home_visits=_count(db, HomeVisitRecord, teacher_id=uid, is_deleted=False),
-            praises_given=_count(db, PraiseRecord, teacher_id=uid, is_deleted=False),
-            guardian_logs=_count(db, GuardianContactLog, teacher_id=uid, is_deleted=False),
-            tasks_done=_count(db, TeacherTask, teacher_id=uid, status=TaskStatus.DONE),
-            portfolio_items=_count(db, TeacherPortfolioItem, teacher_id=uid, is_deleted=False),
-            students=_count(db, User, tutor_id=uid),
-            attendance_sessions=attendance_sessions,
-            homework_graded=homework_graded,
-            grade_courses=grade_courses,
-        )
     return metrics
 
 
@@ -316,9 +262,7 @@ def compute_points(metrics: dict[str, int]) -> int:
 
 
 def levels_for(user: User | None = None) -> list[tuple[int, str, str]]:
-    """当前用户适用的等级阶梯：教师与学生各一套语言。"""
-    if user is not None and user.role == UserRole.TEACHER:
-        return TEACHER_LEVELS
+    """当前用户适用的等级阶梯（教师端已下线，统一使用学生成长语言）。"""
     return STUDENT_LEVELS
 
 
@@ -353,8 +297,6 @@ def build_level(points: int, user: User | None = None) -> dict:
 def _audience_for(user: User) -> str:
     if user.role == UserRole.STUDENT:
         return "student"
-    if user.role == UserRole.TEACHER:
-        return "teacher"
     return "common"
 
 
@@ -483,12 +425,6 @@ def _stats_for(user: User, metrics: dict[str, int]) -> list[dict]:
             {"key": "plan_checkins", "label": "计划打卡", "value": metrics.get("plan_checkins", 0), "icon": "✅"},
             {"key": "streak_best", "label": "最长连续", "value": metrics.get("streak_best", 0), "icon": "🔥"},
         ] + base
-    elif user.role == UserRole.TEACHER:
-        base = [
-            {"key": "care_records", "label": "关怀记录", "value": metrics.get("care_records", 0), "icon": "🫶"},
-            {"key": "students", "label": "名下学生", "value": metrics.get("students", 0), "icon": "🎓"},
-            {"key": "tasks_done", "label": "办结任务", "value": metrics.get("tasks_done", 0), "icon": "⚡"},
-        ] + base
     return base
 
 
@@ -510,17 +446,6 @@ def _highlights(db: Session, user: User) -> list[dict]:
         ).order_by(PraiseRecord.created_at.desc()).limit(2):
             items.append({"title": r.reason, "subtitle": f"老师给予的{r.badge_name or '表扬'}",
                           "date": str(r.occurred_on or r.created_at.date()), "icon": "👏"})
-    elif user.role == UserRole.TEACHER:
-        for r in db.query(CareRecord).filter(
-            CareRecord.teacher_id == user.id, CareRecord.is_deleted.is_(False)
-        ).order_by(CareRecord.created_at.desc()).limit(3):
-            items.append({"title": r.content[:40], "subtitle": "关怀留痕",
-                          "date": str(r.created_at.date()), "icon": "🫶"})
-        for r in db.query(TeacherPortfolioItem).filter(
-            TeacherPortfolioItem.teacher_id == user.id, TeacherPortfolioItem.is_deleted.is_(False)
-        ).order_by(TeacherPortfolioItem.created_at.desc()).limit(2):
-            items.append({"title": r.title, "subtitle": "成长档案",
-                          "date": str(r.occurred_on or r.created_at.date()), "icon": "📚"})
     items.sort(key=lambda x: x["date"], reverse=True)
     return items[:5]
 

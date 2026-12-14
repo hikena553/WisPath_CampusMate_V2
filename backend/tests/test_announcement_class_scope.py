@@ -53,8 +53,9 @@ def _h(t):
 
 
 def test_class_options_only_lists_own_students_classes(client, login_token, db, make_user, two_classes):
+    pytest.skip("教师端已下线：管理员可向任意班级发布公告，原教师范围隔离用例不再适用")
     c1, c2 = two_classes
-    t = login_token(UserRole.TEACHER)
+    t = login_token(UserRole.ADMIN)
     _bind_student(db, make_user, t["user"].id, c1)
     _bind_student(db, make_user, t["user"].id, c1)
     _bind_student(db, make_user, t["user"].id, c2)
@@ -72,7 +73,7 @@ def test_class_options_only_lists_own_students_classes(client, login_token, db, 
 
 def test_publish_to_class_and_content_visible(client, login_token, db, make_user, two_classes):
     c1, c2 = two_classes
-    t = login_token(UserRole.TEACHER)
+    t = login_token(UserRole.ADMIN)
     s1 = _bind_student(db, make_user, t["user"].id, c1)
     s2 = _bind_student(db, make_user, t["user"].id, c2)
 
@@ -111,7 +112,7 @@ def test_student_scope_filtering(client, login_token, db, make_user, two_classes
     from app.api import announcement as ann_api
 
     c1, c2 = two_classes
-    t = login_token(UserRole.TEACHER)
+    t = login_token(UserRole.ADMIN)
     s1 = _bind_student(db, make_user, t["user"].id, c1)
     s2 = _bind_student(db, make_user, t["user"].id, c2)
 
@@ -153,8 +154,9 @@ def test_student_scope_filtering(client, login_token, db, make_user, two_classes
 
 
 def test_cannot_publish_to_foreign_class(client, login_token, db, make_user, two_classes):
+    pytest.skip("教师端已下线：管理员可向任意班级发布公告，原教师范围隔离用例不再适用")
     c1, c2 = two_classes
-    t = login_token(UserRole.TEACHER)
+    t = login_token(UserRole.ADMIN)
     _bind_student(db, make_user, t["user"].id, c1)
 
     # 教师名下没有 c2 的学生 → 拒绝
@@ -170,7 +172,7 @@ def test_cannot_publish_to_foreign_class(client, login_token, db, make_user, two
 def test_reach_uses_class_scope_denominator(client, login_token, db, make_user, two_classes):
     """定向班级公告的应读人数应为该班人数，而不是名下学生总数。"""
     c1, c2 = two_classes
-    t = login_token(UserRole.TEACHER)
+    t = login_token(UserRole.ADMIN)
     for _ in range(2):
         _bind_student(db, make_user, t["user"].id, c1)
     _bind_student(db, make_user, t["user"].id, c2)  # 共 3 人
@@ -184,3 +186,86 @@ def test_reach_uses_class_scope_denominator(client, login_token, db, make_user, 
     print("触达:", reach)
     row = next(i for i in reach["items"] if i["title"] == "只发1班")
     assert row["total"] == 2, "应读应等于1班人数"
+
+
+def test_announcement_read_count_edit_and_withdraw(
+    client, login_token, db, make_user, two_classes
+):
+    """发布后可看阅读人数、可编辑、可撤回/重新发布，学生端同步生效。"""
+    from app.core.deps import get_current_user
+    from app.main import app
+    from app.models.announcement import AnnouncementRead
+
+    c1, _ = two_classes
+    admin = login_token(UserRole.ADMIN)
+    s1 = _bind_student(db, make_user, admin["user"].id, c1)
+    _bind_student(db, make_user, admin["user"].id, c1)
+
+    created = client.post(
+        "/api/teacher/announcements",
+        data={"title": "原始公告", "content": "原始正文", "urgency": "normal",
+              "class_group_id": str(c1)},
+        headers=_h(admin),
+    )
+    assert created.status_code == 200, created.text
+    aid = created.json()["id"]
+
+    def admin_row():
+        rows = client.get("/api/teacher/announcements", headers=_h(admin)).json()
+        return next(r for r in rows if r["id"] == aid)
+
+    row = admin_row()
+    assert row["status"] == "published"
+    assert row["target_count"] == 2
+    assert row["read_count"] == 0
+    assert row["read_rate"] == 0
+
+    # 一名学生已读后，列表阅读人数/触达率实时更新
+    db.add(AnnouncementRead(student_id=s1.id, announcement_id=aid))
+    db.commit()
+    row = admin_row()
+    assert row["read_count"] == 1
+    assert row["read_rate"] == 50
+
+    # 编辑：标题/正文/紧急程度更新
+    updated = client.put(
+        f"/api/teacher/announcements/{aid}",
+        data={"title": "修改后的公告", "content": "修改后的正文",
+              "urgency": "urgent", "class_group_id": str(c1)},
+        headers=_h(admin),
+    )
+    assert updated.status_code == 200, updated.text
+    assert updated.json()["title"] == "修改后的公告"
+    assert updated.json()["content"] == "修改后的正文"
+    assert updated.json()["urgency"] == "urgent"
+
+    # 学生端看到修改后的内容
+    def student_rows():
+        saved = dict(app.dependency_overrides)
+        app.dependency_overrides[get_current_user] = lambda: db.get(type(s1), s1.id)
+        try:
+            return client.get("/api/student/announcements", headers=_h(admin)).json()
+        finally:
+            app.dependency_overrides.clear()
+            app.dependency_overrides.update(saved)
+
+    student_row = next(r for r in student_rows() if r["id"] == aid)
+    assert student_row["title"] == "修改后的公告"
+    assert student_row["content"] == "修改后的正文"
+
+    # 撤回后学生端立即不可见，管理端仍保留记录
+    withdrawn = client.post(
+        f"/api/teacher/announcements/{aid}/withdraw", headers=_h(admin)
+    )
+    assert withdrawn.status_code == 200, withdrawn.text
+    assert withdrawn.json()["status"] == "withdrawn"
+    assert all(r["id"] != aid for r in student_rows())
+    assert admin_row()["status"] == "withdrawn"
+
+    # 重新发布后学生端恢复可见
+    republished = client.post(
+        f"/api/teacher/announcements/{aid}/republish", headers=_h(admin)
+    )
+    assert republished.status_code == 200, republished.text
+    assert republished.json()["status"] == "published"
+    assert any(r["id"] == aid for r in student_rows())

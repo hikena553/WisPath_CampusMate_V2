@@ -21,7 +21,7 @@ logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/api/teacher-portfolio", tags=["teacher-portfolio"])
 
-_teacher_only = require_role(UserRole.TEACHER, UserRole.ADMIN)
+_teacher_only = require_role(UserRole.ADMIN)
 
 
 @router.get("/report", response_model=PortfolioReport)

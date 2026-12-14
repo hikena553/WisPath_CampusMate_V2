@@ -76,7 +76,7 @@
     </div>
 
     <!-- 反馈列表 -->
-    <el-table :data="paginatedFeedbacks" v-loading="loading" style="width: 100%">
+    <el-table :data="feedbacks" v-loading="loading" style="width: 100%">
       <el-table-column label="类型" width="100" align="center">
         <template #default="{ row }">
           <el-tag :type="getTypeTag(row.type)" size="small" effect="light" round>{{ getTypeLabel(row.type) }}</el-tag>
@@ -104,7 +104,7 @@
           <el-tag :type="getStatusTag(row.status)" size="small" effect="dark" round>{{ getStatusLabel(row.status) }}</el-tag>
         </template>
       </el-table-column>
-      <el-table-column label="操作" width="132" align="center">
+      <el-table-column label="操作" width="168" align="center">
         <template #default="{ row }">
           <div class="table-actions">
             <el-tooltip content="查看详情" placement="top">
@@ -112,28 +112,36 @@
                 <el-icon><Eye /></el-icon>
               </el-button>
             </el-tooltip>
+            <el-tooltip v-if="row.status === 'pending'" content="开始处理" placement="top">
+              <el-button class="action-btn warn" circle @click="handleMarkProcessing(row)">
+                <el-icon><Loader2 /></el-icon>
+              </el-button>
+            </el-tooltip>
+            <span v-else class="action-slot" aria-hidden="true"></span>
             <el-tooltip v-if="row.status === 'pending' || row.status === 'processing'" content="回复" placement="top">
               <el-button class="action-btn primary" circle @click="openReplyDialog(row)">
                 <el-icon><MessageSquare /></el-icon>
               </el-button>
             </el-tooltip>
+            <span v-else class="action-slot" aria-hidden="true"></span>
             <el-tooltip v-if="row.status === 'pending' || row.status === 'processing'" content="拒绝" placement="top">
               <el-button class="action-btn delete" circle @click="handleReject(row)">
                 <el-icon><X /></el-icon>
               </el-button>
             </el-tooltip>
+            <span v-else class="action-slot" aria-hidden="true"></span>
           </div>
         </template>
       </el-table-column>
     </el-table>
 
     <!-- 分页 -->
-    <div class="pagination-wrapper" v-if="feedbacks.length > 0">
+    <div class="pagination-wrapper" v-if="total > 0">
       <el-pagination
         v-model:current-page="currentPage"
         v-model:page-size="pageSize"
         :page-sizes="[10, 20, 50]"
-        :total="filteredFeedbacks.length"
+        :total="total"
         layout="total, sizes, prev, pager, next, jumper"
         @size-change="handleSizeChange"
         @current-change="handleCurrentChange"
@@ -188,7 +196,7 @@ import { ref, reactive, computed, onMounted, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { Search, RefreshCw, MessageSquare, Eye, X, Clock, Loader2, CircleCheck, CircleX } from 'lucide-vue-next'
 import { ElMessage, ElMessageBox } from 'element-plus'
-import { getFeedbacks, getFeedback, getFeedbackWordCloud, replyFeedback, type Feedback, type FeedbackWord } from '@/api/feedback'
+import { getFeedbackPage, getFeedback, getFeedbackWordCloud, markFeedbackProcessing, replyFeedback, type Feedback, type FeedbackWord } from '@/api/feedback'
 import FeedbackWordCloud from '@/components/feedback/FeedbackWordCloud.vue'
 
 const route = useRoute()
@@ -218,35 +226,9 @@ const replyForm = reactive({
 const currentPage = ref(1)
 const pageSize = ref(10)
 
-// 统计
-const stats = computed(() => {
-  const s = { total: feedbacks.value.length, pending: 0, processing: 0, resolved: 0, rejected: 0 }
-  feedbacks.value.forEach(f => {
-    if (f.status === 'pending') s.pending++
-    else if (f.status === 'processing') s.processing++
-    else if (f.status === 'resolved') s.resolved++
-    else if (f.status === 'rejected') s.rejected++
-  })
-  return s
-})
-
-const filteredFeedbacks = computed(() => {
-  const kw = filters.keyword.trim().toLowerCase()
-  return feedbacks.value.filter(f => {
-    if (filters.status && f.status !== filters.status) return false
-    if (filters.type && f.type !== filters.type) return false
-    if (kw) {
-      const hay = `${f.title} ${f.content} ${f.user_name || ''}`.toLowerCase()
-      if (!hay.includes(kw)) return false
-    }
-    return true
-  })
-})
-
-const paginatedFeedbacks = computed(() => {
-  const start = (currentPage.value - 1) * pageSize.value
-  return filteredFeedbacks.value.slice(start, start + pageSize.value)
-})
+// 统计与总数由服务端返回
+const total = ref(0)
+const stats = ref({ total: 0, pending: 0, processing: 0, resolved: 0, rejected: 0 })
 
 function getTypeLabel(type: string) {
   const map: Record<string, string> = {
@@ -303,10 +285,11 @@ function handleReset() {
 
 function handleSizeChange() {
   currentPage.value = 1
+  void loadFeedbacks()
 }
 
 function handleCurrentChange() {
-  // 分页切换即可，数据已在本地
+  void loadFeedbacks()
 }
 
 function openDetail(feedback: Feedback) {
@@ -351,14 +334,31 @@ async function handleReject(feedback: Feedback) {
       confirmButtonText: '确认拒绝',
       cancelButtonText: '取消'
     })
+  } catch {
+    return
+  }
+  try {
     await replyFeedback(feedback.id, {
       reply: '已拒绝',
       status: 'rejected'
     })
     ElMessage.success('已拒绝')
     window.dispatchEvent(new Event('admin:messages-refresh'))
-    loadFeedbacks()
-  } catch {}
+    void loadFeedbacks()
+  } catch (error: any) {
+    ElMessage.error(error?.response?.data?.detail || '拒绝失败')
+  }
+}
+
+async function handleMarkProcessing(feedback: Feedback) {
+  try {
+    await markFeedbackProcessing(feedback.id)
+    ElMessage.success('已标记为处理中')
+    window.dispatchEvent(new Event('admin:messages-refresh'))
+    void loadFeedbacks()
+  } catch (error: any) {
+    ElMessage.error(error?.response?.data?.detail || '操作失败')
+  }
 }
 
 async function loadWordCloud() {
@@ -377,9 +377,16 @@ async function loadFeedbacks() {
   loading.value = true
   statsLoading.value = true
   try {
-    const data = await getFeedbacks(filters)
-    feedbacks.value = data
-    currentPage.value = 1
+    const data = await getFeedbackPage({
+      status: filters.status || undefined,
+      type: filters.type || undefined,
+      q: filters.keyword.trim() || undefined,
+      page: currentPage.value,
+      page_size: pageSize.value,
+    })
+    feedbacks.value = data.items
+    total.value = data.total
+    stats.value = { ...stats.value, ...data.stats }
   } catch (error) {
     console.error('加载反馈失败:', error)
   } finally {
@@ -399,6 +406,7 @@ async function applyFocus() {
   const id = focusId.value
   if (!id) return
   filters.status = 'pending'
+  currentPage.value = 1
   await loadFeedbacks()
   let target = feedbacks.value.find(f => f.id === id)
   if (!target) {
@@ -576,6 +584,14 @@ watch(focusId, (id) => {
   line-height: 1.6;
   max-height: 120px;
   overflow-y: auto;
+}
+
+/* 无回复/拒绝权限时占位，保证各行的操作图标纵向对齐 */
+.action-slot {
+  display: inline-block;
+  width: 30px;
+  height: 30px;
+  flex: 0 0 30px;
 }
 
 /* 响应式 */

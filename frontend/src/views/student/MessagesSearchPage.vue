@@ -58,6 +58,18 @@
             >{{ h }}</button>
           </div>
         </section>
+        <section v-if="recommendWords.length" class="ms-sec">
+          <div class="ms-sec-head is-plain"><h2>为我推荐</h2></div>
+          <div class="ms-chips">
+            <button
+              v-for="w in recommendWords"
+              :key="w"
+              type="button"
+              class="ms-chip"
+              @click="applyHistory(w)"
+            >{{ w }}</button>
+          </div>
+        </section>
         <div class="ms-blank">
           <el-icon :size="30"><Search /></el-icon>
           <p>搜索会话、好友和互动消息</p>
@@ -147,8 +159,8 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
-import { useRouter } from 'vue-router'
+import { computed, onMounted, ref, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 import {
   ArrowLeft,
   Bell,
@@ -171,6 +183,7 @@ import { SYSTEM_NOTICE } from '@/utils/systemNotice'
 import { getNotifications, type Notification } from '@/api/notification'
 
 const router = useRouter()
+const route = useRoute()
 
 /* ==================== 检索数据 ====================
    一次进页面把四个池子拉全，此后全在前端过滤 —— 与消息页的搜索口径一致
@@ -209,8 +222,16 @@ async function loadAll() {
 
 /* ==================== 关键词与命中 ==================== */
 
-const keyword = ref('')
+const keyword = ref(typeof route.query.q === 'string' ? route.query.q : '')
 const inputRef = ref<HTMLInputElement | null>(null)
+
+// 顶栏全站搜索在本页再次提交时只改 ?q=，组件不会重挂载
+watch(
+  () => route.query.q,
+  (q) => {
+    if (typeof q === 'string' && q !== keyword.value) keyword.value = q
+  },
+)
 
 /** 去掉首尾空格后的词：空串 = 未进入搜索态（显示历史而不是「没有结果」） */
 const kw = computed(() => keyword.value.trim())
@@ -403,6 +424,21 @@ const HISTORY_KEY = 'wispath_msg_search_history'
 const HISTORY_MAX = 10
 
 const history = ref<string[]>(loadHistory())
+
+/** 推荐词：最近会话 + 常用联系人（不造假热词，只用已有数据） */
+const recommendWords = computed(() => {
+  const out: string[] = []
+  for (const c of conversations.value) {
+    if (out.length >= 3) break
+    const name = (c.user_name || '').trim()
+    if (name && !out.includes(name)) out.push(name)
+  }
+  for (const c of contacts.value) {
+    if (out.length >= 5) break
+    if (c.name && !out.includes(c.name)) out.push(c.name)
+  }
+  return out
+})
 
 function loadHistory(): string[] {
   try {
@@ -795,4 +831,33 @@ onMounted(() => {
   }
   .ms-row:hover { background: #fafbfc; }
 }
+
+/* ===== 深色：整页跟随桌面主题 ===== */
+html.dark .ms-page { background: #14171c; color: #e8eaee; }
+html.dark .ms-head { background: #1a1d23; border-color: #2a2f37; }
+html.dark .ms-back,
+html.dark .ms-cancel { color: #e8eaee; }
+html.dark .ms-input { color: #e8eaee; }
+html.dark .ms-input::placeholder { color: #6b7280; }
+html.dark .ms-field { background: #23272f; }
+html.dark .ms-chip { background: #23272f; color: #c9ced6; }
+html.dark .ms-chip:hover,
+html.dark .ms-chip.is-active { background: #2c323b; }
+html.dark .ms-sec-head,
+html.dark .ms-sec-head h2 { color: #9aa3ad; }
+html.dark .ms-row-title { color: #e8eaee; }
+html.dark .ms-row-sub,
+html.dark .ms-row-time,
+html.dark .ms-status { color: #8a9099; }
+html.dark .ms-row:active,
+html.dark .ms-row:hover { background: #20242b; }
+html.dark .ms-notice-avatar { background: #2a2f37; color: #c9ced6; }
+html.dark .ms-row-action,
+html.dark .ms-group-mark { background: #23272f; color: #c9ced6; }
+html.dark .ms-blank { color: #8a9099; }
+html.dark .ms-body {
+  background: #1a1d23;
+  border-color: #2a2f37;
+}
+html.dark .ms-head { border-color: #2a2f37; }
 </style>

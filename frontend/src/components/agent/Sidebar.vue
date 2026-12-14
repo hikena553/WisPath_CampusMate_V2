@@ -27,7 +27,19 @@
             clearable
             class="search-input"
             :prefix-icon="Search"
+            @focus="assistOpen = true"
+            @blur="closeAssist"
+            @keyup.enter="submitSearch"
             @keyup.esc="clearSearch"
+          />
+          <SearchAssistPanel
+            v-if="assistOpen && (history.length || conversationRecommendations.length)"
+            :history="history"
+            :recommendations="conversationRecommendations"
+            recommend-title="最近对话"
+            @pick="pickSearch"
+            @remove-history="removeHistory"
+            @clear-history="clearHistory"
           />
           <div v-if="isSearching" class="search-summary">
             <span v-if="totalHits > 0">找到 <b>{{ totalHits }}</b> 条对话</span>
@@ -43,7 +55,6 @@
         <div class="sidebar-menu">
           <!-- 新建入口：点击直接下滑拉出「工作任务」列表（不再用下拉菜单）；教师端移动端隐藏 -->
           <button
-            v-if="!(isTeacher && isMobile)"
             type="button"
             class="menu-row"
             aria-haspopup="listbox"
@@ -66,7 +77,7 @@
           </button>
 
           <Transition name="task-slide" @before-enter="onTaskPanelBeforeEnter" @after-enter="onTaskPanelEnter" @before-leave="onTaskPanelLeave">
-            <div v-show="newTaskPanelOpen && !isTeacher" class="task-slide-panel" ref="taskPanelRef">
+            <div v-show="newTaskPanelOpen" class="task-slide-panel" ref="taskPanelRef">
               <ul class="task-type-list" role="listbox" aria-label="新建工作任务类型" ref="taskListRef">
                 <li v-for="t in TASK_TYPES" :key="t.key" role="option" :aria-selected="false">
                   <button
@@ -183,24 +194,53 @@ import {
   Search, Top, Close, ArrowDown, RefreshLeft, ChatDotRound, ChatRound,
 } from '@element-plus/icons-vue'
 import DtIcon from '@/components/common/DtIcon.vue'
+import SearchAssistPanel from '@/components/common/SearchAssistPanel.vue'
+import { useSearchHistory } from '@/composables/useSearchHistory'
 import { useConversationStore, TITLE_MAX_LEN, type Conversation } from '@/stores/conversation'
-import { useTeacherConversationStore } from '@/stores/teacherConversation'
 import { useAgentStore } from '@/stores/agent'
-import { useTeacherAgentStore } from '@/stores/teacherAgent'
 import { useResponsive } from '@/composables/useResponsive'
 import { filterConversations } from './conversationSearch'
 import { groupByType } from './conversationMeta'
 import ConversationItem from './ConversationItem.vue'
 
-const props = withDefaults(defineProps<{ role?: 'student' | 'teacher' }>(), { role: 'student' })
-const store = props.role === 'teacher' ? useTeacherConversationStore() : useConversationStore()
-const agentStore = props.role === 'teacher' ? useTeacherAgentStore() : useAgentStore()
+withDefaults(defineProps<{ role?: 'student' }>(), { role: 'student' })
+const store = useConversationStore()
+const agentStore = useAgentStore()
 const { isMobile } = useResponsive()
 const emit = defineEmits<{ select: [conv: Conversation]; new: []; close: [] }>()
 
-const isTeacher = computed(() => props.role === 'teacher')
 const search = ref('')
 const searchInputRef = ref<{ focus: () => void; blur: () => void } | null>(null)
+
+/* 搜索建议：最近搜索 + 最近对话（点击直接切到该会话） */
+const {
+  items: history,
+  add: addHistory,
+  remove: removeHistory,
+  clear: clearHistory,
+} = useSearchHistory('ai-conversations')
+const assistOpen = ref(false)
+const conversationRecommendations = computed(() =>
+  store.list.slice(0, 4).map((c) => ({
+    id: String(c.id),
+    title: c.title || '新对话',
+    subtitle: '继续这段对话',
+    icon: 'AI',
+  })),
+)
+function submitSearch() {
+  if (!keyword.value) return
+  addHistory(keyword.value)
+  assistOpen.value = false
+}
+function pickSearch(word: string) {
+  search.value = word
+  addHistory(word)
+  assistOpen.value = false
+}
+function closeAssist() {
+  window.setTimeout(() => { assistOpen.value = false }, 120)
+}
 const scrollRef = ref<HTMLElement | null>(null)
 const undo = ref<{ label: string; run: () => Promise<void> } | null>(null)
 let undoTimer: ReturnType<typeof setTimeout> | undefined
@@ -311,7 +351,6 @@ const taskListRef = ref<HTMLElement | null>(null)
 const taskPanelRef = ref<HTMLElement | null>(null)
 
 function toggleNewTaskPanel() {
-  if (isTeacher.value) return
   newTaskPanelOpen.value = !newTaskPanelOpen.value
 }
 
@@ -527,7 +566,7 @@ watch(isMobile, () => closeNewTaskPanel())
 .search-input :deep(.el-input__prefix) { font-size: 12px; }
 .search-input :deep(.el-input__wrapper:hover) { border-color: #e0e0e0; }
 .search-input :deep(.el-input__wrapper.is-focus) { border-color: #6366f1; box-shadow: 0 0 0 2px rgba(99,102,241,.08); }
-.search-wrap { width: 100%; }
+.search-wrap { position: relative; width: 100%; }
 .search-summary {
   display: flex; align-items: center; justify-content: space-between; gap: 8px;
   padding: 4px 2px 0; font-size: 10px; color: #9aa0a6;

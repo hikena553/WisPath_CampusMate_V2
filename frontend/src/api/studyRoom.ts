@@ -13,6 +13,13 @@ export interface StudySession {
   start_time: string | null
   end_time: string | null
   created_at: string | null
+  plan_id?: number | null
+  task_id?: number | null
+  tag?: string | null
+  source?: string
+  platform_id?: number | null
+  strict?: boolean
+  interrupted?: boolean
 }
 
 export interface StudyDay {
@@ -27,8 +34,16 @@ export interface StudyToday {
   session_count: number
 }
 
+export interface StudyWeek {
+  focus_minutes: number
+  session_count: number
+  completed_count: number
+  external_minutes: number
+}
+
 export interface StudyOverview {
   today: StudyToday
+  week: StudyWeek
   days: StudyDay[]
   sessions: StudySession[]
 }
@@ -45,6 +60,15 @@ export function createStudySession(data: {
   completed: boolean
   started_at?: string | null
   ended_at?: string | null
+  study_date?: string | null
+  plan_id?: number | null
+  task_id?: number | null
+  tag?: string | null
+  source?: 'timer' | 'manual' | 'external'
+  platform_id?: number | null
+  strict?: boolean
+  interrupted?: boolean
+  client_session_id?: string | null
 }) {
   return request.post<StudySession>('/study-room/sessions', data)
 }

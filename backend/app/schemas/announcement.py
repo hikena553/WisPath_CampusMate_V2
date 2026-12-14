@@ -15,9 +15,24 @@ class AnnouncementOut(BaseModel):
     class_group_id: Optional[int] = None
     # 冗余的班级名，前端直接用，省一次字典查询
     class_name: str = ""
+    # published=已发布 / withdrawn=已撤回
+    status: str = "published"
+    # 阅读统计：已读人数 / 应读人数 / 触达率（0~100）
+    read_count: int = 0
+    target_count: int = 0
+    read_rate: int = 0
+    is_read: bool = False
     created_at: datetime
 
     model_config = ConfigDict(from_attributes=True)
+
+
+class AnnouncementPageOut(BaseModel):
+    items: list[AnnouncementOut]
+    total: int
+    page: int
+    page_size: int
+    counts: dict[str, int]
 
 
 class AnnouncementCreate(BaseModel):

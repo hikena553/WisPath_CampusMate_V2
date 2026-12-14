@@ -14,13 +14,9 @@
         @click.self="close"
       >
         <div class="reader-panel" :class="{ 'is-desktop': isDesktop }">
-          <!-- 头部：只有返回 + 标题。
-               刻意去掉两类东西：
-               ① 来源域名副标题（jwc.mycc.edu.cn 之类）—— 纯英文噪音，用户不关心；
-               ② 「在浏览器打开」外链按钮与「原页渲染」开关 —— 二者本质都是把用户
-                  推出应用去看校站原始网页，与本阅读器「把校内资讯收进 App 里读」的
-                  初衷相悖。正文由后端抓取并净化后在本页渲染，已经够看。
-               顶栏因此只承担一件事：告诉我这是哪篇、怎么回去。 -->
+          <!-- 头部：返回 + 标题 + 原网页外链。
+               正文由后端抓取并净化后在本页渲染；「原网页」保留为逃生入口，
+               需要看校站原始排版或下载附件时可直接跳转。 -->
           <header class="reader-head">
             <button type="button" class="reader-nav" aria-label="返回" @click="close">
               <el-icon :size="19"><ArrowLeft /></el-icon>
@@ -28,6 +24,14 @@
             <div class="reader-title-wrap">
               <div class="reader-title">{{ currentTitle || '校内资讯' }}</div>
             </div>
+            <a
+              v-if="currentUrl"
+              class="reader-external"
+              :href="currentUrl"
+              target="_blank"
+              rel="noopener noreferrer"
+              title="在浏览器打开原网页"
+            >原网页 ↗</a>
           </header>
 
           <!-- 正文区：分支只剩 loading > error > 正文/链接清单。
@@ -325,6 +329,21 @@ defineExpose({ open })
   font-size: 15.5px; font-weight: 600; color: var(--dt-text, #1f2329);
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 }
+/* 原网页外链：头部右侧的小按钮 */
+.reader-external {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  height: 30px;
+  padding: 0 10px;
+  border-radius: 8px;
+  color: var(--dt-text-secondary, #667085);
+  font-size: 12px;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: background .18s ease, color .18s ease;
+}
+.reader-external:hover { background: #f2f3f5; color: var(--dt-brand, #4d6bfe); }
 
 .reader-body {
   flex: 1; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch;

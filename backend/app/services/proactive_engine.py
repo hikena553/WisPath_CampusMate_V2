@@ -402,10 +402,10 @@ def execute_action(db: Session, action: ProactiveAction) -> bool:
     返回 True 表示本次实际产生通知；commit 由调用方统一控制（学生级事务）。
     """
     if action.action_type in ("notification", "escalation"):
-        # 通知/高危升级：均触达目标教师（升级类必须真实下发，不能只评估不落库）
+        # 通知/高危升级：教师端已下线，统一触达管理员（学生 tutor_id 迁移后指向管理员）
         if action.target_role == "teacher":
             tutors = db.query(User).filter(
-                User.role == UserRole.TEACHER,
+                User.role == UserRole.ADMIN,
                 User.id.in_(
                     db.query(User.tutor_id).filter(User.id == action.student_id)
                 ),
@@ -415,11 +415,11 @@ def execute_action(db: Session, action: ProactiveAction) -> bool:
             # 危机升级 → 预警中心（支持 ?student_id=）；其余跟进 → 学生档案（支持 ?student=）。
             if action.student_id:
                 if action.action_type == "escalation":
-                    teacher_link = f"/teacher/crisis?student_id={action.student_id}"
+                    teacher_link = f"/admin/crisis?student_id={action.student_id}"
                 else:
-                    teacher_link = f"/teacher/students?student={action.student_id}"
+                    teacher_link = f"/admin/students?student={action.student_id}"
             else:
-                teacher_link = "/teacher/crisis" if action.action_type == "escalation" else "/teacher/students"
+                teacher_link = "/admin/crisis" if action.action_type == "escalation" else "/admin/students"
             for tutor in tutors:
                 if _notification_exists(db, tutor.id, action.title):
                     # 48h 查重命中属正常路径，逐条记 INFO 会让全量扫描刷出上千行日志，降为 DEBUG
@@ -446,8 +446,9 @@ def execute_action(db: Session, action: ProactiveAction) -> bool:
             title=action.title,
             content=action.content,
             type=NotificationType.SYSTEM,
-            # 主动触达是「提醒你回站内看看」：落到学生通知中心
-            link="/student/notifications",
+            # 主动触达是「提醒你回站内看看」：通知中心已改为顶栏事件浮层，
+            # 关联页落到「今天」，学生可在那里看课程、待办与成长提醒
+            link="/student/today",
         )
         db.add(notif)
         db.flush()

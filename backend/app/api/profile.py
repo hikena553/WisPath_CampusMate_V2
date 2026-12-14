@@ -9,7 +9,9 @@ from app.schemas.profile import (
     ProfileSnapshotOut, ProfileTrendsOut, ProfileTrendPoint,
     CohortComparisonOut, CohortComparison,
 )
-from app.services.student_profile_engine import get_latest_profile, get_profile_history
+from app.services.student_profile_engine import (
+    ensure_initial_profile, get_latest_profile, get_profile_history,
+)
 from app.services.scoring import get_cohort_percentile, get_trajectory, get_risk_indicators
 
 router = APIRouter(prefix="/api/profile", tags=["profile"])
@@ -28,10 +30,31 @@ def _assert_student_visible(db: Session, user: User, student_id: int) -> None:
         raise HTTPException(status_code=403, detail="无权查看该学生画像")
 
 
+@router.get("/me", response_model=ProfileSnapshotOut | None)
+def get_my_profile(
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """学生查看自己的最新画像；当天没有快照时即时补建一份。"""
+    if user.role != UserRole.STUDENT:
+        raise HTTPException(status_code=403, detail="仅学生可查看本人画像")
+    return get_latest_profile(db, user.id) or ensure_initial_profile(db, user.id)
+
+
+@router.get("/me/trajectory")
+def get_my_trajectory(
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    if user.role != UserRole.STUDENT:
+        raise HTTPException(status_code=403, detail="仅学生可查看本人成长轨迹")
+    return get_trajectory(db, user.id)
+
+
 @router.get("/student/{student_id}", response_model=ProfileSnapshotOut | None)
 def get_student_profile(
     student_id: int,
-    user: User = Depends(require_role(UserRole.TEACHER, UserRole.ADMIN)),
+    user: User = Depends(require_role(UserRole.ADMIN)),
     db: Session = Depends(get_db),
 ):
     _assert_student_visible(db, user, student_id)
@@ -63,7 +86,7 @@ def get_student_trends(
 @router.get("/cohort/{student_id}", response_model=CohortComparisonOut)
 def get_student_cohort(
     student_id: int,
-    user: User = Depends(require_role(UserRole.TEACHER, UserRole.ADMIN)),
+    user: User = Depends(require_role(UserRole.ADMIN)),
     db: Session = Depends(get_db),
 ):
     _assert_student_visible(db, user, student_id)
@@ -78,7 +101,7 @@ def get_student_cohort(
 @router.get("/student/{student_id}/risk-indicators")
 def get_student_risk_indicators(
     student_id: int,
-    user: User = Depends(require_role(UserRole.TEACHER, UserRole.ADMIN)),
+    user: User = Depends(require_role(UserRole.ADMIN)),
     db: Session = Depends(get_db),
 ):
     _assert_student_visible(db, user, student_id)
@@ -88,7 +111,7 @@ def get_student_risk_indicators(
 @router.get("/student/{student_id}/trajectory")
 def get_student_trajectory(
     student_id: int,
-    user: User = Depends(require_role(UserRole.TEACHER, UserRole.ADMIN)),
+    user: User = Depends(require_role(UserRole.ADMIN)),
     db: Session = Depends(get_db),
 ):
     _assert_student_visible(db, user, student_id)

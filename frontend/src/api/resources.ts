@@ -124,7 +124,7 @@ export function deleteFeedSource(id: number) {
 }
 
 // ---------- 专业课程 / 学习资料 / 时政资源 ----------
-export type StudyResourceCategory = '专业课程' | '学习资料' | '时政信息'
+export type StudyResourceCategory = '专业课程' | '学习资料' | '行业资讯' | '时政信息' | '校园信息'
 export type StudyResourceType = 'course' | 'document' | 'video' | 'link'
 
 export interface StudyResource {
@@ -169,4 +169,22 @@ export function adminUpdateStudyResource(id: number, data: Parameters<typeof adm
 
 export function adminDeleteStudyResource(id: number) {
   return request.delete(`/admin/study-resources/${id}`)
+}
+// ---------- 资源学习记录 ----------
+export function trackResource(data: { item_type: string; item_id: number; action?: string; duration_seconds?: number }) {
+  return request.post<{ ok: boolean; view_count: number; download_count: number }>('/resources/track', data)
+}
+
+export interface LearningHistoryItem {
+  id: number
+  item_type: string
+  item_id: number
+  action: string
+  duration_seconds: number
+  title: string
+  created_at?: string | null
+}
+
+export function getLearningHistory(limit = 50) {
+  return request.get<LearningHistoryItem[]>('/resources/history', { params: { limit } })
 }

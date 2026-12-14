@@ -7,13 +7,28 @@
       <h2 class="files-title">我的文件</h2>
 
       <div class="files-toolbar">
-        <el-input
-          v-model="keyword"
-          placeholder="搜索文件名"
-          clearable
-          :prefix-icon="Search"
-          @input="onSearch"
-        />
+        <div class="files-search">
+          <el-input
+            v-model="keyword"
+            placeholder="搜索文件名"
+            clearable
+            :prefix-icon="Search"
+            @input="onSearch"
+            @focus="assistOpen = true"
+            @blur="closeAssist"
+            @keyup.enter="submitSearch"
+            @keydown.esc="assistOpen = false"
+          />
+          <SearchAssistPanel
+            v-if="assistOpen && (history.length || fileRecommendations.length)"
+            :history="history"
+            :recommendations="fileRecommendations"
+            recommend-title="最近文件"
+            @pick="pickSearch"
+            @remove-history="removeHistory"
+            @clear-history="clearHistory"
+          />
+        </div>
         <span v-if="files.length" class="files-summary">{{ summaryText }}</span>
       </div>
 
@@ -82,6 +97,8 @@ import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { FolderOpened, Search } from '@element-plus/icons-vue'
 import SubPageHeader from '@/components/common/SubPageHeader.vue'
+import SearchAssistPanel from '@/components/common/SearchAssistPanel.vue'
+import { useSearchHistory } from '@/composables/useSearchHistory'
 import { getSharedFiles, type SharedFile } from '@/api/messages'
 import { parseServerTime } from '@/utils/datetime'
 
@@ -111,6 +128,36 @@ const total = ref(0)
 const loading = ref(true)
 const keyword = ref('')
 let searchTimer: ReturnType<typeof setTimeout> | null = null
+
+/* 搜索建议：最近搜索 + 当前文件列表前几条 */
+const {
+  items: history,
+  add: addHistory,
+  remove: removeHistory,
+  clear: clearHistory,
+} = useSearchHistory('files')
+const assistOpen = ref(false)
+const fileRecommendations = computed(() =>
+  files.value.slice(0, 4).map((f) => ({
+    id: f.id,
+    title: f.name,
+    subtitle: f.session_name || '聊天文档',
+    icon: '文',
+  })),
+)
+function submitSearch() {
+  addHistory(keyword.value)
+  assistOpen.value = false
+}
+function pickSearch(word: string) {
+  keyword.value = word
+  addHistory(word)
+  assistOpen.value = false
+  void load()
+}
+function closeAssist() {
+  window.setTimeout(() => { assistOpen.value = false }, 120)
+}
 
 /** 文档扩展名 → 色块配色（钉钉色系，和消息页的语义色保持一致） */
 const EXT_STYLES: Record<string, { fg: string; bg: string }> = {
@@ -274,7 +321,10 @@ onUnmounted(() => {
 <style scoped>
 .files-page {
   min-height: 100%;
-  background: var(--dt-bg, #f5f6f7);
+  background: #ffffff;
+}
+@media (min-width: 768px) {
+  .files-page { height: 100%; overflow-y: auto; box-sizing: border-box; }
 }
 
 /* 移动端：整屏覆盖子页（与作品集 / 资讯搜索同一形式）。
@@ -305,9 +355,12 @@ onUnmounted(() => {
 }
 
 .files-inner {
-  max-width: 860px;
+  width: min(calc(100% - 2 * var(--stu-gutter, 32px)), var(--stu-content-narrow, 960px));
   margin: 0 auto;
-  padding: 16px 16px 96px;
+  padding: 24px 0 96px;
+}
+@media (max-width: 767px) {
+  .files-inner { width: 100%; max-width: none; padding: 16px 12px 96px; }
 }
 
 /* 桌面端标题：移动端由 SubPageHeader 承担，这里隐藏避免重复 */
@@ -324,6 +377,8 @@ onUnmounted(() => {
   align-items: center;
   gap: 12px;
 }
+.files-search { position: relative; flex: 1; min-width: 0; }
+.files-search :deep(.el-input) { width: 100%; }
 
 .files-toolbar :deep(.el-input__wrapper) {
   border-radius: 10px;
@@ -602,7 +657,7 @@ onUnmounted(() => {
 }
 
 /* 桌面端：两列独立卡片，信息密度更高，行分割线交给卡片间距 */
-@media (min-width: 900px) {
+@media (min-width: 768px) {
   .files-card {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -625,4 +680,17 @@ onUnmounted(() => {
     box-shadow: 0 4px 14px rgba(0, 0, 0, 0.08);
   }
 }
+
+/* 深色：页面底、标题与骨架 shimmer（--dt-* 已在 dingtalk.css 提供深色值） */
+html.dark .files-page { background: #14171c; }
+html.dark .files-title { color: #e8eaee; }
+html.dark .files-summary,
+html.dark .files-group-title,
+html.dark .files-group-count { color: #8a9099; }
+html.dark .sk-thumb,
+html.dark .sk-lines i {
+  background: linear-gradient(90deg, #23272f 25%, #2c323b 37%, #23272f 63%);
+  background-size: 400% 100%;
+}
+html.dark .files-state { color: #8a9099; }
 </style>

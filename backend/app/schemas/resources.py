@@ -3,9 +3,10 @@ from datetime import datetime
 
 
 class FavoriteCreate(BaseModel):
-    item_type: str  # knowledge / announcement / community
+    item_type: str  # knowledge / announcement / community / study
     item_id: int
-    title: str
+    # study 类型可留空，由后端按 StudyResource 解析标题
+    title: str = ""
     category: str | None = None
     summary: str | None = None
     link: str | None = None

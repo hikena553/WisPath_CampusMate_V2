@@ -143,7 +143,7 @@ def test_execute_action_48h_dedup(db, make_user):
 
 def test_evaluate_all_idempotent(db, make_user):
     """S6 幂等：全量评估连续跑两轮，同款通知不重复落库。"""
-    teacher = make_user(role=UserRole.TEACHER)
+    teacher = make_user(role=UserRole.ADMIN)
     stu = make_user(tutor_id=teacher.id)
     _add_profile(db, stu.id, risk=80.0, academic=40.0, inactive_days=20,
                  trajectory="declining")

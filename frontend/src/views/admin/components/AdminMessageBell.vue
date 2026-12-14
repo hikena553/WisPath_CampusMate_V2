@@ -92,8 +92,8 @@ const offlineItem = computed<AdminMessageItem>(() => ({
   kind: 'system',
   level: 'urgent',
   title: '系统服务连接异常',
-  content: '暂时无法获取最新消息，请前往系统监控查看服务状态',
-  link: '/admin/system',
+  content: '暂时无法获取最新消息，请前往系统运维查看服务状态',
+  link: '/admin/system-ops?tab=monitor',
   created_at: offlineSince.value,
 }))
 

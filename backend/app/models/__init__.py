@@ -7,7 +7,11 @@ from app.models.campus_social import (
     CampusArticleFavorite,
     CampusArticleRepost,
 )
-from app.models.academic import College, Major, ClassGroup, Course, Semester, Grade, Exam
+from app.models.academic import College, Major, ClassGroup, Course, Semester, Grade, Exam, StudentSemesterGoal
+from app.models.academic_warning import AcademicWarning
+from app.models.curriculum import CurriculumPlan, CurriculumPlanItem
+from app.models.retake import RetakeIntent
+from app.models.external_platform import ExternalPlatform
 from app.models.growth import GrowthRecord
 from app.models.service import ServiceTicket
 from app.models.knowledge import KnowledgeItem
@@ -24,7 +28,7 @@ from app.models.feedback import Feedback, FeedbackType, FeedbackStatus
 from app.models.setting import SystemSetting
 from app.models.profile import StudentProfileSnapshot, ConversationSummary
 from app.models.lost_found import LostFoundItem, LostFoundComment
-from app.models.plan import GrowthGoal, StudyPlan, PlanTask, PlanCheckin, PlanStage
+from app.models.plan import GrowthGoal, StudyPlan, PlanTask, PlanTaskRecord, PlanCheckin, PlanStage, DailyPresence
 from app.models.community import (
     CommunityCircle,
     CommunityCircleMember,
@@ -42,6 +46,8 @@ from app.models.media import MediaAccount, MediaPost, MediaSourceLink, MediaStat
 from app.models.teacher_task import TeacherTask, TaskSourceType, TaskStatus
 from app.models.proactive import ProactiveAction, ProactiveActionStatus
 from app.models.agent_audit import AgentToolCall, MessageCitation
+from app.models.agent import AgentDefinition, AgentPromptVersion, AgentRun
+from app.models.admin_audit import AdminAuditLog
 from app.models.study_resource import StudyResource
 from app.models.mentor import MentorScene, MentorPromptVersion
 from app.models.approval import ApprovalFlow, ApprovalFlowNode, ApprovalInstance, ApprovalStep
@@ -91,3 +97,5 @@ from app.models.schedule_change import (  # noqa: F401
     ScheduleChangeRequest,
     ScheduleChangeStatus,
 )
+
+from app.models.rate_limit import RateLimitHit  # noqa: F401

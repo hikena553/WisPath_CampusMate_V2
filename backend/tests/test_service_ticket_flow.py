@@ -26,7 +26,7 @@ def test_student_create_then_teacher_sees_pending_queue(client, api, login_token
     student = login_token(role=UserRole.STUDENT)
     ticket = _create_ticket(api, student["headers"])
 
-    teacher = login_token(role=UserRole.TEACHER)
+    teacher = login_token(role=UserRole.ADMIN)
     resp = api.get("/api/service/tickets", headers=teacher["headers"])
     assert resp.status_code == 200
     ids = [t["id"] for t in resp.json()]
@@ -44,7 +44,7 @@ def test_approve_with_comment_persists_and_terminal_guard(client, api, login_tok
     """审批通过：comment 落库；终态后再审批被拒。"""
     student = login_token(role=UserRole.STUDENT)
     ticket = _create_ticket(api, student["headers"])
-    teacher = login_token(role=UserRole.TEACHER)
+    teacher = login_token(role=UserRole.ADMIN)
 
     resp = api.put(
         f"/api/service/tickets/{ticket['id']}/approve",
@@ -72,7 +72,7 @@ def test_approve_with_comment_persists_and_terminal_guard(client, api, login_tok
 def test_reject_flow_and_processing_intermediate(client, api, login_token, db):
     """驳回流程；PROCESSING 中间态可审批（REJECTED 仅可由 PENDING/PROCESSING 进入）。"""
     student = login_token(role=UserRole.STUDENT)
-    teacher = login_token(role=UserRole.TEACHER)
+    teacher = login_token(role=UserRole.ADMIN)
 
     # 直接驳回（PENDING → REJECTED）
     t1 = _create_ticket(api, student["headers"], title="材料不全单")
@@ -120,7 +120,7 @@ def test_approve_role_and_action_validation(client, api, login_token, db):
     )
     assert resp.status_code == 403
 
-    teacher = login_token(role=UserRole.TEACHER)
+    teacher = login_token(role=UserRole.ADMIN)
     resp = api.put(
         f"/api/service/tickets/{ticket['id']}/approve",
         json={"action": "weird"},
@@ -132,7 +132,7 @@ def test_approve_role_and_action_validation(client, api, login_token, db):
 def test_teacher_can_query_terminal_tickets_for_ledger(client, api, login_token, db):
     """闭环留痕：教师可按状态查终态工单（已通过 / 已拒绝），默认仍是待审批队列。"""
     student = login_token(role=UserRole.STUDENT)
-    teacher = login_token(role=UserRole.TEACHER)
+    teacher = login_token(role=UserRole.ADMIN)
 
     ok = _create_ticket(api, student["headers"], title="已通过留痕单")
     no = _create_ticket(api, student["headers"], title="已拒绝留痕单")
@@ -169,8 +169,8 @@ def test_claim_assigns_owner_and_my_scope(client, api, login_token, db):
     """受理（认领）：待受理 → 处理中，责任人落地；「我受理的」能查到；别人不能重复受理。"""
     student = login_token(role=UserRole.STUDENT)
     ticket = _create_ticket(api, student["headers"])
-    a = login_token(role=UserRole.TEACHER)
-    b = login_token(role=UserRole.TEACHER)
+    a = login_token(role=UserRole.ADMIN)
+    b = login_token(role=UserRole.ADMIN)
 
     resp = api.put(f"/api/service/tickets/{ticket['id']}/claim", headers=a["headers"])
     assert resp.status_code == 200, resp.text
@@ -202,7 +202,7 @@ def test_claim_assigns_owner_and_my_scope(client, api, login_token, db):
 def test_claim_guards_terminal_and_role(client, api, login_token):
     """终态工单不可再受理；学生不可受理。"""
     student = login_token(role=UserRole.STUDENT)
-    teacher = login_token(role=UserRole.TEACHER)
+    teacher = login_token(role=UserRole.ADMIN)
 
     done = _create_ticket(api, student["headers"], title="已办结单")
     api.put(
@@ -224,7 +224,7 @@ def test_approval_stats_follows_shared_ticket_queue(client, api, login_token):
     student = login_token(role=UserRole.STUDENT)
     ticket = _create_ticket(api, student["headers"])
 
-    reviewer = login_token(role=UserRole.TEACHER)  # 该导师名下没有学生
+    reviewer = login_token(role=UserRole.ADMIN)  # 该导师名下没有学生
     queue_ids = [t["id"] for t in api.get("/api/service/tickets", headers=reviewer["headers"]).json()]
     assert ticket["id"] in queue_ids, "共享队列里应能看到该工单"
     before = api.get("/api/approval/stats", headers=reviewer["headers"]).json()
@@ -252,7 +252,7 @@ def test_cancel_only_pending(client, api, login_token, db):
     assert db.get(ServiceTicket, ticket["id"]) is None
 
     t2 = _create_ticket(api, student["headers"], title="审批后不可撤销")
-    teacher = login_token(role=UserRole.TEACHER)
+    teacher = login_token(role=UserRole.ADMIN)
     api.put(
         f"/api/service/tickets/{t2['id']}/approve",
         json={"action": "approve"},

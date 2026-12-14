@@ -26,6 +26,7 @@ from app.models.media import MediaAccount, MediaPost, MediaSourceLink, MediaStat
 from app.models.notification import Notification
 from app.models.social import Follow, ForumMessage
 from app.models.user import User, UserRole
+from app.services.community_circle_sync import ensure_media_circles
 
 logger = logging.getLogger(__name__)
 
@@ -542,6 +543,8 @@ def _linked_feed_keys(db: Session, account: MediaAccount) -> set[str] | None:
 
 
 def _item_allowed(account: MediaAccount, feed_keys: set[str] | None, item: ExternalFeedItem) -> bool:
+    if getattr(item, "review_status", "approved") != "approved":
+        return False
     if not _scope_matches(account.content_scope, item.source_type):
         return False
     if feed_keys is not None and item.feed_key not in feed_keys:
@@ -553,8 +556,11 @@ def _item_allowed(account: MediaAccount, feed_keys: set[str] | None, item: Exter
 # ==================== 发帖 ====================
 
 def _create_post(db: Session, account_user: User, title: str, content: str) -> CommunityPost:
+    # 账号 → 圈子单向同步：发帖同时落到对应圈子，学生加入后可在圈子流里看到
+    circle_ids = ensure_media_circles(db)
     post = CommunityPost(
         student_id=account_user.id,
+        circle_id=circle_ids.get(account_user.id),
         category=MEDIA_CATEGORY,
         title=title.strip()[:100],
         content=content.strip()[:5000],
@@ -581,7 +587,10 @@ def _pick_digest_items(
     db: Session, scope: list[str] | None, feed_keys: set[str] | None = None
 ) -> list[ExternalFeedItem]:
     since = datetime.now(timezone.utc) - timedelta(hours=24)
-    query = db.query(ExternalFeedItem).filter(ExternalFeedItem.created_at >= since)
+    query = db.query(ExternalFeedItem).filter(
+        ExternalFeedItem.created_at >= since,
+        ExternalFeedItem.review_status == "approved",
+    )
     if scope:
         query = query.filter(ExternalFeedItem.source_type.in_(scope))
     if feed_keys is not None:
@@ -684,7 +693,10 @@ def relay_new_items(db: Session, window_minutes: int | None = None) -> dict:
     )
     candidates = (
         db.query(ExternalFeedItem)
-        .filter(ExternalFeedItem.created_at >= since)
+        .filter(
+            ExternalFeedItem.created_at >= since,
+            ExternalFeedItem.review_status == "approved",
+        )
         .order_by(ExternalFeedItem.created_at.desc())
         .limit(200)
         .all()

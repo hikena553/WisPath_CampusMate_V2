@@ -14,7 +14,7 @@
           <span class="dl-label">ANDROID CLIENT</span>
           <h1>下载{{ siteName }}移动端</h1>
           <p class="dl-sub">
-            教师端与学生端使用同一个安装包，登录后按账号角色进入对应工作空间。<br />
+            学生端使用独立安装包，登录后进入学生工作空间。<br />
             账号由学校统一分配，无需注册。
           </p>
 
@@ -52,7 +52,7 @@
             <QrCode :value="pageUrl" :size="150" />
           </div>
           <strong>扫码在手机打开</strong>
-          <span>教师端 / 学生端通用</span>
+          <span>学生端通用</span>
         </aside>
       </section>
     </main>

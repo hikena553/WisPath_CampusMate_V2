@@ -4,22 +4,20 @@ import { ref, shallowRef } from 'vue'
 // 本地静态目录里没有该文件就会报 "no available backend found"，模型直接加载失败。
 import * as ort from 'onnxruntime-web/wasm'
 import { detectPrimaryFaceYolo, prewarmYoloDetector, type FaceBox } from './yoloFaceDetector'
+import { detectPrimaryFaceYuNet, prewarmYuNetDetector } from './yunetFaceDetector'
 
 /**
  * 人脸情绪检测组合式函数
  *
- * 架构（2026-10 接入自训练模型 + YOLOv8 检测支线后）：
- *   1) 人脸检测：优先 YOLOv8n（本项目在真实场景基准 WIDER FACE 上训练并导出 ONNX，
- *      浏览器端本地推理）；若不可用则回退 face-api.js 的 tinyFaceDetector。
+ * 架构（2026-12 接入 YuNet 后）：
+ *   1) 人脸检测：优先 OpenCV YuNet 2023mar（MIT，0.23MB，320×320）→
+ *      回退 YOLOv8n（自训练，许可风险，保留兼容）→ 再回退 face-api.js tinyFaceDetector。
  *   2) 表情分类：本项目自训练的 FaceExpressionNet（strong64 / improved）
- *      —— 通过 ONNX Runtime Web 在浏览器端本地推理
+ *      —— 通过 ONNX Runtime Web 在浏览器端本地推理。
  *
- * 为什么换掉 face-api 的 faceExpressionNet：
- *   同一 FER2013 测试集（7,178 张）同口径评测——
- *     face-api faceExpressionNet：准确率 0.5829（无 TTA）/ 0.5979（TTA）
- *     本项目 strong64        ：准确率 0.6541（无 TTA）/ 0.6616（TTA）
- *   即 +7.1 个百分点（无 TTA 严格对等比较），Macro-F1 +9.0 个百分点。
- *   评测脚本见 backend/ml/faceapi_eval.py、backend/ml/eval_checkpoints.py。
+ * 表情模型 A/B（backend/ml/ab_emotion.py，RAF-DB 3068 张）：
+ *   rafmix4 81.42% vs HSEmotion-B0 71.35%（RGB）/69.33%（BGR），
+ *   因此默认仍用 rafmix4；HSEmotion 权重保留，可在报告中复现对比。
  */
 export interface EmotionSnapshot {
   emotion: string
@@ -77,8 +75,10 @@ const INFER_INTERVAL = 160
 let modelsLoaded = false
 let faceapiPromise: Promise<any> | null = null
 let sessionPromise: Promise<ort.InferenceSession> | null = null
-/** YOLOv8n 检测器是否就绪（就绪则优先使用它做"主要目标人脸"定位） */
+/** YOLOv8n 检测器是否就绪（YuNet 不可用时回退） */
 let yoloReady = false
+/** OpenCV YuNet 检测器是否就绪（优先使用） */
+let yuNetReady = false
 
 // face-api.js 的 ESM 构建（vite 优先取 module 字段）只有命名导出、没有 default 导出，
 // 而 CJS 互操作场景下 .default 指向整个模块对象。这里同时兼容两种形态，
@@ -121,7 +121,12 @@ async function loadModels(): Promise<boolean> {
     console.warn('[emotion] 表情模型加载失败：', e)
     return false
   }
-  // 人脸检测：优先 YOLOv8n（真实数据训练的自研检测器）
+  // 人脸检测：优先 YuNet（MIT，体积小、许可干净）；失败回退 YOLOv8n；再回退 face-api.js
+  yuNetReady = await prewarmYuNetDetector()
+  if (yuNetReady) {
+    modelsLoaded = true
+    return true
+  }
   yoloReady = await prewarmYoloDetector()
   if (yoloReady) {
     modelsLoaded = true
@@ -267,7 +272,7 @@ export function useEmotionDetection() {
   const isReady = ref(false)
   const error = ref('')
   const current = shallowRef<EmotionSnapshot | null>(null)
-  /** 实际生效的人脸检测后端：yolov8n | faceapi */
+  /** 实际生效的人脸检测后端：yunet | yolov8n | faceapi */
   const detectorBackend = ref('')
   /** 最新检测框（像素坐标，基于视频原始分辨率）——供演示/调试页把框画在画面上 */
   const faceBox = shallowRef<FaceBox | null>(null)
@@ -312,7 +317,7 @@ export function useEmotionDetection() {
         error.value = '情绪模型加载失败'
         return false
       }
-      detectorBackend.value = yoloReady ? 'yolov8n' : 'faceapi'
+      detectorBackend.value = yuNetReady ? 'yunet' : yoloReady ? 'yolov8n' : 'faceapi'
       isReady.value = true
       isSupported.value = true
       isRunning.value = true
@@ -425,8 +430,15 @@ export function useEmotionDetection() {
     return { emotion: EMOTION_CLASS_NAMES[best], probs, best }
   }
 
-  /** 用当前生效的后端定位"主要目标人脸"：优先 YOLOv8n，其次 face-api。 */
+  /** 用当前生效的后端定位"主要目标人脸"：优先 YuNet，其次 YOLOv8n，最后 face-api。 */
   async function locateFace(video: HTMLVideoElement): Promise<FaceBox | null> {
+    if (yuNetReady) {
+      try {
+        return await detectPrimaryFaceYuNet(video)
+      } catch {
+        return null // 单帧失败不影响后续帧
+      }
+    }
     if (yoloReady) {
       try {
         return await detectPrimaryFaceYolo(video)

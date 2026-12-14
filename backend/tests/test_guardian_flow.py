@@ -20,7 +20,7 @@ def _login(client, user) -> dict:
 
 
 def test_guardian_crud_and_phone_masked(client, api, make_user, db):
-    teacher = make_user(role=UserRole.TEACHER)
+    teacher = make_user(role=UserRole.ADMIN)
     student = make_user(role=UserRole.STUDENT, tutor_id=teacher.id, name="联系人对象")
     headers = _login(client, teacher)
 
@@ -56,7 +56,7 @@ def test_guardian_crud_and_phone_masked(client, api, make_user, db):
 
 
 def test_contact_log_sms_degrades_and_share_link_rules(client, api, make_user, db):
-    teacher = make_user(role=UserRole.TEACHER)
+    teacher = make_user(role=UserRole.ADMIN)
     student = make_user(role=UserRole.STUDENT, tutor_id=teacher.id)
     headers = _login(client, teacher)
 
@@ -129,7 +129,7 @@ def test_contact_log_sms_degrades_and_share_link_rules(client, api, make_user, d
 
 
 def test_crisis_intervention_creates_guardian_log(client, api, make_user, db):
-    teacher = make_user(role=UserRole.TEACHER)
+    teacher = make_user(role=UserRole.ADMIN)
     student = make_user(role=UserRole.STUDENT, tutor_id=teacher.id)
     headers = _login(client, teacher)
 

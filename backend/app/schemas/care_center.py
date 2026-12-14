@@ -9,6 +9,7 @@ from pydantic import BaseModel, Field
 
 class CareEventCreate(BaseModel):
     event_type: str = "other"
+    care_method: str | None = Field(default=None, max_length=30)
     event_date: date
     title: str = Field(min_length=1, max_length=200)
     note: str | None = None
@@ -21,10 +22,13 @@ class CareEventOut(BaseModel):
     student_id: int | None = None
     student_name: str = ""
     event_type: str
+    care_method: str = ""
     event_date: date
     title: str
     note: str | None = None
     auto_generated: bool = False
+    status: str = "pending"
+    done_at: str | None = None
     created_at: str = ""
 
 
@@ -111,6 +115,7 @@ class StudentCareSummary(BaseModel):
     praises: int = 0
     visits: int = 0
     records: int = 0
+    events: int = 0
 
 
 class StudentCarePraiseOut(BaseModel):
@@ -120,6 +125,18 @@ class StudentCarePraiseOut(BaseModel):
     reason: str = ""
     occurred_on: date | None = None
     acknowledged_at: str | None = None
+    teacher_name: str = ""
+
+
+class StudentCareEventOut(BaseModel):
+    id: int
+    event_type: str = "other"
+    care_method: str = ""
+    event_date: date
+    title: str
+    note: str | None = None
+    status: str = "pending"
+    done_at: str | None = None
     teacher_name: str = ""
 
 

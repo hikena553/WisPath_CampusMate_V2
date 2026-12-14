@@ -3,6 +3,7 @@ import re
 import traceback
 
 from fastapi import APIRouter, Depends, HTTPException, Query
+from pydantic import BaseModel, Field
 from sqlalchemy import or_
 from sqlalchemy.orm import Session
 
@@ -12,6 +13,7 @@ from app.models.knowledge import KnowledgeItem
 from app.models.campus import CampusImpressionItem
 from app.models.favorite import ResourceFavorite
 from app.models.plan import GrowthGoal
+from app.models.study_resource import StudyResource, ResourceView
 from app.models.user import User
 from app.services.llm_service import _get_llm_config, _get_client
 from app.services.prompts import build_resource_recommend_prompt
@@ -25,6 +27,19 @@ CATEGORY_NAMES = {
     "industry": "行业资讯",
     "campus": "校园信息",
 }
+
+
+class TrackEventIn(BaseModel):
+    item_type: str = Field(default="study", max_length=20)
+    item_id: int
+    action: str = Field(default="view", max_length=20)
+    duration_seconds: int = Field(default=0, ge=0, le=86400)
+
+
+class TrackEventOut(BaseModel):
+    ok: bool
+    view_count: int = 0
+    download_count: int = 0
 
 
 def _profile_keywords(user: User, db: Session) -> list[str]:
@@ -68,6 +83,20 @@ def _campus_item_to_resource(i: CampusImpressionItem) -> ResourceItem:
     )
 
 
+def _study_item_to_resource(r: StudyResource) -> ResourceItem:
+    """管理员发布的学习资源 → 资源中心统一条目。"""
+    return ResourceItem(
+        item_type="study",
+        item_id=r.id,
+        title=r.title,
+        category=r.category,
+        summary=r.description or "",
+        link=r.link_url or r.file_url,
+        source="学习资源",
+        extra={"resource_type": r.resource_type, "cover_url": r.cover_url},
+    )
+
+
 # ==================== 资源浏览 ====================
 
 @router.get("/items", response_model=list[ResourceItem])
@@ -82,8 +111,19 @@ def list_items(
     keyword = q.strip()
     result: list[ResourceItem] = []
 
-    # 学习资源：知识库问答 + 上传文档
+    # 学习资源：管理员发布的学习资源 + 知识库问答 + 上传文档
     if category in ("all", "learning"):
+        study_q = db.query(StudyResource).filter(StudyResource.status == "published")
+        if keyword:
+            like = f"%{keyword}%"
+            study_q = study_q.filter(or_(
+                StudyResource.title.like(like),
+                StudyResource.description.like(like),
+                StudyResource.category.like(like),
+            ))
+        for item in study_q.order_by(StudyResource.created_at.desc()).limit(100).all():
+            result.append(_study_item_to_resource(item))
+
         kb_q = db.query(KnowledgeItem)
         if keyword:
             like = f"%{keyword}%"
@@ -151,7 +191,7 @@ def create_favorite(
     current_user: User = Depends(get_current_user),
 ):
     if req.item_type not in ("knowledge", "announcement", "community", "campus",
-                             "papers", "agents", "opensource", "news"):
+                             "papers", "agents", "opensource", "news", "study"):
         raise HTTPException(400, "不支持的资源类型")
     # 去重：同一资源重复收藏直接幂等返回
     exists = db.query(ResourceFavorite).filter(
@@ -161,14 +201,26 @@ def create_favorite(
     ).first()
     if exists:
         return exists
+    title = req.title
+    category = req.category
+    summary = req.summary
+    link = req.link
+    if req.item_type == "study":
+        sr = db.query(StudyResource).filter(StudyResource.id == req.item_id).first()
+        if not sr:
+            raise HTTPException(404, "学习资源不存在")
+        title = sr.title
+        category = sr.category
+        summary = sr.description
+        link = sr.link_url or sr.file_url
     fav = ResourceFavorite(
         user_id=current_user.id,
         item_type=req.item_type,
         item_id=req.item_id,
-        title=req.title[:200],
-        category=req.category,
-        summary=req.summary[:500] if req.summary else None,
-        link=req.link,
+        title=title[:200],
+        category=category,
+        summary=summary[:500] if summary else None,
+        link=link,
     )
     db.add(fav)
     db.commit()
@@ -188,11 +240,89 @@ def delete_favorite(fav_id: int, db: Session = Depends(get_db), current_user: Us
     return {"message": "deleted"}
 
 
+@router.post("/track", response_model=TrackEventOut)
+def track_resource(
+    req: TrackEventIn,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """记录资源浏览/下载/收藏，作为学习记录、画像与管理员资源统计的来源。"""
+    if req.action not in ("view", "download", "favorite"):
+        raise HTTPException(400, "不支持的动作")
+    view_count = 0
+    download_count = 0
+    if req.item_type == "study":
+        sr = db.query(StudyResource).filter(StudyResource.id == req.item_id).first()
+        if not sr:
+            raise HTTPException(404, "学习资源不存在")
+        if req.action == "view":
+            sr.view_count = (sr.view_count or 0) + 1
+        elif req.action == "download":
+            sr.download_count = (sr.download_count or 0) + 1
+        view_count = sr.view_count or 0
+        download_count = sr.download_count or 0
+    db.add(ResourceView(
+        user_id=current_user.id,
+        item_type=req.item_type,
+        item_id=req.item_id,
+        action=req.action,
+        duration_seconds=req.duration_seconds,
+    ))
+    db.commit()
+    return TrackEventOut(ok=True, view_count=view_count, download_count=download_count)
+
+
+@router.get("/history")
+def list_learning_history(
+    limit: int = Query(50, ge=1, le=200),
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """我的学习记录：最近浏览/下载/收藏的资源。"""
+    rows = (
+        db.query(ResourceView)
+        .filter(ResourceView.user_id == current_user.id)
+        .order_by(ResourceView.created_at.desc())
+        .limit(limit)
+        .all()
+    )
+    study_ids = {r.item_id for r in rows if r.item_type == "study"}
+    study_titles = {
+        sr.id: sr.title
+        for sr in db.query(StudyResource.id, StudyResource.title).filter(StudyResource.id.in_(study_ids)).all()
+    } if study_ids else {}
+    kb_ids = {r.item_id for r in rows if r.item_type == "knowledge"}
+    kb_titles = {
+        item.id: item.question
+        for item in db.query(KnowledgeItem.id, KnowledgeItem.question).filter(KnowledgeItem.id.in_(kb_ids)).all()
+    } if kb_ids else {}
+    return [
+        {
+            "id": r.id,
+            "item_type": r.item_type,
+            "item_id": r.item_id,
+            "action": r.action,
+            "duration_seconds": r.duration_seconds,
+            "title": study_titles.get(r.item_id) or kb_titles.get(r.item_id) or f"资源 #{r.item_id}",
+            "created_at": r.created_at.isoformat() if r.created_at else None,
+        }
+        for r in rows
+    ]
+
+
 # ==================== 数字赋能：AI"为你发现"推荐流 ====================
 
 def _build_candidates(db: Session, limit: int = 45) -> list[ResourceItem]:
-    """候选池：学习资源 + 校园信息 + 行业相关"""
+    """候选池：管理员学习资源 + 知识库 + 校园信息 + 行业相关"""
     candidates: list[ResourceItem] = []
+    for sr in (
+        db.query(StudyResource)
+        .filter(StudyResource.status == "published")
+        .order_by(StudyResource.created_at.desc())
+        .limit(20)
+        .all()
+    ):
+        candidates.append(_study_item_to_resource(sr))
     for item in db.query(KnowledgeItem).order_by(KnowledgeItem.id.desc()).limit(20).all():
         candidates.append(_kb_item_to_resource(item))
     for item in db.query(CampusImpressionItem).order_by(CampusImpressionItem.id.desc()).limit(20).all():

@@ -361,8 +361,6 @@ def create_request(db: Session, teacher: User, payload) -> ScheduleChangeRequest
 
     teacher_row = db.query(User).filter(User.id == payload.teacher_id).first() if payload.teacher_id else teacher
     teacher_name = teacher_row.name if teacher_row else teacher.name
-    if kind == ScheduleChangeKind.ADD and teacher_row and teacher_row.role != UserRole.TEACHER:
-        raise ValueError("授课教师必须是教师账号")
 
     location = (payload.location if payload.location is not None else "") or (course.location if course else "")
     if kind == ScheduleChangeKind.SWAP:

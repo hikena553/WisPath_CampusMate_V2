@@ -13,6 +13,10 @@ export function deleteLeave(id: number) {
   return request.delete(`/leave/${id}`)
 }
 
+export function confirmLeaveReturn(id: number) {
+  return request.post(`/leave/${id}/return`)
+}
+
 export function getPendingLeaves(studentId?: number) {
   return request.get<LeaveRequestOut[]>('/leave/pending', { params: { student_id: studentId } })
 }
@@ -30,6 +34,29 @@ export function getAllLeaves(status?: string, studentId?: number) {
 
 export function analyzeLeave(id: number) {
   return request.get<{ suggestion: string; reason: string }>(`/leave/${id}/analyze`)
+}
+
+export interface LeaveSuggestion {
+  suggestion: 'approve' | 'review' | 'reject'
+  score: number
+  confidence: number
+  days: number
+  leave_type: string
+  leave_type_label: string
+  reason_length: number
+  recent_count: number
+  prior_rejected: number
+  overlap_count: number
+  reasons: string[]
+  risks: string[]
+  summary: string
+  suggested_reject_reason?: string | null
+  student_name?: string
+  student_class?: string | null
+}
+
+export function getLeaveSuggestion(id: number) {
+  return request.get<LeaveSuggestion>(`/leave/${id}/suggest`)
 }
 
 export interface LeaveStatsItem {

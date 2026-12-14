@@ -78,8 +78,19 @@
 
         <div class="panel">
           <div class="panel-head">
+            <span class="panel-title"><i></i>近 14 天运营趋势</span>
+            <span class="panel-note">活跃 / AI 消息 / 资源访问</span>
+          </div>
+          <div class="panel-body chart-body">
+            <VChart v-if="trendOption" :option="trendOption" autoresize style="height:100%;width:100%" />
+            <div v-else class="empty">暂无数据</div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head">
             <span class="panel-title"><i></i>每日资讯速览</span>
-            <button type="button" class="panel-more" @click="router.push('/admin/feeds')">资讯管理 »</button>
+            <button type="button" class="panel-more" @click="router.push('/admin/content?tab=list&type=feed')">内容管理 »</button>
           </div>
           <div class="panel-body feed-body">
             <div v-if="feedList.length" class="feed">
@@ -115,7 +126,7 @@
           <div class="panel-body scene">
             <CampusPromoAnimation
               :student-count="dashboard?.student_count ?? 0"
-              :teacher-count="dashboard?.teacher_count ?? 0"
+              :teacher-count="0"
               :college-count="dashboard?.college_count ?? 0"
               :conversation-count="dashboard?.conversation_count ?? 0"
               :knowledge-count="dashboard?.knowledge_count ?? 0"
@@ -125,7 +136,7 @@
             <span class="corner bl"></span><span class="corner br"></span>
             <div class="scene-bar">
               <span>平均响应 <b>{{ fmtLatency(dashboard?.avg_response_time) }}s</b></span>
-              <span>教师总数 <b>{{ fmt(dashboard?.teacher_count ?? 0) }}</b></span>
+              <span>管理员数 <b>{{ fmt(dashboard?.admin_count ?? 0) }}</b></span>
               <span>消息总量 <b>{{ fmt(dashboard?.message_count ?? 0) }}</b></span>
             </div>
           </div>
@@ -133,7 +144,7 @@
 
         <div class="panel">
           <div class="panel-head">
-            <span class="panel-title"><i></i>师生性别结构</span>
+            <span class="panel-title"><i></i>学生性别结构</span>
             <span class="panel-note">点击环形查看明细</span>
           </div>
           <div class="panel-body gender">
@@ -148,19 +159,6 @@
                 />
                 <div v-else class="empty">暂无数据</div>
                 <div class="gender-total"><b>{{ fmt(dashboard?.student_count ?? 0) }}</b><span>学生</span></div>
-              </div>
-            </div>
-            <div class="gender-item">
-              <div class="gender-chart">
-                <VChart
-                  v-if="teacherGenderOption"
-                  :option="teacherGenderOption"
-                  autoresize
-                  style="height:100%;width:100%"
-                  @click="(e: any) => onChartClick('teacher_gender', e)"
-                />
-                <div v-else class="empty">暂无数据</div>
-                <div class="gender-total"><b>{{ fmt(dashboard?.teacher_count ?? 0) }}</b><span>教师</span></div>
               </div>
             </div>
           </div>
@@ -182,7 +180,7 @@
             </div>
             <div class="agent-metrics">
               <div class="agent-metric"><span>学生人均消息</span><b>{{ avgMsgPerStudent }}</b></div>
-              <div class="agent-metric"><span>教师人均消息</span><b>{{ avgMsgPerTeacher }}</b></div>
+              <div class="agent-metric"><span>人均消息</span><b>{{ avgMsgPerStaff }}</b></div>
               <div class="agent-metric"><span>知识库条目</span><b>{{ fmt(dashboard?.knowledge_count ?? 0) }}</b></div>
               <div class="agent-metric"><span>文档资料</span><b>{{ fmt(dashboard?.document_count ?? 0) }}</b></div>
             </div>
@@ -248,20 +246,15 @@
                   <el-icon style="margin-right:6px"><User /></el-icon>
                   导出学生数据
                 </el-button>
-                <el-button type="success" :loading="exporting" class="hover-lift export-btn" @click="handleExport('teacher')">
-                  <el-icon style="margin-right:6px"><Users /></el-icon>
-                  导出教师数据
-                </el-button>
               </div>
             </div>
           </el-tab-pane>
 
           <el-tab-pane label="数据导入" name="import">
             <div class="dialog-section">
-              <p class="section-desc">从 Excel 文件导入用户数据（重复学号 / 工号将跳过）</p>
+              <p class="section-desc">从 Excel 文件导入学生数据（重复学号将跳过）</p>
               <el-radio-group v-model="importRole" style="margin-bottom:16px">
                 <el-radio-button value="student">导入学生</el-radio-button>
-                <el-radio-button value="teacher">导入教师</el-radio-button>
               </el-radio-group>
               <el-upload :show-file-list="false" :before-upload="handleImport" accept=".xlsx,.xls">
                 <el-button type="warning" :loading="importing" class="hover-lift">
@@ -287,9 +280,7 @@
                 <el-collapse-item title="导入模板格式说明" name="1">
                   <h4>学生：</h4>
                   <p>学号 | 姓名 | 学院 | 班级 | 性别 | 年龄 | 联系电话 | 籍贯 | QQ | 初始密码（可选）</p>
-                  <h4>教师：</h4>
-                  <p>工号 | 姓名 | 学院 | 性别 | 年龄 | 职称 | 所属单位 | 联系电话 | QQ | 初始密码（可选）</p>
-                  <p style="color:#999;font-size:12px">第一行为表头，重复学号 / 工号自动跳过；初始密码留空则使用 123456</p>
+                  <p style="color:#999;font-size:12px">第一行为表头，重复学号自动跳过；初始密码留空则使用 123456</p>
                   <p style="color:#999;font-size:12px">填写联系电话或 QQ 后，对应账号可在登录页一键登录；留空则只能账号密码登录</p>
                 </el-collapse-item>
               </el-collapse>
@@ -318,7 +309,7 @@
 import { ref, computed, onMounted, onBeforeUnmount } from 'vue'
 import { ElMessage } from 'element-plus'
 import { useRouter } from 'vue-router'
-import { getDashboardStats, exportData, importData, type DashboardStats, type ImportResult } from '@/api/admin'
+import { getDashboardStats, getDashboardTrends, exportData, importData, type DashboardStats, type DashboardTrends, type ImportResult } from '@/api/admin'
 import { getFeeds, type FeedItem } from '@/api/resources'
 import { usePolling } from '@/composables/usePolling'
 import CampusPromoAnimation from '@/components/home/CampusPromoAnimation.vue'
@@ -329,18 +320,19 @@ import {
 
 import { use } from 'echarts/core'
 import { CanvasRenderer } from 'echarts/renderers'
-import { PieChart, BarChart, GaugeChart, RadarChart } from 'echarts/charts'
+import { PieChart, BarChart, GaugeChart, RadarChart, LineChart } from 'echarts/charts'
 import { TooltipComponent, LegendComponent, GridComponent } from 'echarts/components'
 import VChart from 'vue-echarts'
 
 use([
-  CanvasRenderer, PieChart, BarChart, GaugeChart, RadarChart,
+  CanvasRenderer, PieChart, BarChart, GaugeChart, RadarChart, LineChart,
   TooltipComponent, LegendComponent, GridComponent,
 ])
 
 const router = useRouter()
 
 const dashboard = ref<DashboardStats | null>(null)
+const trends = ref<DashboardTrends | null>(null)
 const refreshAt = ref('')
 const reducedMotion = typeof window !== 'undefined'
   && window.matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -369,10 +361,11 @@ const CRISIS_META: { key: string; label: string; color: string }[] = [
   { key: 'severe', label: '严重', color: '#f56c6c' },
   { key: 'moderate', label: '中等', color: '#e6a23c' },
   { key: 'mild', label: '轻微', color: '#409eff' },
-  { key: 'none', label: '正常', color: '#67c23a' },
+  { key: 'normal', label: '正常', color: '#67c23a' },
+  { key: 'none', label: '未评估', color: '#c0c4cc' },
 ]
 const CRISIS_LABELS: Record<string, string> = {
-  severe: '严重', moderate: '中等', mild: '轻微', none: '无',
+  severe: '严重', moderate: '中等', mild: '轻微', normal: '正常', none: '未评估',
 }
 
 const crisisRows = computed(() => {
@@ -391,7 +384,9 @@ const crisisFocus = computed(() =>
     .reduce((sum, s) => sum + s.count, 0)
 )
 const crisisTracked = computed(() =>
-  (dashboard.value?.crisis_stats ?? []).reduce((sum, s) => sum + s.count, 0)
+  (dashboard.value?.crisis_stats ?? [])
+    .filter(s => s.level !== 'none')
+    .reduce((sum, s) => sum + s.count, 0)
 )
 
 /* ===== 核心指标 ===== */
@@ -399,7 +394,7 @@ const kpiCards = computed(() => {
   const d = dashboard.value
   return [
     { label: '学生总数', value: d?.student_count ?? 0, unit: '人', tag: '在册学籍', icon: Users, color: '#409eff', to: '/admin/students' },
-    { label: '教师总数', value: d?.teacher_count ?? 0, unit: '人', tag: '在职教职工', icon: User, color: '#67c23a', to: '/admin/teachers' },
+    { label: '管理员数', value: d?.admin_count ?? 0, unit: '人', tag: '平台账号', icon: User, color: '#67c23a', to: '' },
     { label: '学院总数', value: d?.college_count ?? 0, unit: '个', tag: '组织架构', icon: School, color: '#e6a23c', to: '/admin/organizations' },
     { label: '知识库条目', value: d?.knowledge_count ?? 0, unit: '条', tag: '问答语料', icon: FileText, color: '#764ba2', to: '/admin/knowledge' },
     { label: '文档资料', value: d?.document_count ?? 0, unit: '份', tag: '向量索引', icon: Files, color: '#17becf', to: '/admin/knowledge' },
@@ -415,10 +410,11 @@ const avgMsgPerStudent = computed(() => {
   if (!d || !d.student_count) return '0.0'
   return (d.message_count / d.student_count).toFixed(1)
 })
-const avgMsgPerTeacher = computed(() => {
+const avgMsgPerStaff = computed(() => {
   const d = dashboard.value
-  if (!d || !d.teacher_count) return '0.0'
-  return (d.message_count / d.teacher_count).toFixed(1)
+  const staff = (d?.student_count ?? 0) + (d?.admin_count ?? 0)
+  if (!d || !staff) return '0.0'
+  return (d.message_count / staff).toFixed(1)
 })
 
 /* ===== 图表通用 ===== */
@@ -471,9 +467,23 @@ const studentGenderOption = computed(() => {
   const stats = dashboard.value?.student_gender_stats
   return stats ? makePieOption(stats, GENDER_COLORS) : null
 })
-const teacherGenderOption = computed(() => {
-  const stats = dashboard.value?.teacher_gender_stats
-  return stats ? makePieOption(stats, GENDER_COLORS) : null
+
+/* ===== 近 14 天运营趋势 ===== */
+const trendOption = computed(() => {
+  const t = trends.value
+  if (!t?.days?.length) return null
+  return {
+    tooltip: { trigger: 'axis' as const, ...TOOLTIP },
+    legend: { data: ['活跃用户', 'AI 消息', '资源访问'], top: 0, textStyle: { fontSize: 11 } },
+    grid: { left: 8, right: 12, top: 30, bottom: 4, containLabel: true },
+    xAxis: { type: 'category' as const, data: t.days.map(d => d.slice(5)), axisLabel: { fontSize: 10 } },
+    yAxis: { type: 'value' as const, splitLine: { lineStyle: { color: '#eef0f3' } } },
+    series: [
+      { name: '活跃用户', type: 'line' as const, smooth: true, data: t.dau, itemStyle: { color: '#4d6bfe' } },
+      { name: 'AI 消息', type: 'line' as const, smooth: true, data: t.messages, itemStyle: { color: '#16a34a' } },
+      { name: '资源访问', type: 'line' as const, smooth: true, data: t.resource_views, itemStyle: { color: '#d97706' } },
+    ],
+  }
 })
 
 /* ===== 各学院学生分布 ===== */
@@ -583,7 +593,7 @@ const agentRadarOption = computed(() => {
     { name: '知识储备', value: d.knowledge_count ?? 0 },
     { name: '文档资源', value: d.document_count ?? 0 },
     { name: '学生覆盖', value: d.student_count ?? 0 },
-    { name: '师资覆盖', value: d.teacher_count ?? 0 },
+    { name: '学院覆盖', value: d.college_count ?? 0 },
   ]
   const max = Math.max(...raw.map(r => r.value), 1)
   return {
@@ -693,10 +703,9 @@ function openCrisisDetail(level: string) {
   detailNameLabel.value = '等级'
   detailValueLabel.value = '人数'
   detailProgressColor.value = CRISIS_META.find(m => m.key === level)?.color ?? '#409eff'
-  detailData.value = (d.crisis_stats ?? []).map(s => ({
-    name: CRISIS_LABELS[s.level] ?? s.level,
-    value: s.count,
-  }))
+  detailData.value = (d.crisis_stats ?? [])
+    .filter(s => s.level === level)
+    .map(s => ({ name: CRISIS_LABELS[s.level] ?? s.level, value: s.count }))
   detailVisible.value = true
 }
 
@@ -715,14 +724,9 @@ function onChartClick(chartType: string, event: any) {
     detailNameLabel.value = '性别'
     detailValueLabel.value = '人数'
     detailProgressColor.value = '#409eff'
-    detailData.value = Object.entries(d.student_gender_stats ?? {}).map(([k, v]) => ({ name: k, value: v }))
-    detailVisible.value = true
-  } else if (chartType === 'teacher_gender') {
-    detailTitle.value = `教师性别明细 · ${event.name}`
-    detailNameLabel.value = '性别'
-    detailValueLabel.value = '人数'
-    detailProgressColor.value = '#f78989'
-    detailData.value = Object.entries(d.teacher_gender_stats ?? {}).map(([k, v]) => ({ name: k, value: v }))
+    detailData.value = Object.entries(d.student_gender_stats ?? {})
+      .filter(([k]) => k === event.name)
+      .map(([k, v]) => ({ name: k, value: v }))
     detailVisible.value = true
   }
 }
@@ -730,12 +734,12 @@ function onChartClick(chartType: string, event: any) {
 /* ===== 导入 / 导出 ===== */
 const exporting = ref(false)
 const importing = ref(false)
-const importRole = ref<'student' | 'teacher'>('student')
+const importRole = ref<'student'>('student')
 const importResult = ref<ImportResult | null>(null)
 const dataDialogVisible = ref(false)
 const dataDialogTab = ref('export')
 
-async function handleExport(role: 'student' | 'teacher') {
+async function handleExport(role: 'student') {
   exporting.value = true
   try {
     const data = await exportData(role)
@@ -752,7 +756,7 @@ async function handleExport(role: 'student' | 'teacher') {
     const url = window.URL.createObjectURL(blob)
     const a = document.createElement('a')
     a.href = url
-    a.download = role === 'student' ? '学生数据.xlsx' : '教师数据.xlsx'
+    a.download = '学生数据.xlsx'
     a.click()
     window.URL.revokeObjectURL(url)
     ElMessage.success('导出成功')
@@ -791,11 +795,18 @@ async function loadDashboard(notify = false) {
   if (refreshing.value) return
   refreshing.value = true
   try {
-    dashboard.value = await getDashboardStats()
-    refreshAt.value = new Date().toLocaleTimeString('zh-CN', { hour12: false })
-    if (notify) ElMessage.success('数据已刷新')
-  } catch {
-    ElMessage.error('数据加载失败')
+    const [stats, trendData] = await Promise.allSettled([
+      getDashboardStats(),
+      getDashboardTrends(14),
+    ])
+    if (stats.status === 'fulfilled') dashboard.value = stats.value
+    if (trendData.status === 'fulfilled') trends.value = trendData.value
+    const anyOk = stats.status === 'fulfilled' || trendData.status === 'fulfilled'
+    if (anyOk) refreshAt.value = new Date().toLocaleTimeString('zh-CN', { hour12: false })
+    if (notify) {
+      if (anyOk) ElMessage.success('数据已刷新')
+      else ElMessage.error('数据加载失败')
+    }
   } finally {
     refreshing.value = false
   }
@@ -814,6 +825,14 @@ async function pollStats() {
   }
 }
 
+async function loadTrends() {
+  try {
+    trends.value = await getDashboardTrends(14)
+  } catch {
+    // 趋势失败不影响 KPI 与资讯
+  }
+}
+
 const { start: startPolling, stop: stopPolling } = usePolling(pollStats, STATS_POLL_INTERVAL)
 
 // 页面切到后台时暂停轮询，回到前台立即刷新一次，减少无谓请求
@@ -828,6 +847,7 @@ function handleRefresh() {
 
 onMounted(() => {
   startPolling()          // 立即拉取一次统计，并每 30 秒自动刷新
+  void loadTrends()       // 首屏同时加载 14 天趋势
   loadFeeds()             // 首页「每日资讯速览」单独加载
   document.addEventListener('visibilitychange', handleVisibility)
 })

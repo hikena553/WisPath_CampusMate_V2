@@ -5,6 +5,7 @@
         <span class="lg-item"><i class="lg-dot station"></i>资讯站</span>
         <span class="lg-item"><i class="lg-dot account"></i>资讯账号</span>
         <span class="lg-item"><i class="lg-dot source"></i>资讯源连接</span>
+        <span class="lg-item"><i class="lg-dot circle"></i>学生圈子</span>
         <span class="lg-tip">画布无边界 · 拖动节点排版 · 滚轮平移 · Ctrl+滚轮或 ± 缩放 · 连线中点 × 可断开（停止抓取与展示，内容保留）</span>
       </div>
       <div class="zoom-bar">
@@ -39,18 +40,19 @@
             :key="e.key"
             :d="e.d"
             class="board-edge"
-            :class="e.kind === 'station' ? 'edge-station' : 'edge-source'"
+            :class="e.kind === 'station' ? 'edge-station' : e.kind === 'circle' ? 'edge-circle' : 'edge-source'"
           />
         </svg>
-        <button
-          v-for="e in edges"
-          :key="'cut-' + e.key"
-          class="edge-cut"
-          :style="{ left: e.mx + 'px', top: e.my + 'px' }"
-          :title="e.kind === 'station' ? '断开资讯站与账号的连接（不删除账号）' : '断开账号与资讯源的连接（不删除资讯源）'"
-          @pointerdown.stop
-          @click.stop="cutEdge(e)"
-        >×</button>
+        <template v-for="e in edges" :key="'cut-' + e.key">
+          <button
+            v-if="e.kind !== 'circle'"
+            class="edge-cut"
+            :style="{ left: e.mx + 'px', top: e.my + 'px' }"
+            :title="e.kind === 'station' ? '断开资讯站与账号的连接（不删除账号）' : '断开账号与资讯源的连接（不删除资讯源）'"
+            @pointerdown.stop
+            @click.stop="cutEdge(e)"
+          >×</button>
+        </template>
 
         <!-- 一级：绵小城 AI 资讯站 -->
         <div
@@ -193,6 +195,35 @@
           </div>
         </div>
 
+        <!-- 学生圈子分组：资讯站 → 学习圈子 → 各学生圈子 -->
+        <div
+          class="group-node"
+          :class="{ dragging: isDragging('g:study') }"
+          :style="{ left: posOf('g:study').x + 'px', top: posOf('g:study').y + 'px', width: GROUP_W + 'px' }"
+          @pointerdown="onNodePointerDown('g:study', $event, GROUP_W, GROUP_H)"
+        >
+          <div class="group-badge">圈子分组</div>
+          <div class="group-name">学习圈子</div>
+          <div class="group-meta">{{ circles.length }} 个学生圈子</div>
+        </div>
+
+        <!-- 学生自建圈子：画布内同步节点（不参与抓取，仅承载学生内容） -->
+        <div
+          v-for="c in circles"
+          :key="'c' + c.id"
+          class="circle-node"
+          :class="{ dragging: isDragging('c:' + c.id) }"
+          :style="{ left: posOf('c:' + c.id).x + 'px', top: posOf('c:' + c.id).y + 'px', width: CIRCLE_W + 'px' }"
+          @pointerdown="onNodePointerDown('c:' + c.id, $event, CIRCLE_W, 116)"
+        >
+          <div class="circle-node-top">
+            <span class="circle-node-badge">学生圈子</span>
+            <span class="circle-node-cat">{{ c.category }}</span>
+          </div>
+          <div class="circle-node-name" :title="c.name">{{ c.name }}</div>
+          <div class="circle-node-meta">圈主 {{ c.owner_name || '—' }} · {{ c.member_count }} 人</div>
+        </div>
+
         <!-- 三级：资讯源连接 -->
         <template v-for="row in accounts" :key="'lgroup' + row.id">
           <div
@@ -254,12 +285,15 @@ import type {
   MediaSourceLink,
   MediaStationConfig,
 } from '@/api/admin'
+import type { CommunityCircle } from '@/api/community'
 
 const props = defineProps<{
   station: MediaStationConfig
   accounts: MediaAccountGraph[]
   sources: MediaGraphSource[]
   publishingId: number | null
+  /** 学生自建圈子：作为画布节点同步展示，不参与抓取 */
+  circles: CommunityCircle[]
 }>()
 
 const emit = defineEmits<{
@@ -357,8 +391,8 @@ const contentBounds = computed(() => {
   const keys = new Set([...Object.keys(autoPos.value), ...Object.keys(layout.pos)])
   keys.forEach((key) => {
     const p = posOf(key)
-    const w = key === 's' ? STATION_W : key.startsWith('a:') ? CARD_W : LINK_W
-    const h = key === 's' ? 260 : key.startsWith('a:') ? 240 : LINK_H
+    const w = key === 's' ? STATION_W : key.startsWith('a:') ? CARD_W : key.startsWith('c:') ? CIRCLE_W : key.startsWith('g:') ? GROUP_W : LINK_W
+    const h = key === 's' ? 260 : key.startsWith('a:') ? 240 : key.startsWith('c:') ? 116 : key.startsWith('g:') ? GROUP_H : LINK_H
     minX = Math.min(minX, p.x)
     minY = Math.min(minY, p.y)
     maxX = Math.max(maxX, p.x + w)
@@ -386,6 +420,9 @@ const CARD_W = 252
 const LINK_W = 212
 const LINK_H = 138
 const STATION_W = 306
+const CIRCLE_W = 220
+const GROUP_W = 200
+const GROUP_H = 104
 
 // ---------- 位置记忆（本地浏览器） ----------
 const LS_KEY = 'admin.mediaBoardLayout.v3'
@@ -469,6 +506,13 @@ const autoPos = computed<Record<string, Pos>>(() => {
   // 资讯站纵向居中于两列账号之间
   const totalH = Math.max(...bottom, 620)
   map.s = { x: 60, y: Math.max(60, (totalH - 260) / 2) }
+
+  // 学生圈子分支：资讯站 → 学习圈子分组 → 各学生圈子
+  const groupY = Math.max(map.s.y + 320, 240)
+  map['g:study'] = { x: 60, y: groupY }
+  props.circles.forEach((c, i) => {
+    map[`c:${c.id}`] = { x: 400 + i * 240, y: groupY }
+  })
   return map
 })
 
@@ -686,8 +730,8 @@ onBeforeUnmount(() => {
 // ---------- 连线 ----------
 interface Edge {
   key: string
-  kind: 'station' | 'link'
-  account: MediaAccountGraph
+  kind: 'station' | 'link' | 'circle'
+  account?: MediaAccountGraph
   link?: MediaSourceLink
   d: string
   mx: number
@@ -722,11 +766,26 @@ const edges = computed<Edge[]>(() => {
       out.push({ key: `l-${link.id}`, kind: 'link', account: acc, link, ...c })
     })
   })
+  // 学生圈子分支：资讯站 → 学习圈子分组 → 各学生圈子（结构连线，不可断开）
+  const gp = posOf('g:study')
+  out.push({
+    key: 's-g',
+    kind: 'circle',
+    ...curve(sp.x + STATION_W, sp.y + 110, gp.x, gp.y + GROUP_H / 2),
+  })
+  props.circles.forEach((c) => {
+    const cp = posOf(`c:${c.id}`)
+    out.push({
+      key: `g-${c.id}`,
+      kind: 'circle',
+      ...curve(gp.x + GROUP_W, gp.y + GROUP_H / 2, cp.x, cp.y + 58),
+    })
+  })
   return out
 })
 
 function cutEdge(e: Edge) {
-  if (e.kind === 'station') {
+  if (e.kind === 'station' && e.account) {
     emit('toggle-station-link', e.account, false)
     return
   }
@@ -775,6 +834,9 @@ defineExpose({ resetLayout, resetView })
 }
 .lg-dot.source {
   background: #b9c8f5;
+}
+.lg-dot.circle {
+  background: #8fa4ff;
 }
 .lg-tip {
   color: #a5aec1;
@@ -866,6 +928,10 @@ defineExpose({ resetLayout, resetView })
 }
 .edge-source {
   stroke: #c4d2f5;
+}
+.edge-circle {
+  stroke: #8fa4ff;
+  stroke-width: 1.4;
 }
 
 /* 连线中点断开按钮：默认低调，hover 才凸显 */
@@ -1052,6 +1118,60 @@ defineExpose({ resetLayout, resetView })
   border: 1px solid #e3e8f7;
   border-radius: 12px;
 }
+/* 学生自建圈子节点：画布内虚线卡片，无资讯源、不参与抓取 */
+.circle-node {
+  position: absolute;
+  padding: 12px 14px;
+  border: 1px dashed #b8c4f8;
+  border-radius: 14px;
+  background: linear-gradient(180deg, #f7f9ff, #fff);
+  box-shadow: 0 4px 14px rgba(17, 19, 24, .05);
+  cursor: grab;
+  user-select: none;
+}
+.circle-node.dragging { cursor: grabbing; }
+/* 学习圈子分组节点：资讯站与学生圈子之间的稳定父节点 */
+.group-node {
+  position: absolute;
+  padding: 12px 14px;
+  border: 1px solid #cdd8ff;
+  border-radius: 14px;
+  background: linear-gradient(160deg, #eef2ff, #f8faff);
+  box-shadow: 0 6px 18px rgba(77, 107, 254, .12);
+  cursor: grab;
+  user-select: none;
+}
+.group-node.dragging { cursor: grabbing; }
+.group-badge {
+  display: inline-block;
+  padding: 1px 7px;
+  border-radius: 6px;
+  background: #4d6bfe;
+  color: #fff;
+  font-size: 10px;
+  font-weight: 700;
+}
+.group-name { margin-top: 6px; font-size: 15px; font-weight: 750; color: #1f2430; }
+.group-meta { margin-top: 4px; font-size: 11px; color: #7b86a3; }
+.circle-node-top { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-bottom: 6px; }
+.circle-node-badge {
+  padding: 1px 7px;
+  border-radius: 6px;
+  background: #eef2ff;
+  color: #4d6bfe;
+  font-size: 10px;
+  font-weight: 700;
+}
+.circle-node-cat { font-size: 10px; color: #98a2b3; }
+.circle-node-name {
+  font-size: 14px;
+  font-weight: 700;
+  color: #1f2430;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.circle-node-meta { margin-top: 4px; font-size: 11px; color: #98a2b3; }
 .node-actions {
   position: absolute;
   top: 8px;

@@ -24,19 +24,10 @@ from app.models.user import User, UserRole
 def resolve_teacher_id(db: Session, name: str | None) -> int | None:
     """姓名 → 教师账号 id。
 
-    只在「姓名唯一命中且角色为教师」时返回 id，其余一律返回 None：
-    同名教师、姓名为空、账号尚未创建都属于无法确定的情况，猜错比空着更糟——
-    空着只影响本人的课表完整性，猜错会把课挂到别人名下。
+    教师端已下线：不再把课程姓名解析到账号，课程保留 ``Course.teacher`` 姓名字段，
+    避免历史课程因账号删除而失去归属。
     """
-    if not name or not name.strip():
-        return None
-    rows = (
-        db.query(User.id)
-        .filter(User.role == UserRole.TEACHER, User.name == name.strip())
-        .limit(2)
-        .all()
-    )
-    return rows[0][0] if len(rows) == 1 else None
+    return None
 
 
 def teacher_course_filter(teacher: User):

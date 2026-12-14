@@ -313,14 +313,17 @@
             />
             <div v-for="(hit, i) in ragHits" :key="i" class="rag-item">
               <div class="rag-item-head">
-                <el-tag :type="hit.type === 'qa' ? 'success' : 'warning'" size="small" effect="dark">
-                  {{ hit.type === 'qa' ? '智能问答' : '文档分块' }}
+                <el-tag :type="hit.type === 'qa' ? 'success' : hit.type === 'document' ? 'warning' : 'info'" size="small" effect="dark">
+                  {{ hit.type === 'qa' ? '智能问答' : hit.type === 'document' ? '文档分块' : hit.type === 'feed' ? '校园资讯' : '学习资源' }}
                 </el-tag>
                 <template v-if="hit.type === 'qa'">
                   <span class="rag-cat" v-if="hit.category">{{ hit.category }}</span>
                 </template>
-                <template v-else>
+                <template v-else-if="hit.type === 'document'">
                   <span class="rag-cat">文档 #{{ hit.document_id }}</span>
+                </template>
+                <template v-else>
+                  <span class="rag-cat">#{{ hit.id }}</span>
                 </template>
                 <span class="rag-score" v-if="hit.score !== null && hit.score !== undefined">相似度 {{ hit.score.toFixed(3) }}</span>
               </div>
@@ -329,7 +332,9 @@
                 <div class="rag-answer">{{ hit.answer }}</div>
               </template>
               <template v-else>
+                <div v-if="hit.title" class="rag-question">{{ hit.title }}</div>
                 <div class="rag-answer">{{ hit.content }}</div>
+                <a v-if="hit.url" :href="hit.url" target="_blank" rel="noopener" class="rag-link">查看原文 →</a>
               </template>
             </div>
           </div>
@@ -520,10 +525,13 @@ async function doRagSearch() {
   ragLoading.value = true
   ragSearched.value = true
   try {
-    const res = await searchKnowledgeRaw(q, ragLimit.value)
+    const res = await searchKnowledgeRaw(q, ragLimit.value, true)
     ragHits.value = res.results
     ragTraceId.value = res.trace_id
     ragMeta.value = res.meta
+  } catch {
+    ragHits.value = []
+    ElMessage.error('检索失败，请检查向量服务或稍后重试')
   } finally {
     ragLoading.value = false
   }
@@ -695,6 +703,7 @@ async function handleSubmit() {
     }
     dialogVisible.value = false
     loadItems()
+    loadIndexStatus()
   } catch (error) {
     console.error('操作失败:', error)
     ElMessage.error('操作失败')
@@ -708,6 +717,7 @@ async function deleteItem(id: number) {
     await deleteKnowledgeItem(id)
     ElMessage.success('删除成功')
     loadItems()
+    loadIndexStatus()
   } catch (error) {
     console.error('删除失败:', error)
     ElMessage.error('删除失败')
@@ -994,6 +1004,7 @@ onMounted(() => {
   color: #8a94a6;
 }
 
+.rag-link { display: inline-block; margin-top: 6px; color: #2563eb; font-size: 12px; }
 .rag-score {
   font-size: 12px;
   color: #f59e0b;

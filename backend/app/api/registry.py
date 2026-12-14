@@ -37,12 +37,13 @@ from app.api.emotions import router as emotions_router
 from app.api.approval import router as approval_router
 from app.api.material import router as material_router
 from app.api.branding import router as branding_router
-from app.api.teacher_task import router as teacher_task_router
 from app.api.care_record import router as care_record_router
-from app.api.teacher_portfolio import router as teacher_portfolio_router
 from app.api.peer_survey import router as peer_survey_router
 from app.api.care_center import router as care_center_router
 from app.api.care_student import router as care_student_router
+from app.api.care_psychology import router as care_psychology_router
+from app.api.care_ai import router as care_ai_router
+from app.api.care_export import router as care_export_router
 from app.api.guardian import router as guardian_router
 from app.api.help_request import router as help_request_router
 from app.api.ml_training import router as ml_training_router
@@ -51,16 +52,18 @@ from app.api.study_room import router as study_room_router
 # 社交关系（关注 / 取关 / 通讯录 / 推荐 / 论坛互动消息）——
 # 上一次改登记表时被顺手删掉，导致 /api/social/* 整片 404、关注按钮点了没反应
 from app.api.social import router as social_router
-from app.api.teaching import router as teaching_router
-# 排课调整（教师的调课 / 增课申请 → 管理员审批 → 写回正式课表）
-from app.api.schedule_change import router as schedule_change_router
-from app.api.teacher_me import router as teacher_me_router
+# 跟进任务（请假 / 学业预警创建的公共待办）
+from app.api.teacher_task import router as teacher_task_router
 from app.api.teacher_ai import router as teacher_ai_router
 # 实时推送（SSE）：工作台/工作量等数据的变更通知，取代首页 30 秒全量轮询
 from app.api.realtime import router as realtime_router
 from app.api.proactive import router as proactive_router
 from app.api.study_resource import router as study_resource_router
 from app.api.mentor import router as mentor_router
+from app.api.academic_warning import router as academic_warning_router
+from app.api.curriculum import router as curriculum_router
+from app.api.retake import router as retake_router
+from app.api.external_platform import router as external_platform_router
 
 # 业务模块路由：按领域聚合登记，新增模块在此追加一行即可
 ROUTERS = [
@@ -100,26 +103,29 @@ ROUTERS = [
     approval_router,
     material_router,
     branding_router,
-    teacher_task_router,
     care_record_router,
-    teacher_portfolio_router,
     peer_survey_router,
     care_center_router,
     care_student_router,
+    care_psychology_router,
+    care_ai_router,
+    care_export_router,
     guardian_router,
     help_request_router,
     ml_training_router,
     badge_router,
     study_room_router,
     social_router,
-    teaching_router,
-    schedule_change_router,
-    teacher_me_router,
+    teacher_task_router,
     teacher_ai_router,
     realtime_router,
     proactive_router,
     study_resource_router,
     mentor_router,
+    academic_warning_router,
+    curriculum_router,
+    retake_router,
+    external_platform_router,
 ]
 
 

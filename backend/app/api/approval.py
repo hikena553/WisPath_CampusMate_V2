@@ -14,7 +14,7 @@ from app.models.leave import LeaveRequest, LeaveStatus
 from app.models.service import ServiceTicket, TicketStatus
 from app.models.material import MaterialArchive, MaterialStatus
 from app.models.notification import NotificationType
-from app.models.approval import ApprovalFlow, ApprovalFlowNode
+from app.models.approval import ApprovalFlow, ApprovalFlowNode, ApprovalInstance
 from app.services import approval_service
 
 router = APIRouter(prefix="/api/approval", tags=["统一审批"])
@@ -35,6 +35,8 @@ class FlowNodeIn(BaseModel):
     approver_id: int | None = None
     approver_role: str | None = None
     mode: str = "any"  # any / all
+    pos_x: int | None = None
+    pos_y: int | None = None
 
 
 class FlowIn(BaseModel):
@@ -43,7 +45,7 @@ class FlowIn(BaseModel):
     nodes: list[FlowNodeIn]
 
 
-FLOW_KINDS = {"leave", "ticket", "material", "schedule"}
+FLOW_KINDS = {"leave", "ticket", "material"}
 
 
 # 数据级可见性收敛（本人所带学生）统一由 service 实现，api 层只做装配。
@@ -99,6 +101,11 @@ def _ticket_items(user: User, db: Session, status: str | None, student_id: int |
             "status": t.status.value if hasattr(t.status, "value") else str(t.status),
             "created_at": t.created_at.isoformat() if t.created_at else "",
             "detail": t.content or "",
+            "attachments": t.attachments or ([t.attachment] if t.attachment else []),
+            "form_data": t.form_data or {},
+            "approver_name": t.approver_name or "",
+            "review_comment": t.review_comment or "",
+            "updated_at": t.updated_at.isoformat() if t.updated_at else "",
         })
     return items
 
@@ -124,6 +131,10 @@ def _material_items(user: User, db: Session, status: str | None, student_id: int
             "status": m.status.value if hasattr(m.status, "value") else str(m.status),
             "created_at": m.created_at.isoformat() if m.created_at else "",
             "detail": m.remark or "",
+            "attachments": [m.file_url] if m.file_url else [],
+            "file_name": m.file_name or "",
+            "reject_reason": m.reject_reason or "",
+            "updated_at": m.updated_at.isoformat() if m.updated_at else "",
         })
     return items
 
@@ -133,10 +144,14 @@ def list_flows(
     user: User = Depends(require_role(UserRole.ADMIN)),
     db: Session = Depends(get_db),
 ):
-    """管理端：查看四类业务的审批流程与节点。"""
-    flows = db.query(ApprovalFlow).order_by(ApprovalFlow.business_type).all()
+    """管理端：查看四类业务的审批流程与节点（每类业务只返回最新版本）。"""
+    flows = db.query(ApprovalFlow).order_by(ApprovalFlow.id.desc()).all()
     out = []
+    seen: set[str] = set()
     for f in flows:
+        if f.business_type in seen:
+            continue
+        seen.add(f.business_type)
         nodes = (
             db.query(ApprovalFlowNode)
             .filter(ApprovalFlowNode.flow_id == f.id)
@@ -155,6 +170,8 @@ def list_flows(
                     "approver_id": n.approver_id,
                     "approver_role": n.approver_role,
                     "mode": n.mode,
+                    "pos_x": n.pos_x,
+                    "pos_y": n.pos_y,
                 }
                 for n in nodes
             ],
@@ -177,23 +194,41 @@ def upsert_flow(
     seqs = [n.seq for n in payload.nodes]
     if len(seqs) != len(set(seqs)) or min(seqs) < 1:
         raise HTTPException(400, "节点顺序必须从 1 开始且不重复")
-    flow = (
+    current = (
         db.query(ApprovalFlow)
         .filter(ApprovalFlow.business_type == business_type)
-        .order_by(ApprovalFlow.id)
+        .order_by(ApprovalFlow.id.desc())
         .first()
     )
-    if flow is None:
-        flow = ApprovalFlow(business_type=business_type, name=payload.name, enabled=payload.enabled)
-        db.add(flow)
-        db.commit()
-        db.refresh(flow)
-    else:
+    has_instances = bool(
+        current
+        and db.query(ApprovalInstance.id)
+        .filter(ApprovalInstance.flow_id == current.id)
+        .first()
+    )
+
+    if current is not None and not has_instances:
+        # 还没有任何审批实例：原地更新，避免产生无意义的历史版本
+        flow = current
         flow.name = payload.name
         flow.enabled = payload.enabled
-    db.query(ApprovalFlowNode).filter(ApprovalFlowNode.flow_id == flow.id).delete(
-        synchronize_session=False
-    )
+        db.query(ApprovalFlowNode).filter(ApprovalFlowNode.flow_id == flow.id).delete(
+            synchronize_session=False
+        )
+    else:
+        # 已有在途/历史实例：创建新版本并停用旧版本。
+        # 旧实例仍引用旧 flow_id，按旧节点继续审批；新申请走新版本，形成版本闭环。
+        db.query(ApprovalFlow).filter(
+            ApprovalFlow.business_type == business_type
+        ).update({ApprovalFlow.enabled: False}, synchronize_session=False)
+        flow = ApprovalFlow(
+            business_type=business_type,
+            name=payload.name,
+            enabled=payload.enabled,
+        )
+        db.add(flow)
+        db.flush()
+
     for n in sorted(payload.nodes, key=lambda x: x.seq):
         db.add(ApprovalFlowNode(
             flow_id=flow.id,
@@ -203,9 +238,16 @@ def upsert_flow(
             approver_id=n.approver_id,
             approver_role=n.approver_role,
             mode=n.mode if n.mode in ("any", "all") else "any",
+            pos_x=n.pos_x,
+            pos_y=n.pos_y,
         ))
     db.commit()
-    return {"message": "流程已保存", "business_type": business_type}
+    return {
+        "message": "流程已保存",
+        "business_type": business_type,
+        "flow_id": flow.id,
+        "versioned": bool(has_instances),
+    }
 
 
 @router.get("/pending")
@@ -213,7 +255,7 @@ def pending_list(
     status: str | None = Query(None),
     kind: str | None = Query(None),
     student_id: int | None = Query(None, description="按学生过滤，闭环用"),
-    user: User = Depends(require_role(UserRole.TEACHER, UserRole.ADMIN)),
+    user: User = Depends(require_role(UserRole.ADMIN)),
     db: Session = Depends(get_db),
 ):
     """教师/管理员：聚合待处理（或按状态/类型筛选）的申请列表。"""
@@ -237,7 +279,7 @@ def review_item(
     kind: str,
     item_id: int,
     req: ReviewRequest,
-    user: User = Depends(require_role(UserRole.TEACHER, UserRole.ADMIN)),
+    user: User = Depends(require_role(UserRole.ADMIN)),
     db: Session = Depends(get_db),
 ):
     """统一审核：approve / reject。审核后站内通知申请人。"""
@@ -333,7 +375,7 @@ def review_item(
 def approval_stats(
     days: int = Query(30, ge=1, le=3650),
     student_id: int | None = Query(None, description="按学生过滤，闭环用"),
-    user: User = Depends(require_role(UserRole.TEACHER, UserRole.ADMIN)),
+    user: User = Depends(require_role(UserRole.ADMIN)),
     db: Session = Depends(get_db),
 ):
     """数据统计（薄路由）：口径与聚合全部在 services/approval_service.py。

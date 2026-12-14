@@ -51,7 +51,7 @@ const title = computed(() => {
   return state.value === 'success' ? '登录成功' : 'QQ 登录未完成'
 })
 
-const roleMap: Record<string, string> = { student: '/student', teacher: '/teacher', admin: '/admin' }
+const roleMap: Record<string, string> = { student: '/student', admin: '/admin' }
 
 onMounted(async () => {
   const error = typeof route.query.error === 'string' ? route.query.error : ''

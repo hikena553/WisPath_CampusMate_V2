@@ -17,10 +17,12 @@ from app.api.admin.feeds import router as _feeds_router
 from app.api.admin.media_accounts import router as _media_accounts_router
 from app.api.admin.media_station import router as _media_station_router
 from app.api.admin.system import router as _system_router
-from app.api.admin.tasks import router as _tasks_router
 from app.api.admin.password_reset import router as _password_reset_router
 from app.api.admin.messages import router as _messages_router
 from app.api.admin.grades import router as _grades_router
+from app.api.admin.curriculum import router as _curriculum_router
+from app.api.admin.agents import router as _agents_router
+from app.api.admin.contents import router as _contents_router
 
 # 聚合路由：前缀只在这里声明一次；子 router 按原 admin.py 的顺序 include
 router = APIRouter(prefix="/api/admin", tags=["admin"])
@@ -33,9 +35,11 @@ router.include_router(_feeds_router)
 router.include_router(_media_accounts_router)
 router.include_router(_media_station_router)
 router.include_router(_system_router)
-router.include_router(_tasks_router)
 router.include_router(_password_reset_router)
 router.include_router(_messages_router)
 router.include_router(_grades_router)
+router.include_router(_curriculum_router)
+router.include_router(_agents_router)
+router.include_router(_contents_router)
 
 __all__ = ["router"]

@@ -71,7 +71,9 @@ def create_material(db: Session, user: User, req: MaterialCreate) -> MaterialOut
 
 
 def list_materials(db: Session, user: User, status: Optional[str] = None) -> list[MaterialOut]:
-    q = db.query(MaterialArchive).filter(MaterialArchive.student_id == user.id)
+    q = db.query(MaterialArchive)
+    if user.role != UserRole.ADMIN:
+        q = q.filter(MaterialArchive.student_id == user.id)
     if status:
         q = q.filter(MaterialArchive.status == status)
     return [_out(m) for m in q.order_by(MaterialArchive.created_at.desc()).all()]
@@ -84,10 +86,6 @@ def get_material(db: Session, user: User, material_id: int) -> MaterialOut:
     if m.student_id != user.id:
         if user.role == UserRole.ADMIN:
             pass
-        elif user.role == UserRole.TEACHER:
-            student = db.query(User).filter(User.id == m.student_id).first()
-            if not student or student.tutor_id != user.id:
-                raise HTTPException(403, "无权查看该材料")
         else:
             raise HTTPException(403, "无权查看该材料")
     return _out(m)

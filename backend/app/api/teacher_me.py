@@ -15,7 +15,7 @@ from app.services.teacher_growth_service import CAPABILITIES, build_my_growth
 
 router = APIRouter(prefix="/api/teacher/me", tags=["teacher-me"])
 
-_teacher_only = require_role(UserRole.TEACHER, UserRole.ADMIN)
+_teacher_only = require_role(UserRole.ADMIN)
 
 
 @router.get("/growth")

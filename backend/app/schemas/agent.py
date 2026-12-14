@@ -18,12 +18,16 @@ class ChatRequest(BaseModel):
             if role not in allowed_roles:
                 continue
             sanitized.append({"role": role, "content": str(h.get("content", ""))[:4000]})
-        return sanitized[-10:]
+        return sanitized[-100:]
     file_url: str | None = None
     conversation_id: int | None = None
     deep_think: bool = False
     answer_mode: str = "normal"
     skip_conversation: bool = False
+    # 多 Agent：场景卡 key（plan/major/career/competition）或指定子 Agent code
+    scene: str | None = None
+    agent: str | None = None
+    multi_agent: bool = True
 
     @field_validator("answer_mode")
     @classmethod

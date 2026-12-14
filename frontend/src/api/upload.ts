@@ -12,7 +12,15 @@ export async function uploadFile(file: File): Promise<{ url: string; filename: s
     headers: { 'X-Requested-With': 'XMLHttpRequest', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
     body: formData,
   })
-  if (!resp.ok) throw new Error('上传失败')
+  if (!resp.ok) {
+    // 后端 400/503 的 detail 比「上传失败」有用得多（例如文件校验服务不可用）
+    let detail = '上传失败'
+    try {
+      const data = await resp.json()
+      if (data?.detail) detail = String(data.detail)
+    } catch { /* 非 JSON 响应保持默认文案 */ }
+    throw new Error(detail)
+  }
   return resp.json()
 }
 

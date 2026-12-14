@@ -27,7 +27,7 @@ def search_items(
     db: Session = Depends(get_db),
 ):
     """RAG 知识库混合检索：问答对优先，文档分块兜底（jieba 分词 + 向量语义）"""
-    hits, meta = search_knowledge(db, q.strip(), limit)
+    hits, meta = search_knowledge(db, q.strip(), limit, user=user)
     return {
         "results": hits,
         "count": len(hits),

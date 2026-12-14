@@ -79,7 +79,8 @@ def dashboard_stats(
     user: User = Depends(require_role(UserRole.ADMIN)),
     db: Session = Depends(get_db),
 ):
-    teacher_count = db.query(User).filter(User.role == UserRole.TEACHER).count()
+    teacher_count = 0  # 教师端已下线，保留字段兼容旧前端
+    admin_count = db.query(User).filter(User.role == UserRole.ADMIN).count()
     student_count = db.query(User).filter(User.role == UserRole.STUDENT).count()
     college_count = db.query(College).count()
     knowledge_count = db.query(KnowledgeItem).count()
@@ -90,10 +91,8 @@ def dashboard_stats(
     ).group_by(User.gender).all()
     student_gender_stats = {g or "未知": c for g, c in student_gender_rows}
 
-    teacher_gender_rows = db.query(User.gender, func.count(User.id)).filter(
-        User.role == UserRole.TEACHER, User.gender.isnot(None)
-    ).group_by(User.gender).all()
-    teacher_gender_stats = {g or "未知": c for g, c in teacher_gender_rows}
+    teacher_gender_stats: dict = {}
+    teacher_college_stats: list = []
 
     conversation_count = db.query(Conversation).count()
     message_count = db.query(ConversationMessage).count()
@@ -103,10 +102,7 @@ def dashboard_stats(
     ).group_by(User.college).all()
     college_stats = [{"college": c, "count": n} for c, n in college_rows]
 
-    teacher_college_rows = db.query(User.college, func.count(User.id)).filter(
-        User.role == UserRole.TEACHER, User.college.isnot(None)
-    ).group_by(User.college).all()
-    teacher_college_stats = [{"college": c, "count": n} for c, n in teacher_college_rows]
+    teacher_college_stats: list = []
 
     crisis_sub = db.query(
         AIDialogSummary.student_id,
@@ -115,7 +111,7 @@ def dashboard_stats(
             partition_by=AIDialogSummary.student_id,
             order_by=AIDialogSummary.created_at.desc()
         ).label("rn")
-    ).subquery()
+    ).filter(AIDialogSummary.resolved.is_(False)).subquery()
 
     crisis_counts = db.query(crisis_sub.c.level, func.count(crisis_sub.c.student_id)).filter(
         crisis_sub.c.rn == 1
@@ -128,6 +124,7 @@ def dashboard_stats(
 
     return {
         "teacher_count": teacher_count,
+        "admin_count": admin_count,
         "student_count": student_count,
         "college_count": college_count,
         "knowledge_count": knowledge_count,
@@ -140,4 +137,86 @@ def dashboard_stats(
         "teacher_college_stats": teacher_college_stats,
         "crisis_stats": crisis_stats,
         "avg_response_time": _avg_response_time(db),
+    }
+
+
+@router.get("/dashboard/trends")
+def dashboard_trends(
+    days: int = 30,
+    user: User = Depends(require_role(UserRole.ADMIN)),
+    db: Session = Depends(get_db),
+):
+    """运营趋势：活跃用户 / AI 消息 / 工具调用 / 资源访问 / 打卡 + 资源榜。"""
+    from app.models.agent_audit import AgentToolCall
+    from app.models.study_resource import ResourceView, StudyResource
+    from app.models.plan import PlanCheckin
+
+    days = max(7, min(int(days or 30), 90))
+    start_date = (datetime.now(timezone.utc) - timedelta(days=days - 1)).date()
+    start_dt = datetime.combine(start_date, datetime.min.time())
+    dates = [(start_date + timedelta(days=i)).isoformat() for i in range(days)]
+    idx = {d: i for i, d in enumerate(dates)}
+
+    def _series(rows) -> list[int]:
+        out = [0] * days
+        for day, cnt in rows:
+            key = str(day)[:10]
+            if key in idx:
+                out[idx[key]] = int(cnt or 0)
+        return out
+
+    dau_rows = (
+        db.query(func.date(User.last_active_at), func.count(func.distinct(User.id)))
+        .filter(User.last_active_at.isnot(None), User.last_active_at >= start_dt)
+        .group_by(func.date(User.last_active_at))
+        .all()
+    )
+    msg_rows = (
+        db.query(func.date(ConversationMessage.timestamp), func.count(ConversationMessage.id))
+        .filter(ConversationMessage.timestamp >= start_dt)
+        .group_by(func.date(ConversationMessage.timestamp))
+        .all()
+    )
+    tool_rows = (
+        db.query(func.date(AgentToolCall.created_at), func.count(AgentToolCall.id))
+        .filter(AgentToolCall.created_at >= start_dt)
+        .group_by(func.date(AgentToolCall.created_at))
+        .all()
+    )
+    view_rows = (
+        db.query(func.date(ResourceView.created_at), func.count(ResourceView.id))
+        .filter(ResourceView.created_at >= start_dt)
+        .group_by(func.date(ResourceView.created_at))
+        .all()
+    )
+    checkin_rows = (
+        db.query(PlanCheckin.check_date, func.count(PlanCheckin.id))
+        .filter(PlanCheckin.check_date >= start_date)
+        .group_by(PlanCheckin.check_date)
+        .all()
+    )
+    top_resources = [
+        {
+            "id": r.id,
+            "title": r.title,
+            "category": r.category,
+            "view_count": r.view_count or 0,
+            "download_count": r.download_count or 0,
+        }
+        for r in (
+            db.query(StudyResource)
+            .filter(StudyResource.status == "published")
+            .order_by(StudyResource.view_count.desc(), StudyResource.id.desc())
+            .limit(10)
+            .all()
+        )
+    ]
+    return {
+        "days": dates,
+        "dau": _series(dau_rows),
+        "messages": _series(msg_rows),
+        "tool_calls": _series(tool_rows),
+        "resource_views": _series(view_rows),
+        "checkins": _series(checkin_rows),
+        "top_resources": top_resources,
     }

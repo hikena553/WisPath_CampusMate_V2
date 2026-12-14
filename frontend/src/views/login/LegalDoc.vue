@@ -22,7 +22,7 @@
           <p v-for="paragraph in section.paragraphs" :key="paragraph">{{ paragraph }}</p>
         </section>
 
-        <p class="legal-foot">如对内容有疑问，请联系学校信息中心或辅导员。</p>
+        <p class="legal-foot">如对内容有疑问，请联系学校信息中心或管理员。</p>
       </div>
     </div>
   </Teleport>
@@ -38,7 +38,7 @@ const DOCS = {
   agreement: {
     title: '用户协议',
     intro:
-      '欢迎使用绵小城。本协议适用于绵阳城市学院在校学生与教师使用本产品的全部场景，请在使用前仔细阅读。',
+      '欢迎使用绵小城。本协议适用于绵阳城市学院在校学生使用本产品的全部场景，请在使用前仔细阅读。',
     sections: [
       {
         heading: '服务说明',
@@ -96,7 +96,7 @@ const DOCS = {
         heading: '你的权利',
         paragraphs: [
           '你可以在个人资料中查看与修改联系方式，也可以联系管理员申请更正或删除相关记录。',
-          '如对信息处理有疑问，可通过辅导员或信息中心与我们联系。',
+          '如对信息处理有疑问，可通过管理员或信息中心与我们联系。',
         ],
       },
     ],

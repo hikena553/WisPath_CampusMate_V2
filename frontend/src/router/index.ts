@@ -71,8 +71,10 @@ const router = createRouter({
         { path: 'ai', component: () => import('@/views/student/HomePage.vue') },
         { path: 'agent', redirect: '/student' },
         { path: 'campus', component: () => import('@/views/student/CampusPage.vue') },
-        // 网页端贴吧式学习圈子；移动端自动回原交流社区
-        { path: 'circles', name: 'student-circles', component: () => import('@/views/student/CommunityEntryPage.vue'), meta: { keepAlive: false } },
+        // 网页端校园资讯聚合页：资讯 / 学习资源 / 交流社区共用一条信息流；移动端进入后回原 CampusPage
+        { path: 'news', name: 'student-news', component: () => import('@/views/student/CampusHubPage.vue'), meta: { keepAlive: false } },
+        // 网页端贴吧式学习圈子；旧地址直接落到独立社区页（不再先渲染空壳再 replace）
+        { path: 'circles', name: 'student-circles', redirect: { path: '/student/community' } },
         // v4：成长档案并入学业中心「成长轨迹」子页（数据同源），旧路由重定向
         { path: 'growth', name: 'student-growth', component: () => import('@/views/student/GrowthOverviewPage.vue'), meta: { keepAlive: false } },
       { path: 'resources', name: 'student-resources', component: () => import('@/views/student/ResourcesEntryPage.vue'), meta: { keepAlive: false } },
@@ -100,8 +102,7 @@ const router = createRouter({
         { path: 'lost-found', name: 'student-lost-found', redirect: { path: '/student/campus', query: { tab: 'community', chip: 'lost' } } },
         // 消息：原「工作台」页签位，统筹会话（私聊 / 群聊）、通讯录（关注·粉丝·互关好友）与论坛互动消息
         { path: 'messages', name: 'student-messages', component: () => import('@/views/student/MessagesPage.vue'), meta: { keepAlive: false } },
-        // 站内通知独立页：审批结果、主动触达、求助回复、问卷开放等统一入口
-        { path: 'notifications', name: 'student-notifications', component: () => import('@/views/student/NotificationsPage.vue'), meta: { keepAlive: false } },
+        // 站内通知已改为顶栏铃铛事件浮层（NotificationPanel），独立页 /student/notifications 下线
         // 消息页的两个主视图各有地址：/student/messages = 会话，/student/messages/friends = 好友。
         // 两条路由指向同一个组件（动态 import 同一个模块，组件身份不变，切视图不会重建页面），
         // 只是进入时按路由落位到对应视图 —— 刷新 / 分享 / 浏览器前进后退都能停在同一个视图上。
@@ -114,18 +115,17 @@ const router = createRouter({
         // 添加朋友子页：消息页「＋」面板与通讯录空态进入。
         // 搜索找人 / 建群 / 可能认识的人 / 我的名片都在这一页，不再借道消息搜索页。
         { path: 'messages/add', name: 'student-message-add', component: () => import('@/views/student/AddFriendPage.vue'), meta: { keepAlive: false } },
-        // v4：学习计划收编为学业中心第 5 个 tab，旧路由重定向
-        { path: 'plan', name: 'student-plan', component: () => import('@/views/student/PlanPage.vue'), meta: { keepAlive: false } },
+        // v4：学习计划收编为学业中心第 5 个 tab，旧路由直接重定向（不再空壳二次跳转）
+        { path: 'plan', name: 'student-plan', redirect: { path: '/student/schedule', query: { tab: 'plan' } } },
         { path: 'portfolio', name: 'student-portfolio', component: () => import('@/views/student/PortfolioView.vue'), meta: { keepAlive: false } },
-        // 交流社区已并入校园资讯的「交流社区」分类页签，独立页下线；
-        // 旧地址仍可用：带 post 的老链接原样带过去，落地即展开那条帖子
+        // 交流社区从校园资讯页签里独立出来，作为顶层入口；
+        // 复用 CampusHubPage 的社区视图（communityOnly），移动端仍回原交流社区页。
         {
           path: 'community',
           name: 'student-community',
-          redirect: (to) => ({
-            path: '/student/campus',
-            query: { tab: 'community', ...(to.query.post ? { post: String(to.query.post) } : {}) },
-          }),
+          component: () => import('@/views/student/CampusHubPage.vue'),
+          props: { communityOnly: true },
+          meta: { keepAlive: false },
         },
         // v4：情绪树洞淡出，心情卡在学业中心主页承接（打点 + 台账 + AI 提醒），旧路由重定向
         { path: 'emotion', name: 'student-emotion', component: () => import('@/views/student/EmotionTrashPage.vue'), meta: { keepAlive: false } },
@@ -141,67 +141,52 @@ const router = createRouter({
       ],
     },
     {
-      path: '/teacher',
-      component: () => import('@/components/layout/TeacherLayout.vue'),
-      meta: { role: 'teacher' },
-      children: [
-        { path: '', name: 'teacher-home', component: () => import('@/views/teacher/HomePage.vue'), meta: { keepAlive: true } },
-        { path: 'agent', name: 'teacher-agent', component: () => import('@/views/teacher/AgentPage.vue'), meta: { keepAlive: false } },
-        { path: 'students', name: 'teacher-students', component: () => import('@/views/teacher/StudentsPage.vue'), meta: { keepAlive: true } },
-        { path: 'approval', name: 'teacher-approval', component: () => import('@/views/teacher/ApprovalPage.vue'), meta: { keepAlive: false } },
-        { path: 'crisis', name: 'teacher-crisis', component: () => import('@/views/teacher/CrisisWorkbench.vue'), meta: { keepAlive: false } },
-        { path: 'portfolio', name: 'teacher-portfolio', component: () => import('@/views/teacher/PortfolioPage.vue'), meta: { keepAlive: false } },
-        { path: 'survey', name: 'teacher-survey', component: () => import('@/views/teacher/SurveyPage.vue'), meta: { keepAlive: false } },
-        { path: 'care-center', name: 'teacher-care-center', component: () => import('@/views/teacher/CareCenterPage.vue'), meta: { keepAlive: false } },
-        // 家校沟通已并入关怀中心：旧链接统一带上 tab=guardian 重定向，保留 student_id / content / scene
-        {
-          path: 'guardian',
-          redirect: (to) => ({ path: '/teacher/care-center', query: { ...to.query, tab: 'guardian' } }),
-        },
-        { path: 'tasks', name: 'teacher-tasks', component: () => import('@/views/teacher/TasksPage.vue'), meta: { keepAlive: false } },
-        { path: 'ai', name: 'teacher-ai-insights', component: () => import('@/views/teacher/AiInsightsPage.vue'), meta: { keepAlive: false } },
-        // 功能总览：首页「常用功能」右上角「全部功能」入口下钻至此
-        { path: 'features', name: 'teacher-features', component: () => import('@/views/teacher/AllFeaturesPage.vue'), meta: { keepAlive: false } },
-        // 原「更多」页签已改名为「消息」；其余功能入口迁至首页宫格，旧链接统一重定向回首页
-        { path: 'more', redirect: '/teacher' },
-        { path: 'announcement', name: 'teacher-announcement', component: () => import('@/views/teacher/AnnouncementPage.vue'), meta: { keepAlive: false } },
-        { path: 'messages', name: 'teacher-messages', component: () => import('@/views/teacher/MessagesPage.vue'), meta: { keepAlive: false } },
-        // 添加朋友子页：消息页「＋」面板与空态「发起会话」进入，与学生端同构（搜索找人 / 建群 / 通讯录 / 我的名片）
-        { path: 'messages/add', name: 'teacher-message-add', component: () => import('@/views/teacher/AddFriendPage.vue'), meta: { keepAlive: false, title: '添加朋友' } },
-        // 消息页的两个子页（与学生端同构）：我的文件（聊天文档汇总，复用学生端同一组件）
-        // 与通知（审批/预警/公告，从消息页第四个视图抽出，入口是页头铃铛）。
-        { path: 'files', name: 'teacher-files', component: () => import('@/views/student/MyFilesPage.vue'), meta: { keepAlive: false } },
-        { path: 'notifications', name: 'teacher-notifications', component: () => import('@/views/teacher/NotificationsPage.vue'), meta: { keepAlive: false } },
-        { path: 'profile', name: 'teacher-profile', component: () => import('@/views/teacher/ProfilePage.vue'), meta: { keepAlive: false } },
-        // ===== 教师端三合一新增：个人工作台（我的成长）+ 我的课表 =====
-        { path: 'growth', name: 'teacher-growth', component: () => import('@/views/teacher/MyGrowthPage.vue'), meta: { keepAlive: false } },
-        { path: 'schedule', name: 'teacher-schedule', component: () => import('@/views/teacher/SchedulePage.vue'), meta: { keepAlive: false } },
-      ],
-    },
-    {
       path: '/admin',
       component: () => import('@/components/layout/AdminLayout.vue'),
       meta: { role: 'admin' },
       children: [
         { path: '', meta: { title: '首页' }, component: () => import('@/views/admin/HomePage.vue') },
         { path: 'knowledge', meta: { title: '知识库' }, component: () => import('@/views/admin/KnowledgePage.vue') },
-        { path: 'feeds', name: 'admin-feeds', meta: { title: '资讯管理' }, component: () => import('@/views/admin/FeedSourcesPage.vue') },
-        { path: 'teachers', meta: { title: '教师管理' }, component: () => import('@/views/admin/TeachersPage.vue') },
+        { path: 'content', meta: { title: '内容管理' }, component: () => import('@/views/admin/ContentAdminPage.vue') },
+        // 资讯与学习资源已合并为「内容管理」页签，旧链接分别重定向到对应页签
+        { path: 'feeds', name: 'admin-feeds', redirect: { path: '/admin/content', query: { tab: 'list', type: 'feed' } } },
         { path: 'students', meta: { title: '学生管理' }, component: () => import('@/views/admin/StudentsPage.vue') },
-        // 密码重置申请已并入顶栏消息中心，处理入口在学生 / 教师管理，旧链接重定向
+        { path: 'students/:id', meta: { title: '学生详情' }, component: () => import('@/views/admin/StudentDetailPage.vue') },
+        // 教师端下线后，原教师页承载的审批 / 关怀 / 问卷 / 公告统一迁到管理端
+        { path: 'approvals', meta: { title: '审批中心' }, component: () => import('@/views/admin/ApprovalCenterPage.vue') },
+        { path: 'care', meta: { title: '关怀与求助' }, component: () => import('@/views/admin/CareAdminPage.vue') },
+        { path: 'surveys', meta: { title: '匿名问卷' }, component: () => import('@/views/admin/SurveyAdminPage.vue') },
+        { path: 'certificates', meta: { title: '证书审核' }, component: () => import('@/views/admin/CertificatesPage.vue') },
+        { path: 'guardians', meta: { title: '家校台账' }, component: () => import('@/views/admin/GuardiansPage.vue') },
+        { path: 'tasks', meta: { title: '跟进任务' }, component: () => import('@/views/admin/TasksPage.vue') },
+        { path: 'announcements', meta: { title: '公告发布' }, component: () => import('@/views/admin/AnnouncementAdminPage.vue') },
+        // 密码重置申请已并入顶栏消息中心，处理入口在学生管理，旧链接重定向
         { path: 'password-requests', redirect: '/admin/students' },
         { path: 'organizations', meta: { title: '院系班级' }, component: () => import('@/views/admin/OrganizationsPage.vue') },
-        { path: 'courses', meta: { title: '课程表管理' }, component: () => import('@/views/admin/CourseSchedulePage.vue') },
-        { path: 'grades', meta: { title: '成绩与考试' }, component: () => import('@/views/admin/GradesPage.vue') },
-        { path: 'resources', meta: { title: '学习资源' }, component: () => import('@/views/admin/StudyResourcesPage.vue') },
-        { path: 'mentor', meta: { title: 'AI 导师' }, component: () => import('@/views/admin/MentorScenesPage.vue') },
-        { path: 'schedule-approval', meta: { title: '调课增课审批' }, component: () => import('@/views/admin/ScheduleApprovalPage.vue') },
-        { path: 'crisis', name: 'admin-crisis', meta: { title: '危机预警' }, component: () => import('@/views/admin/CrisisMonitorPage.vue') },
+        { path: 'courses', meta: { title: '课程与成绩' }, component: () => import('@/views/admin/CourseSchedulePage.vue') },
+        { path: 'curriculum', meta: { title: '培养方案' }, component: () => import('@/views/admin/CurriculumPage.vue') },
+        { path: 'retakes', meta: { title: '重修意向' }, component: () => import('@/views/admin/RetakesPage.vue') },
+        { path: 'platforms', meta: { title: '学习平台' }, component: () => import('@/views/admin/PlatformsPage.vue') },
+        { path: 'grades', redirect: '/admin/courses' },
+        { path: 'resources', redirect: { path: '/admin/content', query: { tab: 'list', type: 'study' } } },
+        { path: 'ai', meta: { title: 'AI 配置' }, component: () => import('@/views/admin/AiAdminPage.vue') },
+        // AI 导师与多 Agent 已合并为「AI 与模型」页签，旧链接重定向到对应页签
+        { path: 'mentor', redirect: { path: '/admin/ai', query: { tab: 'mentor' } } },
+        { path: 'agents', redirect: { path: '/admin/ai', query: { tab: 'agents' } } },
+        { path: 'schedule-approval', redirect: '/admin/courses' },
+        // 审批流程已并入审批中心页签，旧链接重定向
+        { path: 'approval-flows', redirect: { path: '/admin/approvals', query: { tab: 'flows' } } },
+        // 危机预警已并入关怀与求助页签，旧链接重定向
+        { path: 'crisis', name: 'admin-crisis', redirect: { path: '/admin/care', query: { tab: 'crisis' } } },
         { path: 'feedbacks', meta: { title: '反馈管理' }, component: () => import('@/views/admin/FeedbackPage.vue') },
-        { path: 'system', name: 'admin-system', meta: { title: '系统监控' }, component: () => import('@/views/admin/SystemMonitorPage.vue') },
+        // 系统监控已并入系统运维的「监控概览」页签，旧链接重定向
+        { path: 'system', name: 'admin-system', redirect: { path: '/admin/system-ops', query: { tab: 'monitor' } } },
+        { path: 'system-ops', meta: { title: '系统运维' }, component: () => import('@/views/admin/SystemOpsPage.vue') },
         { path: 'settings', meta: { title: '系统设置' }, component: () => import('@/views/admin/SettingPage.vue') },
       ],
     },
+    // 教师端已下线：旧书签统一回管理端，避免落到官网首页
+    { path: '/teacher/:pathMatch(.*)*', redirect: '/admin' },
     { path: '/:pathMatch(.*)*', redirect: '/' },
   ],
 })
@@ -253,7 +238,7 @@ router.beforeEach(async (to) => {
   // 游客没有登录凭证：跳过 /auth/me 探活，避免每次导航都打一次必然 401 的请求
   const user = guest ? null : await ensureUser()
   const roleHome = (u: Record<string, unknown>) =>
-    ({ teacher: '/teacher', admin: '/admin' } as Record<string, string>)[u.role as string] || '/student'
+    (u.role === 'admin' ? '/admin' : '/student')
 
   // 移动端壳（Capacitor APK）启动时不要停在官网首页：
   // 已登录直接进对应工作台，未登录进引导页/登录页。
@@ -333,15 +318,8 @@ router.beforeEach(async (to) => {
     // 管理员可访问所有路由
     if (user.role === 'admin') return
 
-    // 学生不能访问教师端
-    if (user.role === 'student' && to.meta.role === 'teacher') return '/student'
     // 学生不能访问管理端
     if (user.role === 'student' && to.meta.role === 'admin') return '/student'
-
-    // 教师不能访问学生端
-    if (user.role === 'teacher' && to.meta.role === 'student') return '/teacher'
-    // 教师不能访问管理端
-    if (user.role === 'teacher' && to.meta.role === 'admin') return '/teacher'
 
     // 其它角色不匹配情况一律回登录
     if (user.role !== to.meta.role) return '/login'

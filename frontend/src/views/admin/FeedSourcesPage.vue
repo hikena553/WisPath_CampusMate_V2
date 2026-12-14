@@ -1,10 +1,11 @@
 <template>
-  <div class="feed-admin-page">
-    <div class="page-header">
-      <div class="header-left">
+  <div class="feed-admin-page" :class="{ 'is-embedded': embedded }">
+    <div class="page-header" :class="{ 'is-embedded': embedded }">
+      <div v-if="!embedded" class="header-left">
         <h2>外部资讯统一管理</h2>
         <span class="header-sub">学生端订阅/爬取的全部外部数据源在此集中查看与维护，形成管理闭环</span>
       </div>
+      <span v-else class="embed-tip">外部资讯源、抓取条目与账号发布管理</span>
       <div class="header-actions">
         <el-button :icon="RefreshCw" :loading="refreshing" @click="handleRefreshFeeds">触发抓取</el-button>
         <el-button :icon="RefreshCw" :loading="loading" @click="reloadAll">刷新列表</el-button>
@@ -99,7 +100,7 @@
       </el-tab-pane>
 
       <!-- ============ 资讯条目 ============ -->
-      <el-tab-pane label="资讯条目" name="items">
+      <el-tab-pane v-if="!hideItems" label="资讯条目" name="items">
         <div class="filter-bar">
           <el-select v-model="itemTypeFilter" placeholder="按分类筛选" clearable style="width: 170px" @change="loadItems">
             <el-option v-for="t in FEED_TYPES" :key="t.key" :label="t.label" :value="t.key" />
@@ -135,11 +136,20 @@
           <el-table-column label="发布时间" width="140">
             <template #default="{ row }">{{ formatTime(row.published_at || row.created_at) }}</template>
           </el-table-column>
-          <el-table-column label="操作" width="150" fixed="right">
+          <el-table-column label="审核" width="100">
+            <template #default="{ row }">
+              <el-tag size="small" :type="row.review_status === 'rejected' ? 'danger' : row.review_status === 'pending' ? 'warning' : 'success'">
+                {{ row.review_status === 'rejected' ? '已驳回' : row.review_status === 'pending' ? '待审核' : '已通过' }}
+              </el-tag>
+            </template>
+          </el-table-column>
+          <el-table-column label="操作" width="220" fixed="right">
             <template #default="{ row }">
               <el-button link type="primary" size="small" @click="toggleHighlight(row)">
                 {{ row.is_highlight ? '取消置顶' : '置顶' }}
               </el-button>
+              <el-button v-if="row.review_status !== 'approved'" link type="success" size="small" @click="reviewItem(row, 'approved')">通过</el-button>
+              <el-button v-if="row.review_status !== 'rejected'" link type="warning" size="small" @click="reviewItem(row, 'rejected')">驳回</el-button>
               <el-button link type="danger" size="small" @click="removeItem(row)">删除</el-button>
             </template>
           </el-table-column>
@@ -173,6 +183,7 @@
           :station="graph.station"
           :accounts="graph.accounts"
           :sources="graph.sources"
+          :circles="studentCircles"
           :publishing-id="publishingId"
           @open-station="openStationDialog"
           @add-account="showAccountDialog()"
@@ -375,6 +386,7 @@ import { ref, computed, onMounted } from 'vue'
 import { ElMessage, ElMessageBox, type FormInstance, type FormRules } from 'element-plus'
 import { Search, RefreshCw, Plus } from 'lucide-vue-next'
 import MediaAccountBoard from '@/components/admin/MediaAccountBoard.vue'
+import { getCircles, type CommunityCircle } from '@/api/community'
 import {
   getAdminFeedSources, createAdminFeedSource, updateAdminFeedSource, deleteAdminFeedSource,
   getAdminFeedItems, updateAdminFeedItem, deleteAdminFeedItem, refreshAdminFeeds,
@@ -384,6 +396,9 @@ import {
   type AdminFeedSource, type AdminFeedItem, type FeedSourceType, type MediaAccount,
   type MediaAccountGraph, type MediaGraph, type MediaStationConfig, type MediaSourceLink,
 } from '@/api/admin'
+
+/** 以页签内容嵌入「内容管理」时隐藏自带页头与外边距；hideItems 用于隐藏与统一列表重复的「资讯条目」页签 */
+defineProps<{ embedded?: boolean; hideItems?: boolean }>()
 
 const FEED_TYPES: { key: FeedSourceType; label: string }[] = [
   { key: 'papers', label: 'AI 论文' },
@@ -646,6 +661,16 @@ async function toggleHighlight(row: AdminFeedItem) {
   }
 }
 
+async function reviewItem(row: AdminFeedItem, review_status: 'approved' | 'rejected') {
+  try {
+    await updateAdminFeedItem(row.id, { review_status })
+    ElMessage.success(review_status === 'approved' ? '已通过，学生端可见' : '已驳回，学生端不可见')
+    await loadItems()
+  } catch {
+    ElMessage.error('审核失败')
+  }
+}
+
 async function removeItem(row: AdminFeedItem) {
   try {
     await ElMessageBox.confirm(`确认删除该条资讯「${row.title}」？`, '删除确认', { type: 'warning' })
@@ -664,6 +689,16 @@ async function removeItem(row: AdminFeedItem) {
 // ---------- 资讯账号图谱（资讯站 → 账号 → 资讯源连接） ----------
 const graph = ref<MediaGraph | null>(null)
 const graphLoading = ref(false)
+/** 学生自建圈子：与社区同步的只读节点，不参与抓取 */
+const studentCircles = ref<CommunityCircle[]>([])
+async function loadStudentCircles() {
+  try {
+    const all = await getCircles()
+    studentCircles.value = all.filter((c) => !c.is_media)
+  } catch {
+    studentCircles.value = []
+  }
+}
 const accounts = computed<MediaAccountGraph[]>(() => graph.value?.accounts ?? [])
 const publishingId = ref<number | null>(null)
 const boardRef = ref<InstanceType<typeof MediaAccountBoard>>()
@@ -986,7 +1021,7 @@ async function loadOverview() {
 }
 
 async function reloadAll() {
-  await Promise.all([loadSources(), loadItems(), loadOverview(), loadGraph()])
+  await Promise.all([loadSources(), loadItems(), loadOverview(), loadGraph(), loadStudentCircles()])
 }
 
 // ---------- 工具 ----------
@@ -1003,6 +1038,7 @@ function formatTime(t: string | null) {
 
 onMounted(() => {
   reloadAll()
+  void loadStudentCircles()
 })
 </script>
 
@@ -1010,12 +1046,47 @@ onMounted(() => {
 .feed-admin-page {
   min-height: 100%;
 }
+.feed-admin-page.is-embedded {
+  padding-top: 4px;
+}
+/* 学生自建圈子同步条 */
+.student-circle-strip {
+  margin: 0 0 14px;
+  padding: 12px 14px;
+  border: 1px solid #eef0f3;
+  border-radius: 12px;
+  background: #fafbfc;
+}
+.sc-head { display: flex; align-items: baseline; gap: 10px; margin-bottom: 10px; }
+.sc-head b { font-size: 13px; color: #1f2430; }
+.sc-head span { font-size: 11.5px; color: #98a2b3; }
+.sc-list { display: flex; flex-wrap: wrap; gap: 10px; }
+.sc-card {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 190px;
+  padding: 10px 12px;
+  border: 1px solid #e8ebf0;
+  border-radius: 10px;
+  background: #fff;
+}
+.sc-name { font-size: 12.5px; font-weight: 600; color: #1f2430; }
+.sc-meta { font-size: 11px; color: #98a2b3; }
 .page-header {
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
   gap: 16px;
   margin-bottom: 16px;
+}
+.page-header.is-embedded {
+  align-items: center;
+  margin-bottom: 12px;
+}
+.embed-tip {
+  color: #6b7280;
+  font-size: 13px;
 }
 .header-left {
   display: flex;

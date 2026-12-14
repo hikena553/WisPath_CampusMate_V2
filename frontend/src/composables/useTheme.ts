@@ -1,35 +1,47 @@
-import { ref, watch } from 'vue'
+import { ref } from 'vue'
 
-const STORAGE_KEY = 'theme_mode'
-const isDark = ref(localStorage.getItem(STORAGE_KEY) === 'dark')
+export type ThemeMode = 'system' | 'light' | 'dark'
 
-function applyTheme(dark: boolean) {
-  if (dark) {
-    document.documentElement.classList.add('dark')
-  } else {
-    document.documentElement.classList.remove('dark')
-  }
+const STORAGE_KEY = 'mian-theme'
+const saved = localStorage.getItem(STORAGE_KEY) as ThemeMode | null
+const mode = ref<ThemeMode>(saved === 'light' || saved === 'dark' ? saved : 'system')
+const isDark = ref(false)
+const media = window.matchMedia('(prefers-color-scheme: dark)')
+
+function computeDark() {
+  return mode.value === 'dark' || (mode.value === 'system' && media.matches)
 }
 
-applyTheme(isDark.value)
+function applyTheme() {
+  // 深色模式只服务桌面网页端；移动端有 ProfilePage 自己的主题设置，不能覆盖
+  if (window.innerWidth < 768) {
+    isDark.value = false
+    document.documentElement.classList.remove('dark')
+    document.documentElement.style.colorScheme = 'light'
+    return
+  }
+  isDark.value = computeDark()
+  document.documentElement.classList.toggle('dark', isDark.value)
+  document.documentElement.style.colorScheme = isDark.value ? 'dark' : 'light'
+}
 
-watch(isDark, (val) => {
-  applyTheme(val)
-  localStorage.setItem(STORAGE_KEY, val ? 'dark' : 'light')
-})
+function setMode(next: ThemeMode) {
+  mode.value = next
+  localStorage.setItem(STORAGE_KEY, next)
+  applyTheme()
+}
+
+function toggle() {
+  setMode(computeDark() ? 'light' : 'dark')
+}
+
+function setTheme(next: 'light' | 'dark') {
+  setMode(next)
+}
+
+media.addEventListener('change', () => { if (mode.value === 'system') applyTheme() })
+applyTheme()
 
 export function useTheme() {
-  function toggle() {
-    isDark.value = !isDark.value
-  }
-
-  function setTheme(mode: 'light' | 'dark') {
-    isDark.value = mode === 'dark'
-  }
-
-  return {
-    isDark,
-    toggle,
-    setTheme,
-  }
+  return { mode, isDark, setMode, toggle, setTheme }
 }

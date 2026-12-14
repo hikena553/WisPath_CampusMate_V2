@@ -1,12 +1,16 @@
 <template>
-  <div class="ms-page">
-    <header class="ms-head">
+  <div class="ms-page" :class="{ 'is-embedded': embedded }">
+    <header v-if="!embedded" class="ms-head">
       <div>
         <h1>AI 成长导师</h1>
         <p>配置学生端导师场景、提示词与知识分类；保存后学生网页端场景入口立即生效</p>
       </div>
       <el-button type="primary" :icon="Plus" @click="openDialog()">新增场景</el-button>
     </header>
+    <div v-else class="ms-embed-bar">
+      <span>共 {{ list.length }} 个场景，配置保存后学生网页端立即生效</span>
+      <el-button type="primary" :icon="Plus" @click="openDialog()">新增场景</el-button>
+    </div>
 
     <el-table :data="list" v-loading="loading" stripe empty-text="暂无导师场景">
       <el-table-column label="场景" min-width="200">
@@ -84,6 +88,9 @@ import {
   adminUpdateMentorScene, type MentorPromptVersion, type MentorScene,
 } from '@/api/mentor'
 
+/** 以页签内容嵌入「AI 与模型」时隐藏自带页头与外边距 */
+defineProps<{ embedded?: boolean }>()
+
 const list = ref<MentorScene[]>([])
 const loading = ref(false)
 const saving = ref(false)
@@ -158,9 +165,11 @@ onMounted(load)
 
 <style scoped>
 .ms-page { padding: 24px; max-width: 1280px; margin: 0 auto; }
+.ms-page.is-embedded { padding: 4px 0 0; max-width: none; }
 .ms-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; margin-bottom: 16px; }
 .ms-head h1 { margin: 0; font-size: 24px; color: #14171a; }
 .ms-head p { margin: 6px 0 0; font-size: 13px; color: #6b7280; }
+.ms-embed-bar { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 12px; font-size: 13px; color: #6b7280; }
 .ms-scene { display: flex; align-items: center; gap: 10px; }
 .ms-glyph { width: 30px; height: 30px; display: inline-flex; align-items: center; justify-content: center; border-radius: 9px; font-size: 12px; font-weight: 700; }
 .ms-scene b { display: block; font-size: 13px; }

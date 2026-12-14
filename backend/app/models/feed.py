@@ -47,6 +47,11 @@ class ExternalFeedItem(Base):
     author: Mapped[str | None] = mapped_column(String(200), default=None, comment="论文作者或仓库全名")
     source_name: Mapped[str | None] = mapped_column(String(100), default=None, comment="展示用来源名")
     is_highlight: Mapped[bool] = mapped_column(Boolean, default=False, comment="热点/置顶标记")
+    review_status: Mapped[str] = mapped_column(
+        String(20), default="approved", index=True,
+        comment="审核状态：pending/approved/rejected（历史数据默认 approved）",
+    )
+    review_note: Mapped[str | None] = mapped_column(String(200), default=None, comment="审核备注")
     meta: Mapped[dict | None] = mapped_column(JSON, default=None, comment="排行指标等额外信息")
     published_at: Mapped[datetime | None] = mapped_column(DateTime, default=None)
     created_at: Mapped[datetime] = mapped_column(DateTime, default=lambda: datetime.now(timezone.utc))

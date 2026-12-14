@@ -6,6 +6,7 @@ export interface MyCareSummary {
   praises: number
   visits: number
   records: number
+  events: number
 }
 
 export interface MyCarePraise {
@@ -15,6 +16,18 @@ export interface MyCarePraise {
   reason: string
   occurred_on: string | null
   acknowledged_at?: string | null
+  teacher_name: string
+}
+
+export interface MyCareEvent {
+  id: number
+  event_type: string
+  care_method: string
+  event_date: string
+  title: string
+  note: string | null
+  status: 'pending' | 'done'
+  done_at: string | null
   teacher_name: string
 }
 
@@ -54,4 +67,8 @@ export function getMyCareRecords() {
 
 export function getMyCareVisits() {
   return request.get<MyCareVisit[]>('/student/care/visits')
+}
+
+export function getMyCareEvents() {
+  return request.get<MyCareEvent[]>('/student/care/events')
 }

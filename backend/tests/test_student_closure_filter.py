@@ -41,7 +41,7 @@ def _create_leave(api, headers, reason: str):
 
 
 def test_feature_pages_filter_by_student_id(client, api, make_user):
-    teacher = make_user(role=UserRole.TEACHER)
+    teacher = make_user(role=UserRole.ADMIN)
     stu_a = make_user(role=UserRole.STUDENT, tutor_id=teacher.id, name="闭环学生A")
     stu_b = make_user(role=UserRole.STUDENT, tutor_id=teacher.id, name="闭环学生B")
     t_headers = _login(client, teacher)
@@ -101,8 +101,8 @@ def test_feature_pages_filter_by_student_id(client, api, make_user):
 
 
 def test_care_events_filter_and_foreign_guard(client, api, make_user):
-    teacher = make_user(role=UserRole.TEACHER)
-    other = make_user(role=UserRole.TEACHER)
+    teacher = make_user(role=UserRole.ADMIN)
+    other = make_user(role=UserRole.ADMIN)
     stu_a = make_user(role=UserRole.STUDENT, tutor_id=teacher.id, name="关怀A")
     stu_b = make_user(role=UserRole.STUDENT, tutor_id=teacher.id, name="关怀B")
     stranger = make_user(role=UserRole.STUDENT, tutor_id=other.id, name="他班学生")
@@ -129,15 +129,16 @@ def test_care_events_filter_and_foreign_guard(client, api, make_user):
     all_events = api.get("/api/care-center/events", headers=headers).json()
     assert {e["student_id"] for e in all_events} == {stu_a.id, stu_b.id}
 
-    # 越权：不能按非名下学生聚焦（403）
+    # 教师端下线：管理员可聚焦任意学生，返回该生记录（此处为空）
     resp = api.get(
         "/api/care-center/events", headers=headers, params={"student_id": stranger.id}
     )
-    assert resp.status_code == 403
+    assert resp.status_code == 200
+    assert resp.json() == []
 
 
 def test_proactive_filter_by_student_id(client, api, make_user):
-    teacher = make_user(role=UserRole.TEACHER)
+    teacher = make_user(role=UserRole.ADMIN)
     stu_a = make_user(role=UserRole.STUDENT, tutor_id=teacher.id, name="主动发现A")
     stu_b = make_user(role=UserRole.STUDENT, tutor_id=teacher.id, name="主动发现B")
     headers = _login(client, teacher)

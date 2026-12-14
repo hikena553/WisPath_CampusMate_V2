@@ -21,7 +21,7 @@
                 <QrCode :value="qrTargetUrl" :size="112" />
                 <div class="nav-qr-copy">
                   <strong>扫码下载移动端</strong>
-                  <span>教师端 / 学生端统一安装包</span>
+                  <span>学生端移动安装包</span>
                   <router-link to="/download">前往下载页</router-link>
                 </div>
               </div>
@@ -48,21 +48,21 @@
 
         <p class="hero-sub">
           把校园资讯、学业记录与 AI 陪伴装进口袋。<br />
-          教师端与学生端共用一个移动客户端，管理员通过网页控制台管理全站。
+          学生通过移动客户端使用校园服务，管理员通过网页控制台管理全站。
         </p>
 
         <div class="entry-card">
           <div class="entry-admin">
-            <span class="entry-label">ADMIN CONSOLE</span>
-            <h2>管理员控制台</h2>
-            <p>处理账号与内容、维护站点配置、跟进密码重置与危机预警。</p>
+            <span class="entry-label">WEB CONSOLE</span>
+            <h2>网页端入口</h2>
+            <p>学生与管理员使用同一账号登录，按角色进入对应界面。</p>
             <button type="button" class="admin-btn" @click="goAdmin">
-              <span>{{ adminLoggedIn ? '进入管理后台' : '登录' }}</span>
+              <span>{{ adminLoggedIn ? '进入管理后台' : '登录网页端' }}</span>
               <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <path d="M5 12h13M12.5 6.5 18 12l-5.5 5.5" />
               </svg>
             </button>
-            <span class="admin-note">仅限管理员账号访问</span>
+            <span class="admin-note">支持学生 / 管理员账号</span>
           </div>
 
           <div class="entry-divider" aria-hidden="true"></div>
@@ -77,7 +77,7 @@
             </div>
             <div class="qr-copy">
               <h3>扫码下载移动端</h3>
-              <p>教师端 / 学生端统一安装包<br />微信扫码后请按提示用浏览器打开</p>
+              <p>学生端移动安装包<br />微信扫码后请按提示用浏览器打开</p>
               <a class="qr-direct" :href="downloadPageUrl">在手机浏览器打开下载页</a>
               <button type="button" class="qr-copy-link" @click="copyDownloadLink">
                 {{ copyLabel }}
@@ -114,9 +114,9 @@
 
       <section id="roles" class="roles">
         <div class="section-head reveal">
-          <span class="section-label">THREE ROLES, ONE SYSTEM</span>
+          <span class="section-label">TWO ROLES, ONE SYSTEM</span>
           <h2>为每个角色，留出恰好的空间</h2>
-          <p>点击卡片，直接查看学生端、教师端的真实界面，以及管理员控制台。</p>
+          <p>点击卡片，直接查看学生端与管理端的真实界面。</p>
         </div>
 
         <div class="role-grid reveal" style="--reveal-delay: 90ms">
@@ -172,7 +172,7 @@
         <div class="section-head reveal">
           <span class="section-label">HOW IT WORKS</span>
           <h2>三步，开始使用{{ siteName }}</h2>
-          <p>管理员保留网页控制台，教师与学生统一从移动端进入。</p>
+          <p>管理员使用网页控制台，学生从移动端进入。</p>
         </div>
 
         <ol class="flow-list reveal" style="--reveal-delay: 90ms">
@@ -207,7 +207,7 @@
         <div class="closing-copy">
           <span class="section-label">READY WHEN YOU ARE</span>
           <h2>从一个入口，走进整个校园</h2>
-          <p>管理员登录网页控制台；教师与学生扫码安装移动端，使用学校分配的账号直接登录。</p>
+          <p>管理员登录网页控制台；学生扫码安装移动端，使用学校分配的账号直接登录。</p>
         </div>
         <div class="closing-actions">
           <button type="button" class="admin-btn" @click="goAdmin">
@@ -442,30 +442,10 @@ const roles: Role[] = [
   },
   {
     index: '02',
-    tag: 'TEACHER',
-    name: '教师端',
-    desc: '把关注落到具体的人身上，从班级概览走到一对一跟进。',
-    points: ['班级概览与学生档案', '请假审批与实时消息', '心理预警与关怀记录', '家校沟通与匿名问卷'],
-    preview: {
-      device: 'phone',
-      tag: '教师端 · 移动客户端',
-      title: '把关注落到具体的人',
-      desc: 'AI 先整理好今天该处理的事，教师只需要判断与跟进，从名单走进每一个学生。',
-      slides: [
-        { src: shot('teacher-tasks.png'), label: '今日重点', caption: 'AI 替你排好优先级，今天先做哪件事一目了然。' },
-        { src: shot('teacher-students.png'), label: '学生名单', caption: '按风险分层查看学生，需要关注的人排在最前面。' },
-        { src: shot('teacher-approval.png'), label: '审批管理', caption: '请假与办事申请集中处理，材料齐全再决定。' },
-        { src: shot('teacher-ai.png'), label: '主动洞察', caption: '结合近 7 天数据，提前提示该联系的学生。' },
-        { src: shot('teacher-portfolio.png'), label: '成长档案', caption: '横向对比全班，把每个学生的成果放在一张图上。' },
-      ],
-    },
-  },
-  {
-    index: '03',
     tag: 'ADMIN',
     name: '管理端',
     desc: '把账号、内容与系统状态稳稳托住，让平台可以长期运行。',
-    points: ['教师 / 学生账号与院系班级', '课程表、知识库与资讯源维护', '密码重置与反馈处理', '系统监控与站点配置'],
+    points: ['学生账号与院系班级', '课程表、知识库与资讯源维护', '学生服务与反馈处理', '系统监控与站点配置'],
     preview: {
       device: 'browser',
       tag: '管理端 · 网页控制台',
@@ -508,7 +488,7 @@ const aiFeatures = [
   {
     no: '03',
     title: '风险更早被看见',
-    desc: '结合对话与行为信号生成分级预警，让教师能及时接手、持续跟进、形成闭环。',
+    desc: '结合对话与行为信号生成分级预警，让管理员能及时接手、持续跟进、形成闭环。',
   },
   {
     no: '04',
@@ -524,7 +504,7 @@ const flowSteps = [
   },
   {
     title: '师生安装移动端',
-    desc: '扫描二维码下载 Android 安装包，教师端与学生端共用同一个客户端。',
+    desc: '扫描二维码下载 Android 安装包，学生端移动客户端。',
   },
   {
     title: '用学校账号登录',
@@ -539,7 +519,7 @@ const faqs = [
   },
   {
     q: '为什么官网只提供管理员登录？',
-    a: '教师端与学生端统一收敛到移动客户端，网页端只为管理员保留控制台入口，避免多入口带来权限与体验上的混乱。',
+    a: '学生端统一收敛到移动客户端，网页端只为管理员保留控制台入口，避免多入口带来权限与体验上的混乱。',
   },
   {
     q: '支持 iOS 设备吗？',
@@ -1236,15 +1216,18 @@ watch(
 
 .role-grid {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 14px;
+  /* 只剩学生端 / 管理端两个入口：两列等宽，不再留第三列空白 */
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
   margin-top: 34px;
 }
 
 .role-card {
-  display: block;
+  display: flex;
+  flex-direction: column;
   width: 100%;
-  padding: 24px 24px 20px;
+  min-height: 268px;
+  padding: 28px 28px 22px;
   border: 1px solid rgba(17, 17, 20, 0.07);
   border-radius: 20px;
   background: linear-gradient(180deg, #fbfbfd 0%, #ffffff 48%);
@@ -1274,7 +1257,8 @@ watch(
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-  margin-top: 16px;
+  /* 压到卡片底部：两列同排时卡片高度一致，链接行对齐 */
+  margin-top: auto;
   padding-top: 14px;
   border-top: 1px solid rgba(17, 17, 20, 0.07);
   font-size: 11.5px;
@@ -1335,7 +1319,7 @@ watch(
 }
 
 .role-points {
-  margin: 18px 0 0;
+  margin: 18px 0 16px;
   padding: 16px 0 0;
   border-top: 1px solid rgba(17, 17, 20, 0.07);
   list-style: none;

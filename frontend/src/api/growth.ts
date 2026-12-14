@@ -43,6 +43,10 @@ export function createGrowthRecord(data: Partial<GrowthRecord>) {
   return request.post<GrowthRecord>('/growth/records', data)
 }
 
+export function updateGrowthRecord(id: number, data: Partial<GrowthRecord>) {
+  return request.put<GrowthRecord>(`/growth/records/${id}`, data)
+}
+
 export function deleteGrowthRecord(id: number) {
   return request.delete(`/growth/records/${id}`)
 }
@@ -71,6 +75,11 @@ export function getProjects() {
   return request.get<StudentProject[]>('/growth/projects')
 }
 
+/** 某个用户的项目经历（他人主页只读，管理员/教师返回空数组） */
+export function getUserProjects(userId: number) {
+  return request.get<StudentProject[]>(`/growth/users/${userId}/projects`)
+}
+
 export function createProject(data: Partial<StudentProject>) {
   return request.post<StudentProject>('/growth/projects', data)
 }
@@ -85,4 +94,21 @@ export function deleteProject(id: number) {
 
 export function updateSkills(data: { skills: string[]; interests: string[] }) {
   return request.put('/growth/skills', data)
+}
+
+// ---------- 本人画像 ----------
+export interface MyPortrait {
+  id: number
+  snapshot_date: string
+  academic_score: number
+  psychological_risk: number
+  engagement_score: number
+  growth_score: number
+  overall_risk: number
+  key_insights?: string[]
+  behavioral_patterns?: Record<string, any>
+}
+
+export function getMyPortrait() {
+  return request.get<MyPortrait | null>('/profile/me')
 }

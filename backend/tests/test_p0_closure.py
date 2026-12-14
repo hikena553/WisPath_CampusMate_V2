@@ -75,7 +75,7 @@ def test_grade_and_exam_import_flow(client, api, login_token, make_user, db):
 
 
 def test_crisis_intervention_history_and_task_sync(client, api, login_token, make_user, db):
-    teacher = make_user(UserRole.TEACHER)
+    teacher = make_user(UserRole.ADMIN)
     student = make_user(UserRole.STUDENT, tutor_id=teacher.id)
     alert = AIDialogSummary(
         student_id=student.id,

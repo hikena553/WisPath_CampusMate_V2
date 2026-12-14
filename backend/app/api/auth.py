@@ -23,7 +23,7 @@ from app.core.security import (
     verify_password,
     revoke_token,
 )
-from app.models.academic import College, Major
+from app.models.academic import College, Major, ClassGroup
 from app.models.announcement import UrgencyLevel
 from app.models.notification import NotificationType
 from app.models.password_reset import PasswordResetRequest, PasswordResetStatus
@@ -187,14 +187,19 @@ def _set_auth_cookie(response: Response, token: str) -> None:
 def login(req: LoginRequest, request: Request, response: Response, db: Session = Depends(get_db)):
     client_ip = request.client.host if request.client else "unknown"
     check_login_rate_limit(client_ip)
+    user = db.query(User).filter(User.username == req.username).first()
+    if user and not getattr(user, "is_active", True):
+        raise HTTPException(status_code=403, detail="账号已被禁用，请联系管理员")
     result = login_user(db, req.username, req.password)
     if not result:
         raise HTTPException(status_code=401, detail="用户名或密码错误")
-    user = db.query(User).filter(User.username == req.username).first()
     if user:
         # 资讯账号是系统运营身份，只用于自动发帖，不开放任何登录通道
         if user.role == UserRole.MEDIA:
             raise HTTPException(status_code=403, detail="该账号为系统资讯账号，不支持登录")
+        # 教师端已下线：历史教师账号不再开放登录
+        if getattr(user.role, "value", "") == "teacher":
+            raise HTTPException(status_code=403, detail="教师端已下线，请联系管理员使用管理端")
         _attach_quick(user, result)
     _set_auth_cookie(response, result["access_token"])
     return result
@@ -217,8 +222,12 @@ def quick_login(req: QuickLoginRequest, request: Request, response: Response, db
         user = None
     if not user or payload.get("ph") != user.password_hash[:8]:
         raise HTTPException(status_code=401, detail="一键登录信息已失效，请使用账号密码登录")
+    if not getattr(user, "is_active", True):
+        raise HTTPException(status_code=403, detail="账号已被禁用，请联系管理员")
     if user.role == UserRole.MEDIA:
         raise HTTPException(status_code=403, detail="该账号为系统资讯账号，不支持登录")
+    if getattr(user.role, "value", "") == "teacher":
+        raise HTTPException(status_code=403, detail="教师端已下线，请联系管理员使用管理端")
     if not _quick_channels(user):
         raise HTTPException(status_code=401, detail="暂无信息，请使用账号密码登录")
     # 认证通过后再校验通道：账号存在但对应手机号/QQ 未绑定时，才提示「无账号」
@@ -279,9 +288,13 @@ def _phone_user(db: Session, phone: str) -> User:
 
 
 def _assert_login_allowed(user: User) -> None:
-    """资讯账号不开放任何登录通道；管理员端保持账号密码登录。"""
+    """资讯账号不开放任何登录通道；管理员端保持账号密码登录；教师端已下线。"""
+    if not getattr(user, "is_active", True):
+        raise HTTPException(status_code=403, detail="账号已被禁用，请联系管理员")
     if user.role == UserRole.MEDIA:
         raise HTTPException(status_code=403, detail="该账号为系统资讯账号，不支持登录")
+    if getattr(user.role, "value", "") == "teacher":
+        raise HTTPException(status_code=403, detail="教师端已下线，请联系管理员使用管理端")
     if user.role == UserRole.ADMIN:
         raise HTTPException(status_code=403, detail="管理员账号请使用账号密码登录")
 
@@ -560,17 +573,21 @@ def _decode_reg_phone_ticket(ticket: str | None) -> str | None:
 
 @router.get("/register/options")
 def register_options(db: Session = Depends(get_db)):
-    """注册页公开选项：学院、专业、导师（导师按学院归属过滤）。"""
+    """注册页公开选项：学院、专业。
+
+    教师端已下线，不再返回导师列表；保留 `tutors` 空数组兼容旧前端字段。
+    """
     colleges = db.query(College).order_by(College.name).all()
     majors = db.query(Major).order_by(Major.name).all()
-    teachers = db.query(User).filter(User.role == UserRole.TEACHER).order_by(User.name).all()
+    classes = db.query(ClassGroup).order_by(ClassGroup.name).all()
     return {
         "colleges": [{"id": c.id, "name": c.name} for c in colleges],
         "majors": [{"id": m.id, "college_id": m.college_id, "name": m.name} for m in majors],
-        "tutors": [
-            {"id": t.id, "name": t.name, "college": t.college, "title": t.title}
-            for t in teachers
+        "classes": [
+            {"id": c.id, "major_id": c.major_id, "name": c.name, "grade": c.grade}
+            for c in classes
         ],
+        "tutors": [],
     }
 
 
@@ -620,15 +637,14 @@ def verify_register_phone(req: RegisterPhoneVerifyRequest, db: Session = Depends
 
 @router.post("/register", response_model=LoginResponse)
 def register_student(req: RegisterRequest, request: Request, response: Response, db: Session = Depends(get_db)):
-    """自助注册：先选身份（学生 / 教师），手机号/QQ 至少一种完成真实验证。"""
+    """自助注册：仅支持学生，手机号/QQ 至少一种完成真实验证。"""
     client_ip = request.client.host if request.client else "unknown"
     check_login_rate_limit(client_ip)
 
     role_key = (req.role or "student").strip().lower()
-    if role_key not in ("student", "teacher"):
-        raise HTTPException(status_code=400, detail="请先选择注册身份（学生或教师）")
-    is_teacher = role_key == "teacher"
-    account_label = "工号" if is_teacher else "学号"
+    if role_key != "student":
+        raise HTTPException(status_code=403, detail="教师端已下线，仅支持学生注册")
+    account_label = "学号"
 
     student_no = (req.student_no or "").strip()
     if not _STUDENT_NO_RE.fullmatch(student_no):
@@ -646,19 +662,24 @@ def register_student(req: RegisterRequest, request: Request, response: Response,
     if not college:
         raise HTTPException(status_code=400, detail="所选学院不存在")
 
-    major: Major | None = None
-    tutor: User | None = None
-    if not is_teacher:
-        major = db.query(Major).filter(Major.id == req.major_id).first()
-        if not major or major.college_id != college.id:
-            raise HTTPException(status_code=400, detail="所选专业不属于该学院")
-        # 导师为选填：仅在提交了 tutor_id 时校验归属
-        if req.tutor_id:
-            tutor = db.query(User).filter(User.id == req.tutor_id, User.role == UserRole.TEACHER).first()
-            if not tutor:
-                raise HTTPException(status_code=400, detail="所选导师不存在")
-            if tutor.college and tutor.college != college.name:
-                raise HTTPException(status_code=400, detail="所选导师不属于该学院")
+    major = db.query(Major).filter(Major.id == req.major_id).first()
+    if not major or major.college_id != college.id:
+        raise HTTPException(status_code=400, detail="所选专业不属于该学院")
+
+    class_group = None
+    if req.class_group_id:
+        class_group = db.query(ClassGroup).filter(ClassGroup.id == req.class_group_id).first()
+        if not class_group or class_group.major_id != major.id:
+            raise HTTPException(status_code=400, detail="所选班级不属于该专业")
+    else:
+        m = re.search(r"(\d{4})", req.grade or "")
+        if m:
+            candidates = db.query(ClassGroup).filter(
+                ClassGroup.major_id == major.id,
+                ClassGroup.grade == int(m.group(1)),
+            ).limit(2).all()
+            if len(candidates) == 1:
+                class_group = candidates[0]
 
     verified_phone: str | None = None
     qq_openid: str | None = None
@@ -695,14 +716,22 @@ def register_student(req: RegisterRequest, request: Request, response: Response,
     if not req.phone_ticket and not req.qq_ticket:
         _verify_captcha(req.captcha_id, req.captcha_code)
 
+    admin = db.query(User).filter(User.role == UserRole.ADMIN).order_by(User.id).first()
+    interests = [str(x).strip() for x in (req.interests or []) if str(x).strip()][:20]
     user = User(
         username=student_no,
         name=name,
-        role=UserRole.TEACHER if is_teacher else UserRole.STUDENT,
+        role=UserRole.STUDENT,
         password_hash=hash_password(req.password),
         college=college.name,
         department=major.name if major else None,
-        tutor_id=tutor.id if tutor else None,
+        major_id=major.id if major else None,
+        class_group_id=class_group.id if class_group else None,
+        class_name=class_group.name if class_group else None,
+        grade=(req.grade or "").strip() or (str(class_group.grade) if class_group else None),
+        education=(req.education or "本科").strip() or "本科",
+        tutor_id=admin.id if admin else None,
+        skills_json={"skills": [], "interests": interests} if interests else None,
         phone=verified_phone,
         qq=manual_qq,
         qq_openid=qq_openid,
@@ -712,6 +741,33 @@ def register_student(req: RegisterRequest, request: Request, response: Response,
     db.add(user)
     db.commit()
     db.refresh(user)
+
+    # 注册即采集短期/长期目标，并建立初始画像
+    from app.models.plan import GrowthGoal
+    from app.services.student_profile_engine import ensure_initial_profile
+
+    today = datetime.now(timezone.utc).date()
+    if (req.short_term_goal or "").strip():
+        db.add(GrowthGoal(
+            student_id=user.id,
+            goal_type="其他",
+            horizon="short",
+            title=req.short_term_goal.strip()[:200],
+            target_date=today + timedelta(days=90),
+        ))
+    if (req.long_term_goal or "").strip():
+        db.add(GrowthGoal(
+            student_id=user.id,
+            goal_type="其他",
+            horizon="long",
+            title=req.long_term_goal.strip()[:200],
+        ))
+    if (req.short_term_goal or "").strip() or (req.long_term_goal or "").strip():
+        db.commit()
+    try:
+        ensure_initial_profile(db, user.id)
+    except Exception:
+        logger.exception("注册后建立初始画像失败 user_id=%s", user.id)
 
     result = _attach_quick(user, _login_result(user))
     _set_auth_cookie(response, result["access_token"])
@@ -862,9 +918,15 @@ def logout(request: Request, response: Response):
 
 @router.get("/teachers")
 def list_teachers(db: Session = Depends(get_db), user: User = Depends(get_current_user)):
-    teachers = db.query(User).filter(User.role == UserRole.TEACHER).all()
+    """兼容旧字段：返回管理员账号作为“辅导员/管理服务”对象。
+
+    教师端已下线，学生导师关系统一指向管理员；问卷、资料页等旧组件
+    仍通过该接口取“可绑定/可评价的人”。
+    """
     from app.schemas.user import UserInfo
-    return [UserInfo.model_validate(t) for t in teachers]
+
+    admins = db.query(User).filter(User.role == UserRole.ADMIN).order_by(User.id).all()
+    return [UserInfo.model_validate(a) for a in admins]
 
 
 @router.get("/me")
@@ -880,7 +942,14 @@ def current_identity(user: User = Depends(get_current_user)):
 def update_profile(data: ProfileUpdate, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     if data.qq and not re.fullmatch(r"[0-9]{5,12}", data.qq.strip()):
         raise HTTPException(status_code=400, detail="QQ 号格式不正确")
-    for field in ("avatar", "gender", "political_status", "title", "hometown", "phone", "qq", "department", "class_name", "age", "signature"):
+    if data.major_id is not None:
+        major = db.query(Major).filter(Major.id == data.major_id).first()
+        if not major:
+            raise HTTPException(status_code=400, detail="所选专业不存在")
+        user.major_id = major.id
+        user.department = major.name
+    for field in ("avatar", "gender", "political_status", "title", "hometown", "phone", "qq",
+                  "department", "grade", "education", "class_name", "age", "signature"):
         val = getattr(data, field, None)
         if val is not None:
             setattr(user, field, val.strip() if field == "qq" else val)

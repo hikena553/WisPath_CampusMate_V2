@@ -9,8 +9,8 @@ from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
 from app.core.database import get_db
-from app.core.deps import get_current_user
-from app.models.user import User
+from app.core.deps import get_current_user, require_role
+from app.models.user import User, UserRole
 from app.models.feed import ExternalFeedItem, FeedSource
 
 router = APIRouter(prefix="/api/feeds", tags=["外部资讯"])
@@ -90,6 +90,8 @@ def list_feeds(
 ):
     """按分类 / 资讯账号返回最新外部资讯（新→旧）。"""
     query = db.query(ExternalFeedItem)
+    if current_user.role != UserRole.ADMIN:
+        query = query.filter(ExternalFeedItem.review_status == "approved")
     if account_id is not None:
         # 账号口径：仅保留「账号已接入资讯站 + 连接线启用 + 资讯源启用」的内容，
         # 与后端自动发帖 / 抓取使用的同一套连接关系保持一致
@@ -115,6 +117,7 @@ def list_feeds(
         like = f"%{kw}%"
         query = query.filter(ExternalFeedItem.title.like(like) | ExternalFeedItem.summary.like(like))
     rows = query.order_by(
+        ExternalFeedItem.is_highlight.desc(),
         ExternalFeedItem.published_at.desc(),
         ExternalFeedItem.id.desc(),
     ).limit(limit).all()
@@ -136,7 +139,7 @@ def list_feed_accounts(
 def refresh_feeds(
     source_type: str = Query("all", description="仅刷新某类，或 all"),
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(require_role(UserRole.ADMIN)),
 ):
     """手动触发抓取（60 秒冷却）。返回统计。"""
     key = source_type if source_type in ALLOWED_TYPES else "all"
@@ -157,7 +160,7 @@ def refresh_feeds(
 def list_sources(
     source_type: str = Query("all"),
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(require_role(UserRole.ADMIN)),
 ):
     """列出所有资讯源（含启停状态），供前端管理。"""
     q = db.query(FeedSource).order_by(FeedSource.sort_order, FeedSource.id)
@@ -170,7 +173,7 @@ def list_sources(
 def create_source(
     body: FeedSourceCreate,
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(require_role(UserRole.ADMIN)),
 ):
     """新增自定义资讯源（rss/html 通用；API 类源由内置预设覆盖）。"""
     host = urlparse(body.url).hostname
@@ -203,7 +206,7 @@ def update_source(
     source_id: int,
     body: FeedSourceUpdate,
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(require_role(UserRole.ADMIN)),
 ):
     """启停 / 编辑资讯源。"""
     src = db.query(FeedSource).filter(FeedSource.id == source_id).first()
@@ -239,7 +242,7 @@ def update_source(
 def delete_source(
     source_id: int,
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(require_role(UserRole.ADMIN)),
 ):
     """删除资讯源（内置预设源仅可启停，不可删除）。"""
     src = db.query(FeedSource).filter(FeedSource.id == source_id).first()

@@ -17,15 +17,7 @@
             <span class="role-icon">学</span>
             <span class="role-text">
               <strong>学生</strong>
-              <span>使用学号注册，需选择学院、专业与导师</span>
-            </span>
-            <span class="role-arrow">›</span>
-          </button>
-          <button type="button" class="role-card" @click="chooseRole('teacher')">
-            <span class="role-icon">师</span>
-            <span class="role-text">
-              <strong>教师</strong>
-              <span>使用工号注册，只需填写所属学院</span>
+              <span>使用学号注册，需选择学院与专业</span>
             </span>
             <span class="role-arrow">›</span>
           </button>
@@ -39,29 +31,24 @@
       <!-- 第二步：填写注册信息 -->
       <template v-else>
         <header class="reg-head">
-          <h1>{{ isTeacher ? '教师注册' : '学生注册' }}</h1>
+          <h1>学生注册</h1>
           <p>
-            {{ isTeacher ? '工号' : '学号' }}作为登录账号，需补全{{ isTeacher ? '所属学院' : '学院、专业、导师' }}与手机号、QQ 号{{
+            学号作为登录账号，需补全学院、专业与手机号、QQ 号{{
               thirdPartyAuthEnabled ? '，并完成手机号或 QQ 真实验证' : ''
             }}
           </p>
         </header>
 
         <form class="reg-form" @submit.prevent="handleSubmit">
-          <div class="role-summary">
-            <span class="role-summary-tag">{{ isTeacher ? '教师身份' : '学生身份' }}</span>
-            <button type="button" class="role-swap" @click="backToRole">切换身份</button>
-          </div>
-
           <div class="field">
-            <label class="field-label" for="reg-account">{{ isTeacher ? '工号' : '学号' }} <i class="req">*</i></label>
+            <label class="field-label" for="reg-account">学号 <i class="req">*</i></label>
             <input
               id="reg-account"
               v-model.trim="form.studentNo"
               type="text"
               inputmode="numeric"
               maxlength="15"
-              :placeholder="isTeacher ? '请输入 5-15 位工号' : '请输入 5-15 位学号'"
+              placeholder="请输入 5-15 位学号"
               autocomplete="username"
             />
           </div>
@@ -190,26 +177,50 @@
             />
           </div>
 
-          <template v-if="!isTeacher">
+          <div class="field">
+            <label class="field-label">专业 <i class="req">*</i></label>
+            <RegSelect
+              v-model="form.majorId"
+              :options="majorOptions"
+              :disabled="!form.collegeId"
+              :placeholder="form.collegeId ? '选择专业' : '请先选择学院'"
+              @change="onMajorChange"
+            />
+          </div>
+
+          <div class="field">
+            <label class="field-label">班级</label>
+            <RegSelect
+              v-model="form.classGroupId"
+              :options="classOptions"
+              :disabled="!form.majorId"
+              :placeholder="form.majorId ? '选择班级（可稍后由管理员分配）' : '请先选择专业'"
+            />
+          </div>
+
+          <div class="field-row">
             <div class="field">
-              <label class="field-label">专业 <i class="req">*</i></label>
-              <RegSelect
-                v-model="form.majorId"
-                :options="majorOptions"
-                :disabled="!form.collegeId"
-                :placeholder="form.collegeId ? '选择专业' : '请先选择学院'"
-              />
+              <label class="field-label">年级</label>
+              <input v-model.trim="form.grade" type="text" maxlength="20" placeholder="如 2024级" />
             </div>
             <div class="field">
-              <label class="field-label">导师 <em class="opt">选填</em></label>
-              <RegSelect
-                v-model="form.tutorId"
-                :options="tutorOptions"
-                :disabled="!form.collegeId"
-                :placeholder="form.collegeId ? '选择导师（可不选）' : '请先选择学院'"
-              />
+              <label class="field-label">学历</label>
+              <input v-model.trim="form.education" type="text" maxlength="20" placeholder="本科 / 专科 / 研究生" />
             </div>
-          </template>
+          </div>
+
+          <div class="field">
+            <label class="field-label">学习兴趣 <em class="opt">选填</em></label>
+            <input v-model.trim="form.interestsText" type="text" maxlength="200" placeholder="用逗号分隔，如 Python, 前端开发, 人工智能" />
+          </div>
+          <div class="field">
+            <label class="field-label">短期目标 <em class="opt">选填</em></label>
+            <input v-model.trim="form.shortGoal" type="text" maxlength="200" placeholder="例如：本学期通过英语四级" />
+          </div>
+          <div class="field">
+            <label class="field-label">长期目标 <em class="opt">选填</em></label>
+            <input v-model.trim="form.longGoal" type="text" maxlength="200" placeholder="例如：毕业后进入互联网公司做后端开发" />
+          </div>
 
         <!-- 短信与 QQ 互联申请中：直接收集手机号、QQ 号 -->
         <template v-if="!thirdPartyAuthEnabled">
@@ -411,25 +422,30 @@ const thirdPartyAuthEnabled = THIRD_PARTY_AUTH_ENABLED
 const captchaRequired = computed(() => !thirdPartyAuthEnabled)
 
 const options = ref<RegisterOptions>({ colleges: [], majors: [], tutors: [] })
-/** 注册流程：先选身份，再填写注册信息 */
-const step = ref<'role' | 'form'>('role')
+/** 注册流程：教师端已下线，直接进入学生信息填写 */
+const step = ref<'role' | 'form'>('form')
 const form = reactive({
-  role: 'student' as 'student' | 'teacher',
+  role: 'student' as 'student',
   studentNo: '',
   name: '',
   password: '',
   confirm: '',
   collegeId: 0,
   majorId: 0,
+  classGroupId: 0,
   tutorId: 0,
+  grade: '2024级',
+  education: '本科',
+  interestsText: '',
+  shortGoal: '',
+  longGoal: '',
   phone: '',
   smsCode: '',
   qq: '',
 })
 
-const isTeacher = computed(() => form.role === 'teacher')
 /** 当前身份对应的账号称谓 */
-const accountLabel = computed(() => (isTeacher.value ? '工号' : '学号'))
+const accountLabel = '学号'
 
 const verifyMode = ref<'phone' | 'qq'>('phone')
 /** 密码默认掩码显示，可切换明文查看 */
@@ -451,20 +467,15 @@ const qqLoading = ref(false)
 const cooldown = ref(0)
 let cooldownTimer: number | undefined
 
-const selectedCollege = computed(() => options.value.colleges.find((c) => c.id === form.collegeId))
 const majorList = computed(() => options.value.majors.filter((m) => m.college_id === form.collegeId))
-const tutorList = computed(() => {
-  const list = options.value.tutors.filter(
-    (t) => !selectedCollege.value || !t.college || t.college === selectedCollege.value.name,
-  )
-  return list.length ? list : options.value.tutors
-})
 
 /** 自定义下拉（RegSelect）选项 */
 const collegeOptions = computed(() => options.value.colleges.map((c) => ({ id: c.id, label: c.name })))
 const majorOptions = computed(() => majorList.value.map((m) => ({ id: m.id, label: m.name })))
-const tutorOptions = computed(() =>
-  tutorList.value.map((t) => ({ id: t.id, label: t.name + (t.title ? ` · ${t.title}` : '') })),
+const classOptions = computed(() =>
+  (options.value.classes || [])
+    .filter((c) => c.major_id === form.majorId)
+    .map((c) => ({ id: c.id, label: c.name })),
 )
 
 function maskPhone(phone: string) {
@@ -475,27 +486,22 @@ function goLogin() {
   router.replace('/login')
 }
 
-/** 选择身份后进入注册信息填写 */
-function chooseRole(role: 'student' | 'teacher') {
+/** 选择身份后进入注册信息填写（仅学生） */
+function chooseRole(role: 'student') {
   form.role = role
   step.value = 'form'
-  formError.value = ''
-  hint.value = ''
-  if (role === 'teacher') {
-    form.majorId = 0
-    form.tutorId = 0
-  }
-}
-
-function backToRole() {
-  step.value = 'role'
   formError.value = ''
   hint.value = ''
 }
 
 function onCollegeChange() {
   form.majorId = 0
+  form.classGroupId = 0
   form.tutorId = 0
+}
+
+function onMajorChange() {
+  form.classGroupId = 0
 }
 
 async function loadOptions() {
@@ -593,6 +599,11 @@ function saveDraft() {
         collegeId: form.collegeId,
         majorId: form.majorId,
         tutorId: form.tutorId,
+        grade: form.grade,
+        education: form.education,
+        interestsText: form.interestsText,
+        shortGoal: form.shortGoal,
+        longGoal: form.longGoal,
         phone: form.phone,
         qq: form.qq,
         verifyMode: verifyMode.value,
@@ -608,12 +619,17 @@ function restoreDraft() {
     const raw = sessionStorage.getItem(DRAFT_KEY)
     if (!raw) return
     const draft = JSON.parse(raw)
-    form.role = draft.role === 'teacher' ? 'teacher' : 'student'
+    form.role = 'student'
     form.studentNo = draft.studentNo || ''
     form.name = draft.name || ''
     form.collegeId = draft.collegeId || 0
     form.majorId = draft.majorId || 0
     form.tutorId = draft.tutorId || 0
+    form.grade = draft.grade || '2024级'
+    form.education = draft.education || '本科'
+    form.interestsText = draft.interestsText || ''
+    form.shortGoal = draft.shortGoal || ''
+    form.longGoal = draft.longGoal || ''
     form.phone = draft.phone || ''
     form.qq = draft.qq || ''
   } catch {
@@ -638,17 +654,14 @@ async function handleQqAuth() {
 }
 
 function validate(): string {
-  if (!/^\d{5,15}$/.test(form.studentNo)) return `${accountLabel.value}必须为 5-15 位数字`
+  if (!/^\d{5,15}$/.test(form.studentNo)) return `${accountLabel}必须为 5-15 位数字`
   if (!/^(?=.*[A-Za-z])(?=.*[0-9])[\x21-\x7e]{8,20}$/.test(form.password)) {
     return '密码需为 8-20 位，且同时包含字母和数字'
   }
   if (form.password !== form.confirm) return '两次输入的密码不一致'
   if (form.name.trim().length < 2) return '请填写真实姓名'
   if (!form.collegeId) return '请选择学院'
-  if (!isTeacher.value) {
-    if (!form.majorId) return '请选择专业'
-    // 导师为选填项，不强制选择
-  }
+  if (!form.majorId) return '请选择专业'
   if (thirdPartyAuthEnabled) {
     if (verifyMode.value === 'phone' && !phoneTicket.value) return '请先完成手机号验证'
     if (verifyMode.value === 'qq' && !qqTicket.value) return '请先完成 QQ 授权'
@@ -674,13 +687,22 @@ async function handleSubmit() {
   submitting.value = true
   try {
     const res: any = await registerApi({
-      role: form.role,
+      role: 'student',
       student_no: form.studentNo,
       password: form.password,
       name: form.name.trim(),
       college_id: form.collegeId,
-      major_id: isTeacher.value ? 0 : form.majorId,
-      tutor_id: isTeacher.value ? 0 : form.tutorId,
+      major_id: form.majorId,
+      class_group_id: form.classGroupId || 0,
+      tutor_id: 0,
+      grade: form.grade || null,
+      education: form.education || null,
+      interests: form.interestsText
+        .split(/[,，、\s]+/)
+        .map(x => x.trim())
+        .filter(Boolean),
+      short_term_goal: form.shortGoal || null,
+      long_term_goal: form.longGoal || null,
       phone: thirdPartyAuthEnabled ? phoneVerifiedPhone.value || null : form.phone,
       qq: form.qq || null,
       phone_ticket: thirdPartyAuthEnabled ? phoneTicket.value || null : null,
@@ -694,7 +716,7 @@ async function handleSubmit() {
     saveQuickAccountFromLogin(res)
     sessionStorage.removeItem(DRAFT_KEY)
     ElMessage.success('注册成功，正在进入校园空间')
-    router.replace(form.role === 'teacher' ? '/teacher' : '/student')
+    router.replace('/student')
   } catch (e: any) {
     formError.value = e?.response?.data?.detail || '注册失败，请稍后重试'
     if (captchaRequired.value) await loadCaptcha()
@@ -719,7 +741,7 @@ onMounted(async () => {
   }
 
   await loadOptions()
-  if (!isTeacher.value && form.collegeId && !majorList.value.length) {
+  if (form.collegeId && !majorList.value.length) {
     form.collegeId = 0
     form.majorId = 0
     form.tutorId = 0
@@ -876,6 +898,12 @@ onBeforeUnmount(() => {
 
 .field {
   position: relative;
+}
+
+.field-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
 }
 
 /* 字段标签：必填标 *，选填单独标注；占位高度固定，避免有无标签时输入框上下错位 */
@@ -1136,6 +1164,35 @@ onBeforeUnmount(() => {
   .reg-page {
     padding-top: 40px;
   }
+}
+
+/* 网页端注册：与登录页同一套白卡，而不是灰底上的一条窄表单 */
+@media (min-width: 900px) {
+  .reg-page {
+    display: flex;
+    justify-content: center;
+    align-items: flex-start;
+    min-height: 100vh;
+    padding: 48px 24px;
+    background:
+      radial-gradient(75% 55% at 12% 0%, #ffffff 0%, rgba(255, 255, 255, 0) 62%),
+      #f2f2f4;
+  }
+  .reg-shell {
+    max-width: 520px;
+    padding: 26px 32px 28px;
+    border-radius: 22px;
+    background: #ffffff;
+    box-shadow: 0 20px 56px rgba(17, 17, 17, 0.07), 0 2px 6px rgba(17, 17, 17, 0.03);
+  }
+  .reg-back { margin-bottom: 4px; }
+  .reg-head { margin-top: 12px; }
+  .reg-head h1 { font-size: 24px; }
+  .role-list { margin-top: 22px; }
+  .role-card { background: #f7f7f8; box-shadow: none; }
+  .field input { height: 48px; background: #f7f7f8; border-color: #f0f0f2; }
+  .field input:focus { background: #ffffff; }
+  .submit-btn { height: 48px; }
 }
 
 /* ===== 移动端：整屏自滚 + 状态栏/手势条安全区 ===== */

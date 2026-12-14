@@ -6,6 +6,7 @@
 """
 from datetime import datetime, timedelta, timezone
 import json
+import logging
 import math
 
 from fastapi import APIRouter, Depends, HTTPException, Query
@@ -13,8 +14,10 @@ from sqlalchemy.orm import Session
 
 from app.core.database import get_db
 from app.core.deps import get_current_user
+from app.models.notification import NotificationType
 from app.models.user import User, UserRole
-from app.models.social import Follow
+from app.services.notification_service import send_batch_notifications
+from app.models.social import Follow, ForumMessageKind
 from app.models.campus import CampusImpressionItem
 from app.models.community import (
     CommunityCircle,
@@ -27,13 +30,23 @@ from app.models.plan import GrowthGoal
 from app.schemas.community import (
     CommunityCircleCreate, CommunityCircleOut,
     CommunityPostCreate, CommunityPostUpdate, CommunityPostOut,
+    CommunityPostSummaryOut,
+    CommunityTranslateIn, CommunityTranslateOut,
+    CommunityTranslateBatchIn, CommunityTranslateBatchOut,
     CommunityCommentCreate, CommunityCommentOut, LikeOut,
 )
 from app.services import social_service
+from app.services.community_circle_sync import ensure_media_circles
+from app.services.community_summary import (
+    build_post_summary, extract_inline_cover, extract_source_links, is_usable_cover,
+)
+from app.services.translate_service import translate_to_zh, translate_to_en_batch
+
+logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/api/community", tags=["交流社区"])
 
-CATEGORIES = ["技术", "提问", "分享", "求助", "资讯"]
+CATEGORIES = ["学习", "打卡", "技术", "提问", "分享", "求助", "资讯"]
 
 # 一条帖子最多带 9 张图（前端九宫格上限，超出的截断而不是报错）
 MAX_POST_IMAGES = 9
@@ -45,6 +58,31 @@ def _images_to_db(images: list[str] | None) -> str | None:
         return None
     cleaned = [str(u).strip() for u in images if str(u).strip()][:MAX_POST_IMAGES]
     return json.dumps(cleaned, ensure_ascii=False) if cleaned else None
+
+
+def _cover_image_for(p: CommunityPost) -> str | None:
+    """服务端统一算封面：列表与详情用同一个结果，不各自从正文截断版里猜。
+
+    1. 已上传/已回填的 images[0] 优先；
+    2. 汇总帖正文里的图是各条资讯的配图，不当封面（统一文字封面）；
+    3. 单条资讯/用户帖取正文第一张可用图。
+    """
+    raw = p.images
+    if raw:
+        try:
+            imgs = json.loads(raw) if isinstance(raw, str) else raw
+            if isinstance(imgs, list):
+                for url in imgs:
+                    if isinstance(url, str) and is_usable_cover(url):
+                        return url
+        except (ValueError, TypeError):
+            pass
+    content = p.content or ""
+    if "<img" not in content.lower():
+        return None
+    if len(extract_source_links(content, p.title)) >= 3:
+        return None
+    return extract_inline_cover(content) or None
 
 
 def _post_out(db: Session, p: CommunityPost, current_user: User, with_content: bool = True) -> CommunityPostOut:
@@ -64,6 +102,7 @@ def _post_out(db: Session, p: CommunityPost, current_user: User, with_content: b
         category=p.category,
         title=p.title,
         content=p.content if with_content else p.content[:120] + ("…" if len(p.content) > 120 else ""),
+        cover_text=p.cover_text,
         view_count=p.view_count,
         like_count=p.like_count,
         comment_count=p.comment_count,
@@ -73,6 +112,7 @@ def _post_out(db: Session, p: CommunityPost, current_user: User, with_content: b
         author_is_following=author_is_following,
         liked=liked,
         images=p.images,
+        cover_image=_cover_image_for(p),
         circle_id=p.circle_id,
         circle_name=(
             db.query(CommunityCircle.name).filter(CommunityCircle.id == p.circle_id).scalar()
@@ -89,7 +129,7 @@ def _circle_out(db: Session, c: CommunityCircle, current_user: User) -> Communit
         CommunityCircleMember.circle_id == c.id,
         CommunityCircleMember.user_id == current_user.id,
     ).first() is not None
-    owner = db.query(User.name).filter(User.id == c.owner_id).first()
+    owner = db.query(User.name, User.role).filter(User.id == c.owner_id).first()
     return CommunityCircleOut(
         id=c.id,
         name=c.name,
@@ -100,6 +140,7 @@ def _circle_out(db: Session, c: CommunityCircle, current_user: User) -> Communit
         member_count=member_count,
         joined=joined,
         is_owner=c.owner_id == current_user.id,
+        is_media=bool(owner and owner.role == UserRole.MEDIA),
         created_at=c.created_at,
     )
 
@@ -109,6 +150,8 @@ def list_circles(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
+    # 资讯账号 → 圈子单向同步：画布上的账号在社区里始终有一个可加入的圈子
+    ensure_media_circles(db)
     circles = db.query(CommunityCircle).order_by(CommunityCircle.created_at.desc()).all()
     rows = [_circle_out(db, c, current_user) for c in circles]
     rows.sort(key=lambda x: (not x.joined, -x.member_count))
@@ -126,10 +169,11 @@ def create_circle(
         raise HTTPException(400, "圈子名称需为 2-30 个字")
     if db.query(CommunityCircle.id).filter(CommunityCircle.name == name).first():
         raise HTTPException(400, "圈子名称已存在")
+    category = (req.category or "学习").strip()[:20]
     circle = CommunityCircle(
         name=name,
         description=(req.description or "").strip()[:300] or None,
-        category=(req.category or "学习").strip()[:20],
+        category=category,
         owner_id=current_user.id,
     )
     db.add(circle)
@@ -139,6 +183,23 @@ def create_circle(
     ))
     db.commit()
     db.refresh(circle)
+    # 通知管理员：学生新建圈子，管理端画布需要同步出现这个节点
+    try:
+        admin_ids = [uid for (uid,) in db.query(User.id).filter(User.role == UserRole.ADMIN).all()]
+        if admin_ids:
+            send_batch_notifications(
+                db,
+                admin_ids,
+                title="学生新建圈子",
+                content=(
+                    f"{current_user.name or current_user.username} 创建了学习圈子"
+                    f"「{name}」，分类：{category}。可在资讯账号画布中查看同步节点。"
+                ),
+                notification_type=NotificationType.SYSTEM,
+                link="/admin/feeds",
+            )
+    except Exception:
+        logger.exception("notify admins on circle create failed")
     return _circle_out(db, circle, current_user)
 
 
@@ -276,6 +337,7 @@ def create_post(req: CommunityPostCreate, db: Session = Depends(get_db), current
         category=req.category,
         title=req.title.strip(),
         content=req.content.strip(),
+        cover_text=(req.cover_text or "").strip()[:120] or None,
         images=_images_to_db(req.images),
     )
     db.add(post)
@@ -346,6 +408,68 @@ def get_post(post_id: int, db: Session = Depends(get_db), current_user: User = D
     return _post_out(db, post, current_user)
 
 
+@router.get("/posts/{post_id}/summary", response_model=CommunityPostSummaryOut)
+async def get_post_summary(
+    post_id: int,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """详情页摘要：正文自带摘要优先；没有则抓原文由 LLM/本地抽取生成。"""
+    post = db.query(CommunityPost).filter(CommunityPost.id == post_id).first()
+    if not post:
+        raise HTTPException(404, "帖子不存在")
+    result = await build_post_summary(post)
+    # 原文里抓到的封面图顺手回填到帖子：卡片下次加载就能显示图，而不是文字封面
+    cover = (result.get("cover_image") or "").strip()
+    if cover and (post.images or "").strip() in ("", "[]"):
+        post.images = json.dumps([cover], ensure_ascii=False)
+        db.commit()
+    return result
+
+
+@router.post("/translate", response_model=CommunityTranslateOut)
+async def translate_selection(
+    req: CommunityTranslateIn,
+    current_user: User = Depends(get_current_user),
+):
+    """划词翻译：详情页选中英文段落 → 简体中文。"""
+    text = (req.text or "").strip()
+    if not text:
+        raise HTTPException(400, "请先选中要翻译的文字")
+    if len(text) > 800:
+        raise HTTPException(400, "一次最多翻译 800 个字符")
+    try:
+        return await translate_to_zh(text)
+    except Exception as e:  # noqa: BLE001 - 上游翻译服务异常统一转 503
+        logger.warning("[划词翻译] 失败：%s", e)
+        raise HTTPException(503, "翻译服务暂不可用，请稍后再试")
+
+
+@router.post("/translate/batch", response_model=CommunityTranslateBatchOut)
+async def translate_page_batch(
+    req: CommunityTranslateBatchIn,
+    current_user: User = Depends(get_current_user),
+):
+    """整页英文化：一次翻译当前页面渲染出的全部中文文案与内容。
+
+    前端在切换到 English 时收集文本节点批量提交；结果按输入顺序返回。
+    单次最多 80 条 / 8000 字符，避免一次请求过大。
+    """
+    texts = [(t or "").strip() for t in (req.texts or []) if (t or "").strip()]
+    if not texts:
+        return CommunityTranslateBatchOut(translations=[], provider="")
+    if len(texts) > 80:
+        raise HTTPException(400, "一次最多翻译 80 条文本")
+    if sum(len(t) for t in texts) > 8000:
+        raise HTTPException(400, "一次最多翻译 8000 个字符")
+    try:
+        translations = await translate_to_en_batch(texts)
+        return CommunityTranslateBatchOut(translations=translations, provider="绵小城 AI")
+    except Exception as e:  # noqa: BLE001
+        logger.warning("[整页翻译] 失败：%s", e)
+        raise HTTPException(503, "翻译服务暂不可用，请稍后再试")
+
+
 @router.put("/posts/{post_id}", response_model=CommunityPostOut)
 def update_post(
     post_id: int, req: CommunityPostUpdate,
@@ -403,6 +527,10 @@ def toggle_like(post_id: int, db: Session = Depends(get_db), current_user: User 
         db.add(CommunityLike(post_id=post_id, student_id=current_user.id))
         post.like_count += 1
         liked = True
+        social_service.push_forum_message(
+            db, post.student_id, current_user, ForumMessageKind.LIKE,
+            post_id=post.id, post_title=post.title,
+        )
     db.commit()
     return LikeOut(liked=liked, count=post.like_count)
 
@@ -438,6 +566,11 @@ def create_comment(post_id: int, req: CommunityCommentCreate, db: Session = Depe
     comment = CommunityComment(post_id=post_id, student_id=current_user.id, content=req.content.strip()[:500])
     post.comment_count += 1
     db.add(comment)
+    db.flush()
+    social_service.push_forum_message(
+        db, post.student_id, current_user, ForumMessageKind.COMMENT,
+        post_id=post.id, post_title=post.title, content=comment.content,
+    )
     db.commit()
     db.refresh(comment)
     out = CommunityCommentOut.model_validate(comment)

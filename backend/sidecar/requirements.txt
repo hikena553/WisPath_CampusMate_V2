@@ -1,0 +1,9 @@
+# Python 3.12 环境安装（sherpa-onnx 提供 cp312 轮子）
+fastapi>=0.110
+uvicorn[standard]>=0.29
+numpy>=1.24
+sherpa-onnx>=1.10
+
+# TTS 默认使用 sherpa-onnx VITS（vits-melo-tts-zh_en，约 183MB），无需 torch。
+# CosyVoice 需要按其官方仓库安装（含 torch / torchaudio），不在此文件强制拉取。
+# 参考：https://github.com/FunAudioLLM/CosyVoice

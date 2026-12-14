@@ -112,6 +112,9 @@ TOKEN_PLAN_BASE = (
     or (settings.llm_native_base or "").strip().rstrip("/")
     or "https://token-plan.cn-beijing.maas.aliyuncs.com"
 )
+VOICE_SIDECAR_URL = (settings.VOICE_SIDECAR_URL or "").strip().rstrip("/")
+VOICE_SIDECAR_TOKEN = (settings.VOICE_SIDECAR_TOKEN or "").strip()
+VOICE_SIDECAR_TIMEOUT = float(settings.VOICE_SIDECAR_TIMEOUT or 120.0)
 VOICE_STT_URL = f"{TOKEN_PLAN_BASE}/api/v1/services/aigc/multimodal-generation/generation"
 VOICE_STT_MODEL = "qwen-audio-3.0-asr-flash"
 VOICE_TTS_URL = f"{TOKEN_PLAN_BASE}/api/v1/services/audio/tts/SpeechSynthesizer"
@@ -702,6 +705,45 @@ def _get_local_recognizer():
             return None
 
 
+def _sidecar_headers() -> dict[str, str]:
+    headers = {"Accept": "application/json"}
+    if VOICE_SIDECAR_TOKEN:
+        headers["Authorization"] = f"Bearer {VOICE_SIDECAR_TOKEN}"
+    return headers
+
+
+async def sidecar_stt(audio_bytes: bytes) -> str:
+    """调用独立语音 sidecar 做 ASR：POST /asr，body 为 16k/16bit 单声道 PCM。"""
+    if not VOICE_SIDECAR_URL:
+        raise RuntimeError("语音 sidecar 未配置")
+    async with httpx.AsyncClient(timeout=httpx.Timeout(VOICE_SIDECAR_TIMEOUT, connect=3.0)) as client:
+        resp = await client.post(
+            f"{VOICE_SIDECAR_URL}/asr",
+            content=audio_bytes,
+            headers={**_sidecar_headers(), "Content-Type": "application/octet-stream"},
+        )
+        resp.raise_for_status()
+        data = resp.json()
+        return str(data.get("text") or "").strip()
+
+
+async def sidecar_tts_stream(text: str, voice: str | None = None):
+    """调用独立 sidecar 做 TTS：POST /tts，返回 16k/16bit 单声道 PCM 流。"""
+    if not VOICE_SIDECAR_URL:
+        raise RuntimeError("语音 sidecar 未配置")
+    async with httpx.AsyncClient(timeout=httpx.Timeout(VOICE_SIDECAR_TIMEOUT, connect=3.0)) as client:
+        async with client.stream(
+            "POST",
+            f"{VOICE_SIDECAR_URL}/tts",
+            json={"text": text, "voice": voice or ""},
+            headers={**_sidecar_headers(), "Content-Type": "application/json"},
+        ) as resp:
+            resp.raise_for_status()
+            async for chunk in resp.aiter_bytes(chunk_size=16384):
+                if chunk:
+                    yield chunk
+
+
 async def local_sensevoice_stt(audio_bytes: bytes) -> str:
     """本地 SenseVoice 识别：16kHz 16bit 单声道 PCM -> 文本。
 
@@ -739,6 +781,23 @@ async def synthesize_speech(text: str, voice: str | None = None):
     """
     global _EDGE_FAIL_COUNT, _EDGE_COOLDOWN_UNTIL
     chosen = (voice or _get_tts_voice() or EDGE_TTS_DEFAULT_VOICE).strip()
+
+    # 优先使用独立 sidecar（CosyVoice / 本地轻量 TTS）；未配置或失败时回退原链路。
+    if VOICE_SIDECAR_URL:
+        yielded = False
+        try:
+            async for chunk in sidecar_tts_stream(text, voice=chosen):
+                yielded = True
+                yield chunk
+            if yielded:
+                return
+            logger.info("[TTS] sidecar 返回空音频，回退 Edge/TokenPlan")
+        except Exception:
+            logger.warning("语音 sidecar TTS 失败，回退 Edge/TokenPlan", exc_info=True)
+            if yielded:
+                # 已经向客户端写过音频，不能再拼一段其它引擎的音频
+                return
+
     if is_edge_voice(chosen):
         # 熔断冷却期内直接用 Token Plan，避免每次合成先撞 Edge 的超时/403
         if time.time() < _EDGE_COOLDOWN_UNTIL:
@@ -849,6 +908,23 @@ async def safe_send_json(websocket: WebSocket, data: dict) -> bool:
     return False
 
 
+def collapse_emotion_transitions(emotion_timeline: list[dict]) -> list[dict]:
+    """把连续重复的表情帧压成“变化点”，供落库使用。
+
+    输入时间线仍保留逐帧数据（用于取最近主导情绪），落库只写状态发生变化的点：
+    neutral×30 → happy×20 → neutral×10 会写成 3 条，而不是 60 条。
+    """
+    out: list[dict] = []
+    last: str | None = None
+    for item in emotion_timeline:
+        emotion = item.get("emotion")
+        if not emotion or emotion == last:
+            continue
+        out.append(item)
+        last = emotion
+    return out
+
+
 def _dominant_emotion(emotion_timeline: list[dict]) -> str | None:
     """取通话期间出现次数最多的情绪，用于结合情绪回应；无数据返回 None"""
     if not emotion_timeline:
@@ -910,10 +986,10 @@ async def _report_emotional_care(
         )
         db.add(record)
 
-        # 通知绑定教师端
+        # 通知管理员（教师端已下线）
         from app.models.user import User as _U
         tutor = db.query(_U).filter(_U.id == user.tutor_id).first() if user.tutor_id else None
-        if tutor and tutor.role == UserRole.TEACHER:
+        if tutor and tutor.role == UserRole.ADMIN:
             db.add(Notification(
                 user_id=tutor.id,
                 title=f"心理关注：{user.name}",
@@ -921,7 +997,7 @@ async def _report_emotional_care(
                 # 必须使用枚举成员：写死字符串 "warning" 不在 NotificationType 内，
                 # 提交时整笔事务会抛错回滚，导致心理关注与同事务的对话摘要全部落不了库。
                 type=NotificationType.CRISIS,
-                link="/teacher/crisis",
+                link="/admin/crisis",
                 related_id=user.id,
             ))
         db.commit()
@@ -1005,6 +1081,18 @@ async def handle_voice_connection(
         # ============================================================
         async def transcribe_audio(audio_bytes: bytes) -> str:
             t0 = time.monotonic()
+            if VOICE_SIDECAR_URL:
+                try:
+                    text = await sidecar_stt(audio_bytes)
+                    if text:
+                        logger.info(
+                            "[STT] engine=sidecar bytes=%d ms=%d text=%r",
+                            len(audio_bytes), int((time.monotonic() - t0) * 1000), text,
+                        )
+                        return text
+                    logger.info("[STT] sidecar 返回空文本，回退本地/云端 bytes=%d", len(audio_bytes))
+                except Exception:
+                    logger.warning("语音 sidecar ASR 失败，回退本地/云端 STT", exc_info=True)
             try:
                 text = await local_sensevoice_stt(audio_bytes)
                 if text:
@@ -1467,9 +1555,12 @@ async def handle_voice_connection(
             except (Exception, asyncio.CancelledError):
                 pass
         # 视觉情绪落库（情绪垃圾桶数据源）
+        # 前端按 160ms 节流上报，同一表情会连续出现几十帧；只记录“变化点”：
+        # 既保留完整的情绪轨迹，又避免把同一状态重复计数、把统计比例拉偏。
+        # 前端挂断时不再批量上报，WebSocket 关闭是唯一落库入口。
         if emotion_timeline:
             try:
-                for e in emotion_timeline:
+                for e in collapse_emotion_transitions(emotion_timeline):
                     db.add(EmotionRecord(
                         user_id=user.id,
                         emotion=e["emotion"],

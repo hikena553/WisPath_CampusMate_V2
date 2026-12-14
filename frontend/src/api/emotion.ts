@@ -7,6 +7,10 @@ export interface EmotionRecordItem {
   confidence: number
   source: string | null
   conversation_id: number | null
+  /** 情绪回收站里写的便签原文 */
+  note: string | null
+  /** 已消化时间；空表示待消化 */
+  resolved_at: string | null
   created_at: string
 }
 
@@ -25,6 +29,10 @@ export interface EmotionTrend {
 
 export interface EmotionStats {
   total: number
+  /** 待消化（还没标记已放下） */
+  pending: number
+  /** 已消化 */
+  resolved: number
   breakdown: EmotionStat[]
   trending: EmotionTrend[]
 }
@@ -35,9 +43,10 @@ export function recordEmotion(
   confidence = 0,
   source = 'voice_call',
   conversationId?: number | null,
+  note?: string | null,
 ) {
   return request.post('/emotions/record', null, {
-    params: { emotion, confidence, source, conversation_id: conversationId },
+    params: { emotion, confidence, source, conversation_id: conversationId, note: note || undefined },
   })
 }
 
@@ -48,9 +57,14 @@ export function batchRecordEmotion(
   return request.post('/emotions/record/batch', { records })
 }
 
-/** 情绪历史记录 */
-export function fetchEmotionHistory(days = 30, limit = 200) {
-  return request.get<EmotionRecordItem[]>('/emotions/history', { params: { days, limit } })
+/** 情绪历史记录（可按待消化/已消化筛选） */
+export function fetchEmotionHistory(days = 30, limit = 200, status: 'all' | 'pending' | 'resolved' = 'all') {
+  return request.get<EmotionRecordItem[]>('/emotions/history', { params: { days, limit, status } })
+}
+
+/** 标记/取消「已消化」 */
+export function resolveEmotion(id: number, resolved = true) {
+  return request.put(`/emotions/${id}/resolve`, { resolved })
 }
 
 /** 情绪统计（垃圾桶） */

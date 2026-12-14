@@ -132,7 +132,11 @@ def get_impression(db: Session = Depends(get_db)):
     cached = get_impression_cache()
     if cached is not None:
         return cached
-    rows = db.query(CampusImpressionItem).order_by(CampusImpressionItem.id.desc()).limit(500).all()
+    rows = db.query(CampusImpressionItem).order_by(
+        CampusImpressionItem.date.is_(None),
+        CampusImpressionItem.date.desc(),
+        CampusImpressionItem.id.desc(),
+    ).all()
     if rows:
         data = [
             {"source": r.source, "college_key": r.college_key, "title": r.title,

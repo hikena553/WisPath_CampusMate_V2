@@ -6,16 +6,20 @@
 - 数字赋能：完成率/进度计算、AI 顺延/重排建议、逾期/到期站内提醒、长期目标建联
 """
 from datetime import date, timedelta, datetime, timezone
-from collections import defaultdict
 
 from fastapi import APIRouter, Depends, HTTPException, Query
+from pydantic import BaseModel, Field
+from sqlalchemy import func
 from sqlalchemy.orm import Session
 
 from app.core.database import get_db
 from app.core.deps import get_current_user
 from app.models.user import User
-from app.models.plan import (GrowthGoal, StudyPlan, PlanTask, PlanCheckin, PlanStage,
-                             GoalStatus, PlanStatus, TaskStatus, StageStatus, TaskPriority)
+from app.models.plan import (GrowthGoal, StudyPlan, PlanTask, PlanTaskRecord, PlanCheckin, PlanStage,
+                             GoalStatus, PlanStatus, TaskStatus, StageStatus, TaskPriority,
+                             TaskKind, TaskMetric)
+from app.models.study_session import StudySession
+from app.models.external_platform import ExternalPlatform
 from app.schemas.plan import (
     GrowthGoalCreate, GrowthGoalUpdate, GrowthGoalOut,
     StudyPlanCreate, StudyPlanUpdate, StudyPlanOut,
@@ -23,6 +27,7 @@ from app.schemas.plan import (
     PlanStageCreate, PlanStageUpdate, PlanStageOut,
     StageSubmitRequest, StageSubmitOut, StageGenerateOut,
     CheckinCreate, CheckinOut, StreakOut, TodayTaskOut,
+    TaskRecordIn, TaskRecordOut,
     AISuggestOut, AISuggestItem,
 )
 from app.api.notification import create_notification
@@ -30,11 +35,85 @@ from app.models.notification import NotificationType
 from app.services.llm_service import _get_llm_config, _get_client
 from app.services.prompts import build_plan_reschedule_prompt
 from app.services.plan_streak import compute_streak, local_today
+from app.services import study_stats
+from app.services.platform_catalog import METRIC_LABELS, parse_metrics
+from app.services import plan_progress
 from app.services.plan_stage_service import (
     ai_generate_stages, ai_evaluate_stage, persist_generated_stages,
 )
 
 router = APIRouter(prefix="/api/plan", tags=["学习计划"])
+
+_ALLOWED_KINDS = {k.value for k in TaskKind}
+_ALLOWED_METRICS = {m.value for m in TaskMetric}
+
+
+def _validate_task_binding(
+    db: Session, user: User, platform_id: int | None, metric: str
+) -> None:
+    """校验任务绑定的平台/指标：平台必须可见，指标必须在平台支持列表里。"""
+    if metric not in _ALLOWED_METRICS:
+        raise HTTPException(400, "统计指标不合法")
+    if platform_id is None:
+        return
+    platform = db.get(ExternalPlatform, platform_id)
+    if (
+        not platform
+        or not platform.enabled
+        or (platform.owner_id is not None and platform.owner_id != user.id)
+    ):
+        raise HTTPException(404, "学习平台不存在或已停用")
+    if metric not in parse_metrics(platform.metrics):
+        raise HTTPException(400, f"该平台不支持按「{METRIC_LABELS.get(metric, metric)}」记录")
+
+
+def _normalize_task_binding(kind: str | None, metric: str | None) -> tuple[str, str]:
+    kind = (kind or TaskKind.STUDY.value).strip()
+    metric = (metric or TaskMetric.MINUTES.value).strip()
+    if kind not in _ALLOWED_KINDS:
+        raise HTTPException(400, "任务类型不合法")
+    if metric not in _ALLOWED_METRICS:
+        raise HTTPException(400, "统计指标不合法")
+    return kind, metric
+
+
+class PlanGenerateIn(BaseModel):
+    """一键生成成长计划：长期目标 + 学习计划 + 阶段 + 任务。"""
+    goal_title: str | None = Field(default=None, max_length=200)
+    goal_type: str = "就业"
+    plan_title: str = Field(min_length=1, max_length=200)
+    objective: str | None = Field(default=None, max_length=1000)
+    weeks: int = Field(default=8, ge=2, le=52)
+    hours_per_week: int = Field(default=6, ge=1, le=80)
+    start_date: date | None = None
+
+
+class RebalanceIn(BaseModel):
+    """计划动态调整：preview 只返回差异，apply 才写库。"""
+    apply: bool = False
+    keep_finished: bool = True
+
+
+class RebalanceChange(BaseModel):
+    task_id: int
+    title: str
+    old_due: date | None = None
+    new_due: date | None = None
+    old_priority: str | None = None
+    new_priority: str | None = None
+    reason: str
+
+
+class RebalanceOut(BaseModel):
+    plan_id: int
+    applied: bool
+    summary: str
+    changes: list[RebalanceChange]
+
+
+class CheckinShareIn(BaseModel):
+    title: str | None = Field(default=None, max_length=100)
+    content: str | None = Field(default=None, max_length=1000)
 
 
 def _parse_date(d: str | None) -> date | None:
@@ -188,6 +267,67 @@ def create_plan(req: StudyPlanCreate, db: Session = Depends(get_db), current_use
     return _serialize_plan(db, plan)
 
 
+@router.post("/generate")
+async def generate_plan(
+    req: PlanGenerateIn,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """一键生成成长计划：长期目标 → 学习计划 → AI 阶段/任务。
+
+    LLM 不可用时 `ai_generate_stages` 自动回退规则拆解，接口仍返回可执行计划。
+    """
+    if current_user.role.value != "student":
+        raise HTTPException(403, "仅学生可生成个人学习计划")
+
+    start = req.start_date or local_today()
+    end = start + timedelta(weeks=req.weeks)
+    goal_id = None
+    if (req.goal_title or "").strip():
+        goal = GrowthGoal(
+            student_id=current_user.id,
+            goal_type=req.goal_type or "其他",
+            horizon="long",
+            title=req.goal_title.strip()[:200],
+            target_date=end,
+        )
+        db.add(goal)
+        db.flush()
+        goal_id = goal.id
+
+    plan = StudyPlan(
+        student_id=current_user.id,
+        goal_id=goal_id,
+        title=req.plan_title.strip()[:200],
+        objective=(req.objective or f"每周投入约 {req.hours_per_week} 小时，持续 {req.weeks} 周").strip(),
+        stage=f"{req.weeks} 周成长计划",
+        start_date=start,
+        end_date=end,
+    )
+    db.add(plan)
+    db.commit()
+    db.refresh(plan)
+
+    summary, stage_data = await ai_generate_stages(db, plan, current_user.id)
+    created = persist_generated_stages(db, plan, stage_data, current_user.id)
+
+    from app.services import learning_event_service
+    learning_event_service.emit(
+        db,
+        actor_id=current_user.id,
+        verb="plan.generated",
+        object_type="plan",
+        object_id=plan.id,
+        result={"stages": len(created), "weeks": req.weeks},
+    )
+    return {
+        "plan": _serialize_plan(db, plan).model_dump(),
+        "goal_id": goal_id,
+        "summary": summary,
+        "stages": [_serialize_stage(db, s) for s in created],
+    }
+
+
 @router.put("/plans/{plan_id}", response_model=StudyPlanOut)
 def update_plan(plan_id: int, req: StudyPlanUpdate, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
     plan = db.query(StudyPlan).filter(
@@ -219,8 +359,11 @@ def delete_plan(plan_id: int, db: Session = Depends(get_db), current_user: User 
     ).first()
     if not plan:
         raise HTTPException(404, "计划不存在")
-    # 先删打卡（含任务关联打卡，解除外键约束），再删任务/阶段，最后删计划
+    # 先删打卡与任务记录（含外键依赖），再删任务/阶段，最后删计划
     db.query(PlanCheckin).filter(PlanCheckin.plan_id == plan_id).delete(synchronize_session=False)
+    task_ids = [row.id for row in db.query(PlanTask.id).filter(PlanTask.plan_id == plan_id).all()]
+    if task_ids:
+        db.query(PlanTaskRecord).filter(PlanTaskRecord.task_id.in_(task_ids)).delete(synchronize_session=False)
     db.query(PlanTask).filter(PlanTask.plan_id == plan_id).delete(synchronize_session=False)
     db.query(PlanStage).filter(PlanStage.plan_id == plan_id).delete(synchronize_session=False)
     db.delete(plan)
@@ -252,11 +395,33 @@ def list_tasks(
             PlanCheckin.check_date == local_today(),
         ).all() if c.task_id
     }
+    focus_map = {
+        task_id: {"minutes": int(minutes or 0), "sessions": int(sessions or 0)}
+        for task_id, minutes, sessions in (
+            db.query(
+                StudySession.task_id,
+                func.sum(StudySession.actual_minutes),
+                func.count(StudySession.id),
+            )
+            .filter(
+                StudySession.student_id == current_user.id,
+                StudySession.mode == "focus",
+                StudySession.study_date == local_today(),
+                StudySession.task_id.isnot(None),
+            )
+            .group_by(StudySession.task_id)
+            .all()
+        )
+    }
     result = []
+    plan_progress.attach_task_progress(db, tasks)
     for t in tasks:
         out = PlanTaskOut.model_validate(t)
         out.plan_title = plan_titles.get(t.plan_id, "")
         out.checked_today = t.id in checked_task_ids
+        focus = focus_map.get(t.id, {})
+        out.focus_minutes_today = focus.get("minutes", 0)
+        out.focus_sessions_today = focus.get("sessions", 0)
         result.append(out)
     return result
 
@@ -270,6 +435,9 @@ def create_task(req: PlanTaskCreate, db: Session = Depends(get_db), current_user
         stage = db.query(PlanStage).filter(PlanStage.id == req.stage_id, PlanStage.plan_id == req.plan_id).first()
         if not stage:
             raise HTTPException(404, "阶段不存在")
+    kind, metric = _normalize_task_binding(req.kind, req.metric)
+    _validate_task_binding(db, current_user, req.platform_id, metric)
+    target = req.target_value if req.target_value and req.target_value > 0 else None
     task = PlanTask(
         plan_id=req.plan_id,
         stage_id=req.stage_id,
@@ -278,10 +446,18 @@ def create_task(req: PlanTaskCreate, db: Session = Depends(get_db), current_user
         due_date=_parse_date(req.due_date),
         priority=req.priority,
         order_index=req.order_index,
+        estimated_minutes=max(0, req.estimated_minutes),
+        estimated_pomodoros=max(0, req.estimated_pomodoros),
+        tags=req.tags,
+        kind=kind,
+        platform_id=req.platform_id,
+        metric=metric,
+        target_value=target,
     )
     db.add(task)
     db.commit()
     db.refresh(task)
+    plan_progress.attach_task_progress(db, [task])
     out = PlanTaskOut.model_validate(task)
     out.plan_title = plan.title
     return out
@@ -336,10 +512,22 @@ def update_task(task_id: int, req: PlanTaskUpdate, db: Session = Depends(get_db)
         stage = db.query(PlanStage).filter(PlanStage.id == data["stage_id"], PlanStage.plan_id == task.plan_id).first()
         if not stage:
             raise HTTPException(404, "阶段不存在")
+    kind, metric = _normalize_task_binding(
+        data.get("kind", task.kind), data.get("metric", task.metric)
+    )
+    platform_id = data["platform_id"] if "platform_id" in data else task.platform_id
+    _validate_task_binding(db, current_user, platform_id, metric)
     old_status = task.status
     for k, v in data.items():
+        if k in ("kind", "metric", "platform_id", "target_value"):
+            continue
         if v is not None:
             setattr(task, k, v)
+    task.kind = kind
+    task.metric = metric
+    task.platform_id = platform_id
+    if "target_value" in data:
+        task.target_value = data["target_value"] if data["target_value"] and data["target_value"] > 0 else None
     # 状态流转：完成时自动打卡（默认 30 分钟占位，用户后可补记）
     if task.status == TaskStatus.DONE and old_status != TaskStatus.DONE:
         exists = db.query(PlanCheckin).filter(
@@ -354,6 +542,7 @@ def update_task(task_id: int, req: PlanTaskUpdate, db: Session = Depends(get_db)
                 check_date=local_today(),
                 minutes=30,
                 note="完成任务自动打卡",
+                source="task_done",
             ))
         db.flush()
         from app.services import badge_service, learning_event_service
@@ -365,10 +554,146 @@ def update_task(task_id: int, req: PlanTaskUpdate, db: Session = Depends(get_db)
         badge_service.evaluate_and_award(db, current_user)
     db.commit()
     db.refresh(task)
+    plan_progress.attach_task_progress(db, [task])
     out = PlanTaskOut.model_validate(task)
     plan = db.query(StudyPlan).filter(StudyPlan.id == task.plan_id).first()
     out.plan_title = plan.title if plan else ""
     return out
+
+
+@router.post("/tasks/{task_id}/records", response_model=TaskRecordOut)
+def create_task_record(
+    task_id: int,
+    req: TaskRecordIn,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """回填任务进度：分钟写 StudySession，题数/得分/次数写 PlanTaskRecord。
+
+    分钟不写 PlanTaskRecord，避免和周报的平台/任务时长双计。
+    """
+    task = db.query(PlanTask).join(StudyPlan, StudyPlan.id == PlanTask.plan_id).filter(
+        PlanTask.id == task_id, StudyPlan.student_id == current_user.id
+    ).first()
+    if not task:
+        raise HTTPException(404, "任务不存在")
+    metric = (req.metric or task.metric or "minutes").strip()
+    if metric != task.metric:
+        raise HTTPException(400, f"该任务按「{METRIC_LABELS.get(task.metric, task.metric)}」计量，不能按其他指标记录")
+    platform_id = req.platform_id if req.platform_id is not None else task.platform_id
+    _validate_task_binding(db, current_user, platform_id, metric)
+    value = int(req.value or 0)
+    if value < 0:
+        raise HTTPException(400, "记录值不能为负数")
+    study_date = _parse_date(req.study_date) or local_today()
+    note = (req.note or "").strip()[:300] or None
+
+    if metric == TaskMetric.MINUTES.value:
+        if not 1 <= value <= 1440:
+            raise HTTPException(400, "分钟数需在 1-1440 之间")
+        session = StudySession(
+            student_id=current_user.id,
+            mode="focus",
+            task_title=task.title[:200],
+            planned_minutes=value,
+            actual_minutes=value,
+            completed=True,
+            study_date=study_date,
+            started_at=datetime.now(timezone.utc).replace(tzinfo=None),
+            ended_at=datetime.now(timezone.utc).replace(tzinfo=None),
+            plan_id=task.plan_id,
+            task_id=task.id,
+            tag=(task.tags or "").split(",")[0].strip()[:50] or None,
+            source="external",
+            platform_id=platform_id,
+        )
+        db.add(session)
+        db.flush()
+        from app.services import learning_event_service
+        learning_event_service.emit(
+            db=db,
+            actor_id=current_user.id,
+            verb="study.external_import",
+            object_type="study_session",
+            object_id=session.id,
+            context={
+                "minutes": value,
+                "source": "external",
+                "task_id": task.id,
+                "platform_id": platform_id,
+                "note": note,
+            },
+        )
+        done = plan_progress.complete_task_if_reached(db, task, current_user)
+        current, pct = plan_progress.task_progress(db, task)
+        db.commit()
+        return TaskRecordOut(
+            id=session.id,
+            task_id=task.id,
+            metric=metric,
+            value=value,
+            passed=done or bool(task.target_value and current >= task.target_value),
+            note=note,
+            study_date=study_date,
+            current_value=current,
+            target_value=task.target_value,
+            progress_pct=pct,
+            task_done=task.status == TaskStatus.DONE,
+        )
+
+    if metric == TaskMetric.SCORE.value:
+        value = min(100, value)
+    passed = bool(req.passed) or (
+        metric == TaskMetric.SCORE.value and bool(task.target_value) and value >= (task.target_value or 0)
+    )
+    record = PlanTaskRecord(
+        student_id=current_user.id,
+        task_id=task.id,
+        platform_id=platform_id,
+        kind=task.kind or TaskKind.STUDY.value,
+        metric=metric,
+        value=value,
+        passed=passed,
+        note=note,
+        study_date=study_date,
+    )
+    db.add(record)
+    db.flush()
+    from app.services import learning_event_service
+    learning_event_service.emit(
+        db=db,
+        actor_id=current_user.id,
+        verb=(
+            "plan.quiz_attempt"
+            if task.kind in (TaskKind.QUIZ.value, TaskKind.GAME.value)
+            else "plan.task_record"
+        ),
+        object_type="plan_task",
+        object_id=task.id,
+        context={
+            "plan_id": task.plan_id,
+            "metric": metric,
+            "value": value,
+            "passed": passed,
+            "platform_id": platform_id,
+        },
+    )
+    done = plan_progress.complete_task_if_reached(db, task, current_user)
+    current, pct = plan_progress.task_progress(db, task)
+    db.commit()
+    return TaskRecordOut(
+        id=record.id,
+        task_id=task.id,
+        metric=metric,
+        value=value,
+        passed=passed,
+        note=note,
+        study_date=study_date,
+        current_value=current,
+        target_value=task.target_value,
+        progress_pct=pct,
+        task_done=task.status == TaskStatus.DONE,
+    )
 
 
 @router.delete("/tasks/{task_id}")
@@ -379,6 +704,7 @@ def delete_task(task_id: int, db: Session = Depends(get_db), current_user: User 
     if not task:
         raise HTTPException(404, "任务不存在")
     db.query(PlanCheckin).filter(PlanCheckin.task_id == task.id).delete(synchronize_session=False)
+    db.query(PlanTaskRecord).filter(PlanTaskRecord.task_id == task.id).delete(synchronize_session=False)
     db.delete(task)
     db.commit()
     return {"message": "deleted"}
@@ -473,6 +799,51 @@ def delete_checkin(checkin_id: int, db: Session = Depends(get_db), current_user:
     return {"message": "deleted"}
 
 
+@router.post("/checkins/{checkin_id}/share")
+def share_checkin(
+    checkin_id: int,
+    req: CheckinShareIn,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """把一次打卡分享到交流社区（帖子带 shared_from_type=checkin）。"""
+    cin = db.query(PlanCheckin).filter(
+        PlanCheckin.id == checkin_id,
+        PlanCheckin.student_id == current_user.id,
+    ).first()
+    if not cin:
+        raise HTTPException(404, "打卡记录不存在")
+    plan = db.query(StudyPlan).filter(StudyPlan.id == cin.plan_id).first()
+    task = db.query(PlanTask).filter(PlanTask.id == cin.task_id).first() if cin.task_id else None
+    title = (req.title or "").strip() or f"学习打卡 · {plan.title if plan else '今日学习'}"
+    content = (req.content or "").strip() or (
+        f"今天完成了「{task.title if task else (plan.title if plan else '学习任务')}」，"
+        f"投入 {cin.minutes or 0} 分钟。"
+    )
+    from app.models.community import CommunityPost
+    post = CommunityPost(
+        student_id=current_user.id,
+        category="打卡",
+        title=title[:200],
+        content=content[:1000],
+        shared_from_type="checkin",
+        shared_from_id=cin.id,
+    )
+    db.add(post)
+    db.commit()
+    db.refresh(post)
+    from app.services import learning_event_service
+    learning_event_service.emit(
+        db,
+        actor_id=current_user.id,
+        verb="community.share",
+        object_type="community_post",
+        object_id=post.id,
+        result={"from": "checkin", "checkin_id": cin.id},
+    )
+    return {"post_id": post.id, "title": post.title}
+
+
 @router.get("/streak", response_model=StreakOut)
 def get_streak(db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
     """连击统计：与智能体工具共用 services/plan_streak 的口径，避免两边数字不一致。"""
@@ -523,9 +894,31 @@ def get_today(db: Session = Depends(get_db), current_user: User = Depends(get_cu
             PlanTask.id.in_(list(checked_map.keys())),
         ).all():
             merged[t.id] = t
+    focus_rows = (
+        db.query(
+            StudySession.task_id,
+            func.sum(StudySession.actual_minutes),
+            func.count(StudySession.id),
+        )
+        .filter(
+            StudySession.student_id == current_user.id,
+            StudySession.mode == "focus",
+            StudySession.study_date == today,
+            StudySession.task_id.isnot(None),
+            StudySession.task_id.in_(list(merged.keys())) if merged else False,
+        )
+        .group_by(StudySession.task_id)
+        .all()
+    ) if merged else []
+    focus_map = {
+        task_id: {"minutes": int(minutes or 0), "sessions": int(sessions or 0)}
+        for task_id, minutes, sessions in focus_rows
+    }
     result = []
+    plan_progress.attach_task_progress(db, list(merged.values()))
     for t in merged.values():
         p = plans.get(t.plan_id)
+        focus = focus_map.get(t.id, {})
         result.append(TodayTaskOut(
             task_id=t.id,
             title=t.title,
@@ -536,6 +929,19 @@ def get_today(db: Session = Depends(get_db), current_user: User = Depends(get_cu
             plan_title=p.title if p else "",
             checked_today=t.id in checked_map,
             checkin_id=checked_map.get(t.id),
+            estimated_minutes=t.estimated_minutes or 0,
+            estimated_pomodoros=t.estimated_pomodoros or 0,
+            tags=t.tags,
+            focus_minutes_today=focus.get("minutes", 0),
+            focus_sessions_today=focus.get("sessions", 0),
+            kind=t.kind or "study",
+            platform_id=t.platform_id,
+            platform_name=getattr(t, "platform_name", None),
+            metric=t.metric or "minutes",
+            target_value=t.target_value,
+            current_value=getattr(t, "current_value", 0),
+            progress_pct=getattr(t, "progress_pct", 0),
+            record_count=getattr(t, "record_count", 0),
         ))
     result.sort(key=lambda x: (x.due_date is None, x.due_date or date.max))
     return result
@@ -614,6 +1020,7 @@ async def ai_generate_plan_stages(
             db.query(PlanCheckin).filter(PlanCheckin.task_id.in_(task_ids)).update(
                 {PlanCheckin.task_id: None}, synchronize_session=False
             )
+            db.query(PlanTaskRecord).filter(PlanTaskRecord.task_id.in_(task_ids)).delete(synchronize_session=False)
         db.query(PlanTask).filter(PlanTask.stage_id.in_(stage_ids)).delete(synchronize_session=False)
         db.query(PlanStage).filter(PlanStage.id.in_(stage_ids)).delete(synchronize_session=False)
         db.commit()
@@ -678,6 +1085,12 @@ def delete_stage(stage_id: int, db: Session = Depends(get_db), current_user: Use
     ).first()
     if not stage:
         raise HTTPException(404, "阶段不存在")
+    task_ids = [row.id for row in db.query(PlanTask.id).filter(PlanTask.stage_id == stage.id).all()]
+    if task_ids:
+        db.query(PlanCheckin).filter(PlanCheckin.task_id.in_(task_ids)).update(
+            {PlanCheckin.task_id: None}, synchronize_session=False
+        )
+        db.query(PlanTaskRecord).filter(PlanTaskRecord.task_id.in_(task_ids)).delete(synchronize_session=False)
     db.query(PlanTask).filter(PlanTask.stage_id == stage.id).delete(synchronize_session=False)
     db.delete(stage)
     db.commit()
@@ -843,9 +1256,44 @@ def plan_insights(db: Session = Depends(get_db), current_user: User = Depends(ge
         tasks = db.query(PlanTask).filter(PlanTask.plan_id == p.id).all()
         task_total += len(tasks)
         task_done += sum(1 for t in tasks if t.status == TaskStatus.DONE)
+
     checkin_total = db.query(PlanCheckin).filter(PlanCheckin.student_id == current_user.id).count()
-    minutes_total = sum(
-        c.minutes for c in db.query(PlanCheckin).filter(PlanCheckin.student_id == current_user.id).all()
+    minutes_total = int(
+        db.query(func.coalesce(func.sum(PlanCheckin.minutes), 0))
+        .filter(PlanCheckin.student_id == current_user.id)
+        .scalar()
+        or 0
+    )
+    focus_minutes_total = int(
+        db.query(func.coalesce(func.sum(StudySession.actual_minutes), 0))
+        .filter(
+            StudySession.student_id == current_user.id,
+            StudySession.mode == "focus",
+        )
+        .scalar()
+        or 0
+    )
+    focus_sessions_total = db.query(StudySession).filter(
+        StudySession.student_id == current_user.id,
+        StudySession.mode == "focus",
+    ).count()
+    focus_days = (
+        db.query(StudySession.study_date)
+        .filter(
+            StudySession.student_id == current_user.id,
+            StudySession.mode == "focus",
+            StudySession.actual_minutes >= study_stats.FOCUS_MIN_MINUTES,
+        )
+        .distinct()
+        .count()
+    )
+    last_focus_at = (
+        db.query(func.max(StudySession.created_at))
+        .filter(
+            StudySession.student_id == current_user.id,
+            StudySession.mode == "focus",
+        )
+        .scalar()
     )
     risk = []
     if expired_plans > 0:
@@ -864,48 +1312,93 @@ def plan_insights(db: Session = Depends(get_db), current_user: User = Depends(ge
         "done_rate": round(task_done / task_total * 100) if task_total else 0,
         "checkin_total": checkin_total,
         "minutes_total": minutes_total,
+        "focus_minutes_total": focus_minutes_total,
+        "focus_sessions_total": focus_sessions_total,
+        "focus_days": focus_days,
+        "last_focus_at": last_focus_at.isoformat() if last_focus_at else None,
         "risk": risk,
     }
 
 
 @router.get("/weekly-report")
 def weekly_report(db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
-    """近 7 天学习周报：打卡/时长/活跃天/事件 + 连击。"""
+    """近 7 天学习周报：打卡 + 专注 + 任务 + 标签 + 平台 + 连击。"""
     today = local_today()
     start = today - timedelta(days=6)
-    checkins = (
-        db.query(PlanCheckin)
-        .filter(
-            PlanCheckin.student_id == current_user.id,
-            PlanCheckin.check_date >= start,
-            PlanCheckin.check_date <= today,
-        )
-        .order_by(PlanCheckin.check_date)
-        .all()
-    )
-    by_day = defaultdict(lambda: {"minutes": 0, "count": 0})
-    for c in checkins:
-        key = c.check_date.isoformat() if c.check_date else ""
-        by_day[key]["minutes"] += int(c.minutes or 0)
-        by_day[key]["count"] += 1
+    data = study_stats.summarize_week(db, current_user.id, start, today)
 
     from app.services import learning_event_service
     events = learning_event_service.query(
         db, actor_id=current_user.id, days=7, limit=200
     )
-    streak = compute_streak(db, current_user.id)
-    return {
-        "start": start.isoformat(),
-        "end": today.isoformat(),
-        "checkin_count": len(checkins),
-        "minutes": sum(int(c.minutes or 0) for c in checkins),
-        "active_days": len(by_day),
-        "by_day": [
-            {"date": (start + timedelta(days=i)).isoformat(),
-             "minutes": by_day[(start + timedelta(days=i)).isoformat()]["minutes"],
-             "count": by_day[(start + timedelta(days=i)).isoformat()]["count"]}
-            for i in range(7)
-        ],
-        "streak": streak,
-        "plan_events": [e for e in events if str(e.get("verb", "")).startswith("plan.")],
-    }
+    data["streak"] = compute_streak(db, current_user.id)
+    data["plan_events"] = [e for e in events if str(e.get("verb", "")).startswith("plan.")]
+    return data
+
+@router.post("/plans/{plan_id}/rebalance", response_model=RebalanceOut)
+def rebalance_plan(
+    plan_id: int,
+    req: RebalanceIn,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """AI 动态调整计划：把逾期任务顺延到最近可用日期并提升优先级。
+
+    - preview（apply=false）只返回差异，学生确认后再 apply；
+    - apply 后写 `LearningEvent(plan.rebalanced)`，供画像与周报回看。
+    """
+    plan = db.query(StudyPlan).filter(
+        StudyPlan.id == plan_id, StudyPlan.student_id == current_user.id
+    ).first()
+    if not plan:
+        raise HTTPException(404, "计划不存在")
+
+    today = local_today()
+    tasks = (
+        db.query(PlanTask)
+        .filter(PlanTask.plan_id == plan.id)
+        .order_by(PlanTask.due_date.asc(), PlanTask.id.asc())
+        .all()
+    )
+    candidates = [
+        t for t in tasks
+        if t.status != TaskStatus.DONE and (t.due_date is None or t.due_date < today)
+    ]
+    changes: list[RebalanceChange] = []
+    for idx, task in enumerate(candidates):
+        new_due = today + timedelta(days=min(idx + 1, 7))
+        old_due = task.due_date
+        old_priority = task.priority.value if task.priority else None
+        reason = "逾期任务顺延" if old_due else "补充截止日期"
+        changes.append(RebalanceChange(
+            task_id=task.id,
+            title=task.title,
+            old_due=old_due,
+            new_due=new_due,
+            old_priority=old_priority,
+            new_priority=TaskPriority.HIGH.value,
+            reason=reason,
+        ))
+        if req.apply:
+            task.due_date = new_due
+            task.priority = TaskPriority.HIGH
+
+    if req.apply and changes:
+        db.commit()
+        from app.services import learning_event_service
+        learning_event_service.emit(
+            db,
+            actor_id=current_user.id,
+            verb="plan.rebalanced",
+            object_type="plan",
+            object_id=plan.id,
+            result={"changed": len(changes)},
+        )
+
+    summary = (
+        f"已调整 {len(changes)} 个任务：逾期任务顺延到未来 7 天内，并提升为高优先级。"
+        if changes else "当前计划节奏正常，没有需要顺延的逾期任务。"
+    )
+    if changes and not req.apply:
+        summary = f"建议调整 {len(changes)} 个任务，确认后才会写入计划。"
+    return RebalanceOut(plan_id=plan.id, applied=req.apply, summary=summary, changes=changes)

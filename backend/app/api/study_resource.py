@@ -11,7 +11,7 @@ from app.models.user import User, UserRole
 
 router = APIRouter(prefix="/api", tags=["学习资源"])
 
-CATEGORIES = ("专业课程", "学习资料", "时政信息")
+CATEGORIES = ("专业课程", "学习资料", "行业资讯", "时政信息", "校园信息")
 TYPES = ("course", "document", "video", "link")
 
 
@@ -39,7 +39,10 @@ def _serialize(r: StudyResource) -> dict:
         "link_url": r.link_url,
         "cover_url": r.cover_url,
         "status": r.status,
+        "view_count": getattr(r, "view_count", 0) or 0,
+        "download_count": getattr(r, "download_count", 0) or 0,
         "created_at": r.created_at.isoformat() if r.created_at else None,
+        "updated_at": r.updated_at.isoformat() if getattr(r, "updated_at", None) else None,
     }
 
 

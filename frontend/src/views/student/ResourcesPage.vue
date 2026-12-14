@@ -20,7 +20,7 @@
             <el-icon v-if="!refreshLoading" style="margin-right:4px"><Refresh /></el-icon>
             <span class="tb-btn-text">刷新</span>
           </el-button>
-          <el-button size="small" class="tb-btn" @click="openSourceDialog">
+          <el-button v-if="isAdmin" size="small" class="tb-btn" @click="openSourceDialog">
             <el-icon style="margin-right:4px"><Setting /></el-icon>
             <span class="tb-btn-text">订阅源</span>
           </el-button>
@@ -71,7 +71,9 @@
         <!-- 普通资讯列表 -->
         <template v-else>
           <div v-for="f in activeItems" :key="f.id" class="feed-item">
-            <div class="feed-item-title" @click="openLink(f.link)">{{ f.title }}</div>
+            <div class="feed-item-title" @click="openLink(f.link)">
+              <span v-if="f.is_highlight" class="feed-pin">置顶</span>{{ f.title }}
+            </div>
             <div v-if="f.summary" class="res-item-summary">{{ f.summary }}</div>
             <div v-if="f.source_type !== 'news' && (f.meta?.stars != null)" class="feed-meta-badges">
               <span v-if="f.meta.stars != null"><el-icon><StarFilled /></el-icon>{{ formatNum(f.meta.stars) }}</span>
@@ -203,10 +205,25 @@
         >{{ f.label }}</el-tag>
       </div>
       <div class="browse-bar">
-        <el-input v-model="browseQ" placeholder="在资源中搜索关键词" clearable @keyup.enter="browsePage(1)" @clear="browsePage(1)">
-          <template #prefix><el-icon><Search /></el-icon></template>
-        </el-input>
-        <el-button type="primary" @click="browsePage(1)">搜索</el-button>
+        <div class="browse-search">
+          <el-input
+            v-model="browseQ" placeholder="在资源中搜索关键词" clearable
+            @keyup.enter="submitBrowseSearch" @clear="browsePage(1)"
+            @focus="browseAssistOpen = true" @blur="closeBrowseAssist" @keydown.esc="browseAssistOpen = false"
+          >
+            <template #prefix><el-icon><Search /></el-icon></template>
+          </el-input>
+          <SearchAssistPanel
+            v-if="browseAssistOpen && (browseHistory.length || browseRecommendations.length)"
+            :history="browseHistory"
+            :recommendations="browseRecommendations"
+            recommend-title="热门资源"
+            @pick="pickBrowseSearch"
+            @remove-history="removeBrowseHistory"
+            @clear-history="clearBrowseHistory"
+          />
+        </div>
+        <el-button type="primary" @click="submitBrowseSearch">搜索</el-button>
       </div>
       <div v-loading="browseLoading">
         <div v-if="!browseLoading && !items.length" class="empty-tip">暂无资源</div>
@@ -322,14 +339,17 @@ import { Search, Star, StarFilled, TopRight, Refresh, Share, Setting } from '@el
 import SubPageHeader from '@/components/common/SubPageHeader.vue'
 import PullRefreshIndicator from '@/components/common/PullRefreshIndicator.vue'
 import { usePullRefresh } from '@/composables/usePullRefresh'
+import { useSearchHistory } from '@/composables/useSearchHistory'
+import SearchAssistPanel from '@/components/common/SearchAssistPanel.vue'
 import { useResponsive } from '@/composables/useResponsive'
+import { useAuthStore } from '@/stores/auth'
 // v6.1 弹窗减负：表格类重内容改用全屏子页承接
 import ResponsivePopup from '@/components/common/ResponsivePopup.vue'
 import { ElMessage } from 'element-plus'
 import { searchKnowledge, type KnowledgeHit } from '@/api/knowledge'
 import {
   getResourceItems, getRecommend, getFavorites, addFavorite, removeFavorite,
-  getFeeds, getFeedAccounts, refreshFeeds, type ResourceItem, type RecommendItem, type Favorite,
+  getFeeds, getFeedAccounts, type ResourceItem, type RecommendItem, type Favorite,
   type FeedItem, type FeedSourceType,
 } from '@/api/resources'
 import {
@@ -416,15 +436,14 @@ function switchFeed(id: number) {
 }
 
 async function refreshFeedsNow() {
-  if (activeFeedId.value == null) {
-    ElMessage.warning('管理员尚未配置资讯账号')
-    return
-  }
   refreshLoading.value = true
   try {
-    await refreshFeeds('all')
-    await loadFeed(activeFeedId.value)
-    ElMessage.success('已更新最新资讯')
+    if (activeFeedId.value != null) {
+      await loadFeed(activeFeedId.value)
+    } else {
+      await refreshAll()
+    }
+    ElMessage.success('已刷新列表')
   } catch (e: any) {
     ElMessage.warning(e?.response?.data?.detail || '刷新失败，请稍后再试')
   } finally { refreshLoading.value = false }
@@ -559,6 +578,37 @@ async function loadRecommend() {
 // ---------- 资源浏览 ----------
 const cat = ref('all')
 const browseQ = ref('')
+
+/* 资源搜索建议：最近搜索 + 当前列表里的热门资源 */
+const {
+  items: browseHistory,
+  add: addBrowseHistory,
+  remove: removeBrowseHistory,
+  clear: clearBrowseHistory,
+} = useSearchHistory('resources')
+const browseAssistOpen = ref(false)
+const browseRecommendations = computed(() =>
+  items.value.slice(0, 4).map((it, i) => ({
+    id: `${it.item_type}-${it.item_id}-${i}`,
+    title: it.title,
+    subtitle: it.category || '学习资源',
+    icon: '资',
+  })),
+)
+function submitBrowseSearch() {
+  addBrowseHistory(browseQ.value)
+  browseAssistOpen.value = false
+  browsePage(1)
+}
+function pickBrowseSearch(word: string) {
+  browseQ.value = word
+  addBrowseHistory(word)
+  browseAssistOpen.value = false
+  browsePage(1)
+}
+function closeBrowseAssist() {
+  window.setTimeout(() => { browseAssistOpen.value = false }, 120)
+}
 const items = ref<ResourceItem[]>([])
 const browseLoading = ref(false)
 const browsePageNum = ref(1)
@@ -663,6 +713,8 @@ async function refreshAll() {
 
 // 下拉刷新（移动端）：桌面端不响应手势
 const { isMobile } = useResponsive()
+const auth = useAuthStore()
+const isAdmin = computed(() => auth.user?.role === 'admin')
 const pull = usePullRefresh(refreshAll, { enabled: () => isMobile.value })
 </script>
 
@@ -771,6 +823,17 @@ const pull = usePullRefresh(refreshAll, { enabled: () => isMobile.value })
   background: #f8fafc;
   border: 1px solid #f0f2f7;
 }
+.feed-pin {
+  display: inline-block;
+  margin-right: 5px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: #eef4ff;
+  color: #2563eb;
+  font-size: 9.5px;
+  font-weight: 600;
+  vertical-align: 1px;
+}
 .feed-item-title { font-size: 15px; font-weight: 600; color: #1f2937; line-height: 1.45; cursor: pointer; }
 .feed-item-title:active { color: #2563eb; }
 .feed-meta-badges { display: flex; align-items: center; gap: 12px; margin-top: 7px; flex-wrap: wrap; }
@@ -849,6 +912,7 @@ const pull = usePullRefresh(refreshAll, { enabled: () => isMobile.value })
 .cat-row { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 11px; }
 .cat-tag { cursor: pointer; }
 .browse-bar { display: flex; gap: 8px; margin-bottom: 12px; }
+.browse-search { position: relative; flex: 1; min-width: 0; }
 .browse-bar .el-input { flex: 1; }
 
 /* 资源条目 */

@@ -1,10 +1,12 @@
 from fastapi import Depends, HTTPException, Request, status
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 from sqlalchemy.orm import Session
+from datetime import datetime, timedelta
 
 from app.core.database import get_db
 from app.core.security import decode_access_token, is_token_revoked
 from app.models.user import User, UserRole
+from app.services.plan_streak import ensure_daily_presence
 
 # auto_error=False：允许同时支持 Authorization 头与 httpOnly Cookie 两种凭据通道
 bearer_scheme = HTTPBearer(auto_error=False)
@@ -46,6 +48,21 @@ def get_current_user(
     user = db.query(User).filter(User.id == int(user_id)).first()
     if not user:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="用户不存在")
+    if not getattr(user, "is_active", True):
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="账号已被禁用，请联系管理员")
+    # 活跃时间节流写库：5 分钟内重复请求不更新，避免每个 API 都写一次；
+    # 跨天后第一次请求无条件触发，保证「上线即打卡」不因 5 分钟窗口漏掉。
+    now = datetime.utcnow()
+    last = getattr(user, "last_active_at", None)
+    stale = not last or now - last > timedelta(minutes=5)
+    # users.last_active_at 存 naive UTC，出勤按 Asia/Shanghai 本地日
+    today_local = (now + timedelta(hours=8)).date()
+    last_local = (last + timedelta(hours=8)).date() if last else None
+    if stale or last_local != today_local:
+        # 每天第一次上线即算打卡：独立出勤表，0 分钟、不关联计划（任务打卡照旧）
+        ensure_daily_presence(db, user)
+        user.last_active_at = now
+        db.commit()
     # 校验密码是否已变更（密码修改后旧 Token 失效）
     if payload.get("ph") and not user.password_hash.startswith(payload["ph"]):
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="密码已修改，请重新登录")

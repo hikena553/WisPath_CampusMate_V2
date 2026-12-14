@@ -31,9 +31,17 @@ class PeerSurvey(Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     title: Mapped[str] = mapped_column(String(200))
     target_type: Mapped[PeerSurveyTargetType] = mapped_column(
-        SAEnum(PeerSurveyTargetType), default=PeerSurveyTargetType.PEER
+        SAEnum(PeerSurveyTargetType), default=PeerSurveyTargetType.STUDENT
     )
+    # 评价对象范围：college=分院学生群体，student=具体学生；为空表示旧问卷
+    target_scope: Mapped[str | None] = mapped_column(String(16), default=None, index=True)
+    # 分院 id 或学生 user id
+    target_id: Mapped[int | None] = mapped_column(default=None, index=True)
+    # 对象名称快照，避免对象改名后历史问卷显示错乱
+    target_name: Mapped[str | None] = mapped_column(String(200), default=None)
     period: Mapped[str | None] = mapped_column(String(64), default=None)
+    # 评分说明：如「1 分最低，5 分最高」
+    scale_hint: Mapped[str | None] = mapped_column(String(200), default=None)
     # 题目定义 JSON：[{"key": "care", "label": "关心学生", "max": 5}]
     questions_json: Mapped[str] = mapped_column(Text, default="[]")
     status: Mapped[PeerSurveyStatus] = mapped_column(

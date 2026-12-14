@@ -8,6 +8,8 @@ export interface ChatMeta {
   saved: boolean
   /** RAG 引用来源（问答/知识库文档），后端落库后随 meta 回传 */
   citations?: { source_type: string; source_id?: number | null; title: string; score?: number | null; url?: string | null }[]
+  /** 本次实际参与的子 Agent code（多 Agent 编排） */
+  agents?: string[]
 }
 
 export async function sendChatMessage(
@@ -23,6 +25,8 @@ export async function sendChatMessage(
   skipConv?: boolean,
   answerMode?: string,
   onMeta?: (meta: ChatMeta) => void,
+  scene?: string,
+  onAgent?: (agent: { code: string; name: string }) => void,
 ) {
   const headers: Record<string, string> = { 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest' }
   const token = getToken()
@@ -31,7 +35,7 @@ export async function sendChatMessage(
   const resp = await fetch('/api/agent/chat', {
     method: 'POST',
     headers,
-    body: JSON.stringify({ message, history, file_url: fileUrl, conversation_id: conversationId, deep_think: deepThink || false, answer_mode: answerMode || 'normal', skip_conversation: skipConv || false }),
+    body: JSON.stringify({ message, history, file_url: fileUrl, conversation_id: conversationId, deep_think: deepThink || false, answer_mode: answerMode || 'normal', skip_conversation: skipConv || false, scene: scene || null }),
   })
 
   if (!resp.ok) {
@@ -80,6 +84,9 @@ export async function sendChatMessage(
             break
           case 'meta':
             onMeta?.(parsed as ChatMeta)
+            break
+          case 'agent':
+            onAgent?.(parsed)
             break
           default:  // 'content' 或 'message'
             onChunk(parsed)

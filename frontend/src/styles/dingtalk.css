@@ -56,6 +56,37 @@
   --dt-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
+/* 深色令牌：消息/文件等 --dt-* 驱动的页面跟随桌面深色模式 */
+html.dark {
+  --dt-primary: #4f9dff;
+  --dt-primary-strong: #6bb0ff;
+  --dt-primary-press: #3b8bea;
+  --dt-primary-soft: rgba(79, 157, 255, 0.16);
+  --dt-primary-ghost: rgba(79, 157, 255, 0.12);
+
+  --dt-bg: #14171c;
+  --dt-surface: #1a1d23;
+  --dt-surface-z1: #20242b;
+  --dt-surface-press: #2a2f37;
+
+  --dt-text: #e8eaee;
+  --dt-text-secondary: #b6bcc4;
+  --dt-text-tertiary: #8a9099;
+  --dt-text-quiet: #6b7280;
+  --dt-text-inverse: #14171c;
+  --dt-link: #6bb0ff;
+
+  --dt-divider: rgba(255, 255, 255, 0.08);
+  --dt-divider-strong: rgba(255, 255, 255, 0.14);
+  --dt-overlay: rgba(0, 0, 0, 0.6);
+  --dt-hover: rgba(255, 255, 255, 0.05);
+  --dt-tree-line: rgba(255, 255, 255, 0.2);
+
+  --dt-success-soft: rgba(0, 180, 42, 0.16);
+  --dt-warning-soft: rgba(255, 125, 0, 0.16);
+  --dt-danger-soft: rgba(245, 63, 63, 0.16);
+}
+
 /* ------------------------------ 基础类 ------------------------------ */
 
 /* 钉钉式应用栏：白底 + 发丝线 + 居中标题 + 两侧 44px 热区 */

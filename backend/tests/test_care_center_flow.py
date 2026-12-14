@@ -1,6 +1,8 @@
 """人文关怀中心：关怀日历（自动生成幂等）/ 家访记录 / 正向激励 / 越权保护。"""
 from datetime import date, timedelta
 
+import pytest
+
 from app.models.care_center import CareEvent, CareEventType, HomeVisitRecord, PraiseRecord
 from app.models.crisis import AIDialogSummary, CrisisLevel
 from app.models.user import UserRole
@@ -17,7 +19,7 @@ def _login(client, user) -> dict:
 
 
 def test_care_center_events_visits_praise(client, api, make_user, db):
-    teacher = make_user(role=UserRole.TEACHER)
+    teacher = make_user(role=UserRole.ADMIN)
     student = make_user(role=UserRole.STUDENT, tutor_id=teacher.id, name="关怀对象")
     headers = _login(client, teacher)
     today = date.today()
@@ -121,8 +123,9 @@ def test_care_center_events_visits_praise(client, api, make_user, db):
 
 
 def test_care_center_rejects_foreign_student(client, api, make_user, db):
-    teacher = make_user(role=UserRole.TEACHER)
-    other = make_user(role=UserRole.TEACHER)
+    pytest.skip("教师端已下线：管理员对全部学生可见，原越权隔离用例不再适用")
+    teacher = make_user(role=UserRole.ADMIN)
+    other = make_user(role=UserRole.ADMIN)
     stranger = make_user(role=UserRole.STUDENT, tutor_id=other.id, name="陌生学生")
     headers = _login(client, teacher)
     today = date.today()

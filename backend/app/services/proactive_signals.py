@@ -29,6 +29,11 @@ from app.models.leave import LeaveRequest, LeaveStatus
 from app.models.plan import PlanTask, StudyPlan, TaskStatus
 from app.models.profile import StudentProfileSnapshot
 from app.models.user import User
+from app.services.academic_calendar import (
+    MAX_WEEKS,
+    current_semester_value,
+    teaching_week,
+)
 from app.utils.enum_helpers import safe_enum_val
 
 logger = logging.getLogger(__name__)
@@ -218,18 +223,35 @@ def _load_exams(db: Session, student: User, sig: StudentSignals) -> None:
         })
 
 
+def _parse_skip_weeks(value: Any) -> set[int]:
+    """课程跳过周在库里是 ``"5,7"`` 字符串，统一转成整数集合。"""
+    if not value:
+        return set()
+    return {int(part) for part in str(value).split(",") if part.strip().isdigit()}
+
+
 def _load_courses(db: Session, student: User, sig: StudentSignals) -> None:
-    """今日课程 + 下一节课（依赖班级关联，节次映射为真实时间）。"""
+    """今日课程 + 下一节课（依赖班级关联，节次映射为真实时间）。
+
+    只取**当前学期、当前教学周**的课：多学期课程表共用一张表，若只按星期
+    过滤，旧学期同星期的课会混进「今天的课」和 AI 提醒。
+    """
     now = datetime.now()
     sig.now_minutes = now.hour * 60 + now.minute
 
     if not student.class_group_id:
         return
 
+    semester = current_semester_value()
+    week = teaching_week(semester)
+    if week is None or week > MAX_WEEKS:
+        return
+
     courses = (
         db.query(Course)
         .filter(
             Course.class_group_id == student.class_group_id,
+            Course.semester == semester,
             Course.day_of_week == now.isoweekday(),
         )
         .order_by(Course.start_period.asc())
@@ -237,6 +259,10 @@ def _load_courses(db: Session, student: User, sig: StudentSignals) -> None:
     )
 
     for c in courses:
+        if week < c.week_start or week > c.week_end:
+            continue
+        if week in _parse_skip_weeks(c.skip_weeks):
+            continue
         sig.today_courses.append(CourseInfo(
             name=c.name,
             location=c.location or "",

@@ -75,7 +75,7 @@ def test_plan_checkin_emits_learning_event_and_weekly_report(api, login_token, d
 
 
 def test_multi_level_approval_engine(db, make_user):
-    teacher = make_user(UserRole.TEACHER)
+    teacher = make_user(UserRole.ADMIN)
     admin = make_user(UserRole.ADMIN)
     student = make_user(UserRole.STUDENT, tutor_id=teacher.id)
 

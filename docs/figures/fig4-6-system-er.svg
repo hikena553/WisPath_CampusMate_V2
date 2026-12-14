@@ -1,0 +1,203 @@
+<svg viewBox="0 0 1900 1500" role="img" aria-labelledby="er-title er-desc" xmlns="http://www.w3.org/2000/svg">
+<title id="er-title">系统实体关系图</title>
+<desc id="er-desc">用户拥有学生画像，设定成长目标，目标派生成长计划，计划划分计划阶段，阶段包含学习任务；用户与学习任务通过打卡记录形成多对多联系；用户收藏、浏览学习资源；用户发起 AI 对话，对话记录交互消息；用户加入社群，社群包含社群动态，动态拥有社群评论；用户上传知识库文档，文档分块为知识片段。</desc>
+<g class="er-edge" data-rel="own"><line x1="649.8" y1="667.0" x2="551.5" y2="602.4" stroke="#333333" stroke-width="1.6" stroke-linecap="round" stroke-opacity="1"/></g>
+<g class="er-edge" data-rel="own"><line x1="395.7" y1="500.0" x2="498.5" y2="567.6" stroke="#333333" stroke-width="1.6" stroke-linecap="round" stroke-opacity="1"/></g>
+<g class="er-edge" data-rel="set"><line x1="714.9" y1="667.0" x2="808.4" y2="460.6" stroke="#333333" stroke-width="1.6" stroke-linecap="round" stroke-opacity="1"/></g>
+<g class="er-edge" data-rel="set"><line x1="926.9" y1="199.0" x2="831.6" y2="409.4" stroke="#333333" stroke-width="1.6" stroke-linecap="round" stroke-opacity="1"/></g>
+<g class="er-edge" data-rel="derive"><line x1="1025.0" y1="170.0" x2="1062.0" y2="170.0" stroke="#333333" stroke-width="1.6" stroke-linecap="round" stroke-opacity="1"/></g>
+<g class="er-edge" data-rel="derive"><line x1="1215.0" y1="170.0" x2="1178.0" y2="170.0" stroke="#333333" stroke-width="1.6" stroke-linecap="round" stroke-opacity="1"/></g>
+<g class="er-edge" data-rel="divide"><line x1="1385.0" y1="170.0" x2="1422.0" y2="170.0" stroke="#333333" stroke-width="1.6" stroke-linecap="round" stroke-opacity="1"/></g>
+<g class="er-edge" data-rel="divide"><line x1="1575.0" y1="170.0" x2="1538.0" y2="170.0" stroke="#333333" stroke-width="1.6" stroke-linecap="round" stroke-opacity="1"/></g>
+<g class="er-edge" data-rel="stage_task"><line x1="1660.0" y1="199.0" x2="1660.0" y2="268.0" stroke="#333333" stroke-width="1.6" stroke-linecap="round" stroke-opacity="1"/></g>
+<g class="er-edge" data-rel="stage_task"><line x1="1660.0" y1="401.0" x2="1660.0" y2="332.0" stroke="#333333" stroke-width="1.6" stroke-linecap="round" stroke-opacity="1"/></g>
+<g class="er-edge" data-rel="checkin"><line x1="795.0" y1="673.9" x2="1141.3" y2="578.6" stroke="#333333" stroke-width="1.6" stroke-linecap="round" stroke-opacity="1"/></g>
+<g class="er-edge" data-rel="checkin"><line x1="1575.0" y1="454.4" x2="1218.1" y2="557.0" stroke="#333333" stroke-width="1.6" stroke-linecap="round" stroke-opacity="1"/></g>
+<g class="er-edge" data-rel="fav"><line x1="672.4" y1="733.0" x2="584.3" y2="838.1" stroke="#333333" stroke-width="1.6" stroke-linecap="round" stroke-opacity="1"/></g>
+<g class="er-edge" data-rel="fav"><line x1="439.9" y1="1050.0" x2="550.5" y2="883.4" stroke="#333333" stroke-width="1.6" stroke-linecap="round" stroke-opacity="1"/></g>
+<g class="er-edge" data-rel="view"><line x1="700.0" y1="733.0" x2="700.0" y2="908.0" stroke="#333333" stroke-width="1.6" stroke-linecap="round" stroke-opacity="1"/></g>
+<g class="er-edge" data-rel="view"><line x1="480.0" y1="1050.0" x2="669.6" y2="955.2" stroke="#333333" stroke-width="1.6" stroke-linecap="round" stroke-opacity="1"/></g>
+<g class="er-edge" data-rel="start"><line x1="795.0" y1="718.6" x2="887.2" y2="736.6" stroke="#333333" stroke-width="1.6" stroke-linecap="round" stroke-opacity="1"/></g>
+<g class="er-edge" data-rel="start"><line x1="1055.0" y1="753.9" x2="981.4" y2="748.7" stroke="#333333" stroke-width="1.6" stroke-linecap="round" stroke-opacity="1"/></g>
+<g class="er-edge" data-rel="conv_msg"><line x1="1225.0" y1="760.0" x2="1272.0" y2="760.0" stroke="#333333" stroke-width="1.6" stroke-linecap="round" stroke-opacity="1"/></g>
+<g class="er-edge" data-rel="conv_msg"><line x1="1435.0" y1="760.0" x2="1388.0" y2="760.0" stroke="#333333" stroke-width="1.6" stroke-linecap="round" stroke-opacity="1"/></g>
+<g class="er-edge" data-rel="join"><line x1="736.8" y1="733.0" x2="917.9" y2="895.2" stroke="#333333" stroke-width="1.6" stroke-linecap="round" stroke-opacity="1"/></g>
+<g class="er-edge" data-rel="join"><line x1="1088.4" y1="1051.0" x2="961.8" y2="935.0" stroke="#333333" stroke-width="1.6" stroke-linecap="round" stroke-opacity="1"/></g>
+<g class="er-edge" data-rel="circle_post"><line x1="1205.0" y1="1080.0" x2="1282.0" y2="1080.0" stroke="#333333" stroke-width="1.6" stroke-linecap="round" stroke-opacity="1"/></g>
+<g class="er-edge" data-rel="circle_post"><line x1="1475.0" y1="1080.0" x2="1398.0" y2="1080.0" stroke="#333333" stroke-width="1.6" stroke-linecap="round" stroke-opacity="1"/></g>
+<g class="er-edge" data-rel="post_comment"><line x1="1560.0" y1="1109.0" x2="1560.0" y2="1173.0" stroke="#333333" stroke-width="1.6" stroke-linecap="round" stroke-opacity="1"/></g>
+<g class="er-edge" data-rel="post_comment"><line x1="1560.0" y1="1301.0" x2="1560.0" y2="1237.0" stroke="#333333" stroke-width="1.6" stroke-linecap="round" stroke-opacity="1"/></g>
+<g class="er-edge" data-rel="chunking"><line x1="935.0" y1="1240.0" x2="878.0" y2="1240.0" stroke="#333333" stroke-width="1.6" stroke-linecap="round" stroke-opacity="1"/></g>
+<g class="er-edge" data-rel="chunking"><line x1="705.0" y1="1240.0" x2="762.0" y2="1240.0" stroke="#333333" stroke-width="1.6" stroke-linecap="round" stroke-opacity="1"/></g>
+<g class="er-edge" data-rel="upload"><line x1="718.9" y1="733.0" x2="886.1" y2="1025.7" stroke="#333333" stroke-width="1.6" stroke-linecap="round" stroke-opacity="1"/></g>
+<g class="er-edge" data-rel="upload"><line x1="1001.7" y1="1211.0" x2="915.0" y2="1073.7" stroke="#333333" stroke-width="1.6" stroke-linecap="round" stroke-opacity="1"/></g>
+<g class="er-rel" data-rel="own">
+<polygon points="525.0,553.0 583.0,585.0 525.0,617.0 467.0,585.0" fill="#ffffff" stroke="#111111" stroke-width="1.6"/>
+<text x="525" y="594" text-anchor="middle" font-size="26" fill="#111111">拥有</text>
+</g>
+<g class="er-rel" data-rel="set">
+<polygon points="820.0,403.0 878.0,435.0 820.0,467.0 762.0,435.0" fill="#ffffff" stroke="#111111" stroke-width="1.6"/>
+<text x="820" y="444" text-anchor="middle" font-size="26" fill="#111111">设定</text>
+</g>
+<g class="er-rel" data-rel="derive">
+<polygon points="1120.0,138.0 1178.0,170.0 1120.0,202.0 1062.0,170.0" fill="#ffffff" stroke="#111111" stroke-width="1.6"/>
+<text x="1120" y="179" text-anchor="middle" font-size="26" fill="#111111">派生</text>
+</g>
+<g class="er-rel" data-rel="divide">
+<polygon points="1480.0,138.0 1538.0,170.0 1480.0,202.0 1422.0,170.0" fill="#ffffff" stroke="#111111" stroke-width="1.6"/>
+<text x="1480" y="179" text-anchor="middle" font-size="26" fill="#111111">划分</text>
+</g>
+<g class="er-rel" data-rel="stage_task">
+<polygon points="1660.0,268.0 1718.0,300.0 1660.0,332.0 1602.0,300.0" fill="#ffffff" stroke="#111111" stroke-width="1.6"/>
+<text x="1660" y="309" text-anchor="middle" font-size="26" fill="#111111">包含</text>
+</g>
+<g class="er-rel" data-rel="checkin">
+<polygon points="1180.0,536.0 1238.0,568.0 1180.0,600.0 1122.0,568.0" fill="#ffffff" stroke="#111111" stroke-width="1.6"/>
+<text x="1180" y="577" text-anchor="middle" font-size="26" fill="#111111">打卡</text>
+</g>
+<g class="er-rel" data-rel="fav">
+<polygon points="566.0,828.0 624.0,860.0 566.0,892.0 508.0,860.0" fill="#ffffff" stroke="#111111" stroke-width="1.6"/>
+<text x="566" y="869" text-anchor="middle" font-size="26" fill="#111111">收藏</text>
+</g>
+<g class="er-rel" data-rel="view">
+<polygon points="700.0,908.0 758.0,940.0 700.0,972.0 642.0,940.0" fill="#ffffff" stroke="#111111" stroke-width="1.6"/>
+<text x="700" y="949" text-anchor="middle" font-size="26" fill="#111111">浏览</text>
+</g>
+<g class="er-rel" data-rel="start">
+<polygon points="930.0,713.0 988.0,745.0 930.0,777.0 872.0,745.0" fill="#ffffff" stroke="#111111" stroke-width="1.6"/>
+<text x="930" y="754" text-anchor="middle" font-size="26" fill="#111111">发起</text>
+</g>
+<g class="er-rel" data-rel="conv_msg">
+<polygon points="1330.0,728.0 1388.0,760.0 1330.0,792.0 1272.0,760.0" fill="#ffffff" stroke="#111111" stroke-width="1.6"/>
+<text x="1330" y="769" text-anchor="middle" font-size="26" fill="#111111">记录</text>
+</g>
+<g class="er-rel" data-rel="join">
+<polygon points="940.0,883.0 998.0,915.0 940.0,947.0 882.0,915.0" fill="#ffffff" stroke="#111111" stroke-width="1.6"/>
+<text x="940" y="924" text-anchor="middle" font-size="26" fill="#111111">加入</text>
+</g>
+<g class="er-rel" data-rel="circle_post">
+<polygon points="1340.0,1048.0 1398.0,1080.0 1340.0,1112.0 1282.0,1080.0" fill="#ffffff" stroke="#111111" stroke-width="1.6"/>
+<text x="1340" y="1089" text-anchor="middle" font-size="26" fill="#111111">包含</text>
+</g>
+<g class="er-rel" data-rel="post_comment">
+<polygon points="1560.0,1173.0 1618.0,1205.0 1560.0,1237.0 1502.0,1205.0" fill="#ffffff" stroke="#111111" stroke-width="1.6"/>
+<text x="1560" y="1214" text-anchor="middle" font-size="26" fill="#111111">拥有</text>
+</g>
+<g class="er-rel" data-rel="chunking">
+<polygon points="820.0,1208.0 878.0,1240.0 820.0,1272.0 762.0,1240.0" fill="#ffffff" stroke="#111111" stroke-width="1.6"/>
+<text x="820" y="1249" text-anchor="middle" font-size="26" fill="#111111">分块</text>
+</g>
+<g class="er-rel" data-rel="upload">
+<polygon points="900.0,1018.0 958.0,1050.0 900.0,1082.0 842.0,1050.0" fill="#ffffff" stroke="#111111" stroke-width="1.6"/>
+<text x="900" y="1059" text-anchor="middle" font-size="26" fill="#111111">上传</text>
+</g>
+<text class="er-card" x="610.0" y="624.0" text-anchor="middle" font-size="21" font-weight="500" fill="#111111" paint-order="stroke" stroke="#ffffff" stroke-width="7" stroke-linejoin="round">1</text>
+<text class="er-card" x="414.6" y="534.0" text-anchor="middle" font-size="21" font-weight="500" fill="#111111" paint-order="stroke" stroke="#ffffff" stroke-width="7" stroke-linejoin="round">N</text>
+<text class="er-card" x="757.5" y="616.6" text-anchor="middle" font-size="21" font-weight="500" fill="#111111" paint-order="stroke" stroke="#ffffff" stroke-width="7" stroke-linejoin="round">1</text>
+<text class="er-card" x="860.0" y="258.0" text-anchor="middle" font-size="21" font-weight="500" fill="#111111" paint-order="stroke" stroke="#ffffff" stroke-width="7" stroke-linejoin="round">N</text>
+<text class="er-card" x="1054.0" y="144.0" text-anchor="middle" font-size="21" font-weight="500" fill="#111111" paint-order="stroke" stroke="#ffffff" stroke-width="7" stroke-linejoin="round">1</text>
+<text class="er-card" x="1186.0" y="144.0" text-anchor="middle" font-size="21" font-weight="500" fill="#111111" paint-order="stroke" stroke="#ffffff" stroke-width="7" stroke-linejoin="round">N</text>
+<text class="er-card" x="1414.0" y="144.0" text-anchor="middle" font-size="21" font-weight="500" fill="#111111" paint-order="stroke" stroke="#ffffff" stroke-width="7" stroke-linejoin="round">1</text>
+<text class="er-card" x="1546.0" y="144.0" text-anchor="middle" font-size="21" font-weight="500" fill="#111111" paint-order="stroke" stroke="#ffffff" stroke-width="7" stroke-linejoin="round">N</text>
+<text class="er-card" x="1622.0" y="232.0" text-anchor="middle" font-size="21" font-weight="500" fill="#111111" paint-order="stroke" stroke="#ffffff" stroke-width="7" stroke-linejoin="round">1</text>
+<text class="er-card" x="1622.0" y="366.0" text-anchor="middle" font-size="21" font-weight="500" fill="#111111" paint-order="stroke" stroke="#ffffff" stroke-width="7" stroke-linejoin="round">N</text>
+<text class="er-card" x="900.0" y="630.0" text-anchor="middle" font-size="21" font-weight="500" fill="#111111" paint-order="stroke" stroke="#ffffff" stroke-width="7" stroke-linejoin="round">M</text>
+<text class="er-card" x="1470.1" y="465.9" text-anchor="middle" font-size="21" font-weight="500" fill="#111111" paint-order="stroke" stroke="#ffffff" stroke-width="7" stroke-linejoin="round">N</text>
+<text class="er-card" x="604.0" y="772.0" text-anchor="middle" font-size="21" font-weight="500" fill="#111111" paint-order="stroke" stroke="#ffffff" stroke-width="7" stroke-linejoin="round">M</text>
+<text class="er-card" x="500.0" y="952.0" text-anchor="middle" font-size="21" font-weight="500" fill="#111111" paint-order="stroke" stroke="#ffffff" stroke-width="7" stroke-linejoin="round">N</text>
+<text class="er-card" x="726.0" y="806.0" text-anchor="middle" font-size="21" font-weight="500" fill="#111111" paint-order="stroke" stroke="#ffffff" stroke-width="7" stroke-linejoin="round">M</text>
+<text class="er-card" x="599.0" y="1017.0" text-anchor="middle" font-size="21" font-weight="500" fill="#111111" paint-order="stroke" stroke="#ffffff" stroke-width="7" stroke-linejoin="round">N</text>
+<text class="er-card" x="822.0" y="716.0" text-anchor="middle" font-size="21" font-weight="500" fill="#111111" paint-order="stroke" stroke="#ffffff" stroke-width="7" stroke-linejoin="round">1</text>
+<text class="er-card" x="1035.0" y="722.0" text-anchor="middle" font-size="21" font-weight="500" fill="#111111" paint-order="stroke" stroke="#ffffff" stroke-width="7" stroke-linejoin="round">N</text>
+<text class="er-card" x="1272.0" y="728.0" text-anchor="middle" font-size="21" font-weight="500" fill="#111111" paint-order="stroke" stroke="#ffffff" stroke-width="7" stroke-linejoin="round">1</text>
+<text class="er-card" x="1392.0" y="728.0" text-anchor="middle" font-size="21" font-weight="500" fill="#111111" paint-order="stroke" stroke="#ffffff" stroke-width="7" stroke-linejoin="round">N</text>
+<text class="er-card" x="804.0" y="792.0" text-anchor="middle" font-size="21" font-weight="500" fill="#111111" paint-order="stroke" stroke="#ffffff" stroke-width="7" stroke-linejoin="round">M</text>
+<text class="er-card" x="1065.1" y="1005.2" text-anchor="middle" font-size="21" font-weight="500" fill="#111111" paint-order="stroke" stroke="#ffffff" stroke-width="7" stroke-linejoin="round">N</text>
+<text class="er-card" x="1268.0" y="1048.0" text-anchor="middle" font-size="21" font-weight="500" fill="#111111" paint-order="stroke" stroke="#ffffff" stroke-width="7" stroke-linejoin="round">1</text>
+<text class="er-card" x="1412.0" y="1048.0" text-anchor="middle" font-size="21" font-weight="500" fill="#111111" paint-order="stroke" stroke="#ffffff" stroke-width="7" stroke-linejoin="round">N</text>
+<text class="er-card" x="1538.0" y="1150.0" text-anchor="middle" font-size="21" font-weight="500" fill="#111111" paint-order="stroke" stroke="#ffffff" stroke-width="7" stroke-linejoin="round">1</text>
+<text class="er-card" x="1538.0" y="1252.0" text-anchor="middle" font-size="21" font-weight="500" fill="#111111" paint-order="stroke" stroke="#ffffff" stroke-width="7" stroke-linejoin="round">N</text>
+<text class="er-card" x="906.0" y="1212.0" text-anchor="middle" font-size="21" font-weight="500" fill="#111111" paint-order="stroke" stroke="#ffffff" stroke-width="7" stroke-linejoin="round">1</text>
+<text class="er-card" x="734.0" y="1212.0" text-anchor="middle" font-size="21" font-weight="500" fill="#111111" paint-order="stroke" stroke="#ffffff" stroke-width="7" stroke-linejoin="round">N</text>
+<text class="er-card" x="782.0" y="890.0" text-anchor="middle" font-size="21" font-weight="500" fill="#111111" paint-order="stroke" stroke="#ffffff" stroke-width="7" stroke-linejoin="round">1</text>
+<text class="er-card" x="972.0" y="1150.0" text-anchor="middle" font-size="21" font-weight="500" fill="#111111" paint-order="stroke" stroke="#ffffff" stroke-width="7" stroke-linejoin="round">N</text>
+<g class="er-ent" data-ent="user">
+<rect x="605.0" y="667.0" width="190" height="66" rx="5" fill="#fbfbfb" stroke="#111111" stroke-width="1.8"/>
+<text x="700" y="710" text-anchor="middle" font-size="30" font-weight="500" fill="#111111">用户</text>
+</g>
+<g class="er-ent" data-ent="profile">
+<rect x="248.0" y="433.0" width="204" height="74" rx="8" fill="none" stroke="#111111" stroke-width="1.5"/>
+<rect x="255.0" y="440.0" width="190" height="60" rx="5" fill="#fbfbfb" stroke="#111111" stroke-width="1.8"/>
+<text x="350" y="480" text-anchor="middle" font-size="30" font-weight="500" fill="#111111">学生画像</text>
+</g>
+<g class="er-ent" data-ent="goal">
+<rect x="855.0" y="141.0" width="170" height="58" rx="5" fill="#fbfbfb" stroke="#111111" stroke-width="1.8"/>
+<text x="940" y="180" text-anchor="middle" font-size="30" font-weight="500" fill="#111111">成长目标</text>
+</g>
+<g class="er-ent" data-ent="plan">
+<rect x="1215.0" y="141.0" width="170" height="58" rx="5" fill="#fbfbfb" stroke="#111111" stroke-width="1.8"/>
+<text x="1300" y="180" text-anchor="middle" font-size="30" font-weight="500" fill="#111111">成长计划</text>
+</g>
+<g class="er-ent" data-ent="stage">
+<rect x="1575.0" y="141.0" width="170" height="58" rx="5" fill="#fbfbfb" stroke="#111111" stroke-width="1.8"/>
+<text x="1660" y="180" text-anchor="middle" font-size="30" font-weight="500" fill="#111111">计划阶段</text>
+</g>
+<g class="er-ent" data-ent="task">
+<rect x="1575.0" y="401.0" width="170" height="58" rx="5" fill="#fbfbfb" stroke="#111111" stroke-width="1.8"/>
+<text x="1660" y="440" text-anchor="middle" font-size="30" font-weight="500" fill="#111111">学习任务</text>
+</g>
+<g class="er-ent" data-ent="resource">
+<rect x="325.0" y="1050.0" width="190" height="60" rx="5" fill="#fbfbfb" stroke="#111111" stroke-width="1.8"/>
+<text x="420" y="1090" text-anchor="middle" font-size="30" font-weight="500" fill="#111111">学习资源</text>
+</g>
+<g class="er-ent" data-ent="conv">
+<rect x="1055.0" y="731.0" width="170" height="58" rx="5" fill="#fbfbfb" stroke="#111111" stroke-width="1.8"/>
+<text x="1140" y="770" text-anchor="middle" font-size="30" font-weight="500" fill="#111111">AI对话</text>
+</g>
+<g class="er-ent" data-ent="msg">
+<rect x="1435.0" y="731.0" width="170" height="58" rx="5" fill="#fbfbfb" stroke="#111111" stroke-width="1.8"/>
+<text x="1520" y="770" text-anchor="middle" font-size="30" font-weight="500" fill="#111111">交互消息</text>
+</g>
+<g class="er-ent" data-ent="circle">
+<rect x="1035.0" y="1051.0" width="170" height="58" rx="5" fill="#fbfbfb" stroke="#111111" stroke-width="1.8"/>
+<text x="1120" y="1090" text-anchor="middle" font-size="30" font-weight="500" fill="#111111">社群</text>
+</g>
+<g class="er-ent" data-ent="post">
+<rect x="1475.0" y="1051.0" width="170" height="58" rx="5" fill="#fbfbfb" stroke="#111111" stroke-width="1.8"/>
+<text x="1560" y="1090" text-anchor="middle" font-size="30" font-weight="500" fill="#111111">社群动态</text>
+</g>
+<g class="er-ent" data-ent="comment">
+<rect x="1475.0" y="1301.0" width="170" height="58" rx="5" fill="#fbfbfb" stroke="#111111" stroke-width="1.8"/>
+<text x="1560" y="1340" text-anchor="middle" font-size="30" font-weight="500" fill="#111111">社群评论</text>
+</g>
+<g class="er-ent" data-ent="doc">
+<rect x="935.0" y="1211.0" width="170" height="58" rx="5" fill="#fbfbfb" stroke="#111111" stroke-width="1.8"/>
+<text x="1020" y="1250" text-anchor="middle" font-size="30" font-weight="500" fill="#111111">知识库文档</text>
+</g>
+<g class="er-ent" data-ent="chunk">
+<rect x="535.0" y="1211.0" width="170" height="58" rx="5" fill="#fbfbfb" stroke="#111111" stroke-width="1.8"/>
+<text x="620" y="1250" text-anchor="middle" font-size="30" font-weight="500" fill="#111111">知识片段</text>
+</g>
+<g class="er-ent" data-ent="qa">
+<rect x="90.0" y="1211.0" width="160" height="58" rx="5" fill="#fbfbfb" stroke="#111111" stroke-width="1.8" stroke-dasharray="9 7"/>
+<text x="170" y="1250" text-anchor="middle" font-size="30" font-weight="500" fill="#111111">知识问答对</text>
+</g>
+<g class="er-legend" font-size="22" fill="#111111">
+<text x="110" y="110" font-size="24" font-weight="500">图例</text>
+<rect x="110" y="132" width="62" height="34" rx="4" fill="none" stroke="#111111" stroke-width="1.6"/>
+<text x="192" y="156">实体</text>
+<polygon points="141,190 172,207 141,224 110,207" fill="none" stroke="#111111" stroke-width="1.6"/>
+<text x="192" y="215">联系</text>
+<rect x="110" y="244" width="62" height="34" rx="4" fill="none" stroke="#111111" stroke-width="1.5"/>
+<rect x="117" y="251" width="62" height="34" rx="4" fill="none" stroke="#111111" stroke-width="1.5"/>
+<text x="199" y="275">弱实体</text>
+<line x1="110" y1="330" x2="172" y2="330" stroke="#333333" stroke-width="1.6"/>
+<text x="126" y="322" font-size="21">1</text>
+<text x="154" y="322" font-size="21">N</text>
+<text x="192" y="338">基数</text>
+</g>
+<g font-size="21" fill="#111111" opacity="0.82">
+<text x="90" y="1428">注：1. 学习任务的阶段ID允许为空，表示任务直接隶属于成长计划；2. 社群动态的社群ID允许为空，表示动态发布在公共广场；</text>
+<text x="90" y="1462">3. 资源收藏、资源浏览、打卡记录、社群成员为多对多联系转化而来的联系实体，知识问答对为独立补充语料；动态点赞等未展开的联系见 4.3.3.2 节关系模式。</text>
+</g>
+</svg>

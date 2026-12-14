@@ -79,18 +79,8 @@
         </div>
       </Transition>
     </header>
-    <!-- 桌面端页头 -->
-    <header v-else class="msg-head">
-      <div class="msg-head-title">
-        <h2>消息</h2>
-        <span class="msg-head-sub">会话 · 通讯录 · 互动</span>
-      </div>
-      <div class="msg-head-actions">
-        <button type="button" class="msg-ghost-btn" @click="refreshAll">
-          <el-icon :size="14"><Refresh /></el-icon><span>刷新</span>
-        </button>
-      </div>
-    </header>
+    <!-- 桌面端不再保留整条「消息 / 会话·通讯录·互动 / 刷新」页头：
+         微信桌面端是「左侧列表 + 右侧聊天」直接铺满，标题信息由列表页签与聊天窗头承担。 -->
 
     <div class="msg-main">
       <!-- 左侧：搜索 + 三栏页签 + 列表 -->
@@ -98,18 +88,137 @@
         class="msg-side subpage-underlay"
         :class="{ 'is-subpushed': chatPushed }"
       >
-        <!-- 桌面端：侧栏宽、键盘是全尺寸的，仍保持就地过滤，不多一跳。
+        <!-- 桌面端：微信式「搜索胶囊 + 圆形 + 按钮」一行。
              移动端的搜索已收进页头右侧那枚放大镜（点了进整页搜索子页）——
              手机上就地输入撑不住：键盘一弹只剩半屏，结果还得和会话列表抢地方。 -->
-        <div v-if="!isMobile" class="msg-search">
-          <el-icon :size="14"><Search /></el-icon>
-          <!-- 占位文案固定为「搜索」：三个视图的搜索入口是同一个框，
-               跟着 activeTab 换字会让文案长短不一，居中时整组左右跳 -->
-          <input
-            v-model="keyword"
-            type="search"
-            placeholder="搜索"
-          />
+        <div v-if="!isMobile" class="msg-search-row">
+          <div class="msg-search-wrap">
+            <div class="msg-search" :class="{ 'is-open': searchOpen }">
+              <SearchLineIcon :size="16" :stroke-width="1.8" />
+              <input
+                v-model="keyword"
+                type="search"
+                placeholder="搜索"
+                @focus="openSearchPanel"
+                @blur="closeSearchPanel"
+                @keydown.enter.prevent="commitSearch"
+              />
+            </div>
+
+            <Transition name="msg-search-drop">
+              <div v-if="searchOpen" class="msg-search-panel" @mousedown.prevent>
+                <template v-if="!keyword.trim()">
+                  <p class="msp-label">搜索指定内容</p>
+                  <div class="msp-cats">
+                    <button type="button" @click="pickSearchCategory('sessions')">会话</button>
+                    <button type="button" @click="pickSearchCategory('contacts')">通讯录</button>
+                  </div>
+
+                  <template v-if="recentSearches.length">
+                    <div class="msp-recent-head">
+                      <span>最近搜索</span>
+                      <button type="button" @click="clearRecentSearches">清空</button>
+                    </div>
+                    <div class="msp-chips">
+                      <button
+                        v-for="item in recentSearches"
+                        :key="item"
+                        type="button"
+                        @click="applyRecentSearch(item)"
+                      >{{ item }}</button>
+                    </div>
+                  </template>
+
+                  <p class="msp-label">推荐会话</p>
+                  <button
+                    v-for="s in recommendedSessions"
+                    :key="s.key"
+                    type="button"
+                    class="msp-item"
+                    @click="openSearchSession(s)"
+                  >
+                    <el-avatar :size="30" :src="s.avatar || undefined">{{ s.name.slice(0, 1) }}</el-avatar>
+                    <span class="msp-item-main">
+                      <b>{{ s.name }}</b>
+                      <em>{{ s.lastMessage || '暂无消息' }}</em>
+                    </span>
+                  </button>
+                  <p v-if="!recommendedSessions.length" class="msp-empty">暂无会话</p>
+
+                  <template v-if="recommendedContacts.length">
+                    <p class="msp-label">推荐联系人</p>
+                    <button
+                      v-for="c in recommendedContacts"
+                      :key="c.id"
+                      type="button"
+                      class="msp-item"
+                      @click="openSearchContact(c)"
+                    >
+                      <el-avatar :size="30" :src="c.avatar || undefined">{{ c.name.slice(0, 1) }}</el-avatar>
+                      <span class="msp-item-main">
+                        <b>{{ c.name }}</b>
+                        <em>{{ c.class_name || c.college || c.username }}</em>
+                      </span>
+                    </button>
+                  </template>
+                </template>
+
+                <template v-else>
+                  <p class="msp-label">搜索「{{ keyword.trim() }}」</p>
+                  <button
+                    v-for="s in searchSessionHits"
+                    :key="`s-${s.key}`"
+                    type="button"
+                    class="msp-item"
+                    @click="openSearchSession(s)"
+                  >
+                    <el-avatar :size="30" :src="s.avatar || undefined">{{ s.name.slice(0, 1) }}</el-avatar>
+                    <span class="msp-item-main">
+                      <b>{{ s.name }}</b>
+                      <em>{{ s.lastMessage || '暂无消息' }}</em>
+                    </span>
+                  </button>
+                  <button
+                    v-for="c in searchContactHits"
+                    :key="`c-${c.id}`"
+                    type="button"
+                    class="msp-item"
+                    @click="openSearchContact(c)"
+                  >
+                    <el-avatar :size="30" :src="c.avatar || undefined">{{ c.name.slice(0, 1) }}</el-avatar>
+                    <span class="msp-item-main">
+                      <b>{{ c.name }}</b>
+                      <em>{{ c.class_name || c.college || c.username }}</em>
+                    </span>
+                  </button>
+                  <p v-if="!searchSessionHits.length && !searchContactHits.length" class="msp-empty">
+                    没有匹配的会话或联系人
+                  </p>
+                </template>
+              </div>
+            </Transition>
+          </div>
+          <el-dropdown class="msg-plus-dropdown-wrap" trigger="click" placement="bottom-end" popper-class="msg-plus-dropdown" @command="onDesktopPlusCommand">
+            <button type="button" class="msg-plus-circle" aria-label="新建">
+              <PlusLineIcon :size="13" :stroke-width="1.8" />
+            </button>
+            <template #dropdown>
+              <el-dropdown-menu>
+                <el-dropdown-item command="group">
+                  <el-icon><ChatLineRound /></el-icon>发起群聊
+                </el-dropdown-item>
+                <el-dropdown-item command="friend">
+                  <el-icon><User /></el-icon>加好友 / 群
+                </el-dropdown-item>
+                <el-dropdown-item command="files">
+                  <el-icon><FolderOpened /></el-icon>我的文件
+                </el-dropdown-item>
+                <el-dropdown-item divided command="readall" :disabled="!hasAnyUnread">
+                  <el-icon><Check /></el-icon>全部标为已读
+                </el-dropdown-item>
+              </el-dropdown-menu>
+            </template>
+          </el-dropdown>
         </div>
 
         <nav class="msg-tabs">
@@ -121,7 +230,6 @@
             @click="switchMainTab(t.value)"
           >
             {{ t.label }}
-            <i v-if="tabBadge(t.value)" class="msg-tab-badge">{{ tabBadge(t.value) }}</i>
           </button>
         </nav>
 
@@ -138,6 +246,7 @@
           :model-value="activeTab"
           :pages="pagerKeys"
           ignore-selector=""
+          :mouse-drag="false"
           @update:model-value="onPagerChange"
         >
           <div v-for="v in pagerViews" :key="v" :data-view="v" class="sw-pager-page msg-view">
@@ -256,40 +365,6 @@
                     </button>
                   </section>
                 </template>
-              </template>
-
-              <!-- 互动：论坛的赞 / 收藏 / 评论 / 新粉丝，与聊天彻底分开 -->
-              <template v-else>
-                <div class="msg-inbox-head">
-                  <span>对我帖子的互动</span>
-                  <button v-if="forumUnread" type="button" class="msg-link-btn" @click="readAllForum">全部已读</button>
-                </div>
-                <div v-if="!forumList.length" class="msg-empty">
-                  <el-icon :size="26"><Star /></el-icon>
-                  <p>还没有互动消息</p>
-                  <span>点赞、收藏、评论都会汇总在这里</span>
-                </div>
-                <button
-                  v-for="m in forumList"
-                  v-else
-                  :key="m.id"
-                  type="button"
-                  :class="['msg-forum', { unread: !m.is_read }]"
-                  @click="openForum(m)"
-                >
-                  <el-avatar :size="34" :src="m.actor_avatar || undefined">
-                    {{ (m.actor_name || '同学').slice(0, 1) }}
-                  </el-avatar>
-                  <div class="msg-forum-main">
-                    <div class="msg-forum-line">
-                      <b>{{ m.actor_name || '同学' }}</b>
-                      <span>{{ forumAction(m.kind) }}</span>
-                      <span v-if="m.post_title" class="msg-forum-title">《{{ m.post_title }}》</span>
-                    </div>
-                    <p v-if="m.kind === 'comment' && m.content" class="msg-forum-quote">{{ m.content }}</p>
-                    <span class="msg-forum-time">{{ formatTime(m.created_at) }}</span>
-                  </div>
-                </button>
               </template>
             </div>
 
@@ -676,13 +751,12 @@ import {
   FolderOpened,
   Plus,
   Promotion,
-  Refresh,
   Search,
-  Star,
   User,
   VideoPause,
   VideoPlay,
 } from '@element-plus/icons-vue'
+import { Plus as PlusLineIcon, Search as SearchLineIcon } from 'lucide-vue-next'
 // 「＋」菜单里的操作会失败（网络 / 后端校验），给一句即时反馈
 import { ElMessage, ElMessageBox } from 'element-plus'
 // 发起群聊：消息页与「添加朋友」页共用同一份选人表单
@@ -746,11 +820,7 @@ import {
 import {
   getContacts,
   unfollowUser,
-  getForumMessages,
-  markForumRead,
   type ContactUser,
-  type ForumMessageOut,
-  type ForumKind,
 } from '@/api/social'
 
 const router = useRouter()
@@ -759,11 +829,11 @@ const { isMobile } = useResponsive()
 const auth = useAuthStore()
 // 特别关心名单：主页「设置」里打开开关后，会话行上挂一枚「特别」标
 const { isCared, loadFriendSettings } = useFriendSettings()
-const { refresh: refreshUnread, forum: forumUnread, isOnline, syncPresence, onChatEvent, wsConnected } = useUnreadSummary()
+const { refresh: refreshUnread, isOnline, syncPresence, onChatEvent, wsConnected } = useUnreadSummary()
 /** 当前登录用户 id：WS 增量消息补 receiver_id、判断「对方发来的未读」用 */
 const meId = computed(() => auth.user?.id ?? 0)
 
-type TabValue = 'sessions' | 'contacts' | 'forum'
+type TabValue = 'sessions' | 'contacts'
 type ChatMessage = MessageOut | GroupMessageOut
 
 interface SessionItem {
@@ -781,7 +851,6 @@ interface SessionItem {
 const mainTabs: Array<{ label: string; value: TabValue }> = [
   { label: '会话', value: 'sessions' },
   { label: '通讯录', value: 'contacts' },
-  { label: '互动', value: 'forum' },
 ]
 /** 移动端页头的两个主视图标题：一对一映射「会话 / 通讯录」，点标题即切页（喂给 SlidingTabs） */
 const headerTabs: Array<{ key: Extract<TabValue, 'sessions' | 'contacts'>; label: string }> = [
@@ -795,7 +864,6 @@ const headerTabs: Array<{ key: Extract<TabValue, 'sessions' | 'contacts'>; label
  *   /student/messages/friends  → 好友（通讯录 · 我关注的）
  * 两条路由渲染同一个组件，只是进入时按地址落位到对应视图；页内换标题再 replace 回地址，
  * URL 与页头高亮互为镜像 —— 刷新、分享链接、浏览器前进后退都能停在同一个视图上。
- * 「互动」是同一页里的第三个视图（移动端从「好友」往左滑进，桌面端走页签），没有独立地址，故不参与路由。
  */
 const ROUTE_OF_TAB = {
   sessions: 'student-messages',
@@ -803,7 +871,7 @@ const ROUTE_OF_TAB = {
 } as const
 
 /** 地址 → 视图。返回 null 表示这条地址与本页的两个视图无关（例如正在离开本页） */
-function tabFromRoute(name: unknown): Exclude<TabValue, 'forum'> | null {
+function tabFromRoute(name: unknown): TabValue | null {
   if (name === ROUTE_OF_TAB.contacts) return 'contacts'
   if (name === ROUTE_OF_TAB.sessions) return 'sessions'
   return null
@@ -811,8 +879,66 @@ function tabFromRoute(name: unknown): Exclude<TabValue, 'forum'> | null {
 
 const activeTab = ref<TabValue>(tabFromRoute(route.name) ?? 'sessions')
 const keyword = ref('')
-/** 会话行头像直径：移动端整行长高了（名字 17px + 独行摘要），头像跟着放大到 46，桌面维持 40 */
-const avatarSize = computed(() => (isMobile.value ? 46 : 40))
+// 顶栏全局搜索在消息页落到 ?q=，直接作为当前视图的过滤词
+watch(
+  () => (typeof route.query.q === 'string' ? route.query.q : ''),
+  (q) => { keyword.value = q },
+  { immediate: true },
+)
+
+/* ===== 桌面搜索推荐面板 ===== */
+const SEARCH_HISTORY_KEY = 'mian-msg-search-history'
+function loadSearchHistory(): string[] {
+  try {
+    const raw = localStorage.getItem(SEARCH_HISTORY_KEY)
+    const list = raw ? JSON.parse(raw) : []
+    return Array.isArray(list) ? list.filter((x) => typeof x === 'string').slice(0, 8) : []
+  } catch {
+    return []
+  }
+}
+const searchOpen = ref(false)
+const recentSearches = ref<string[]>(loadSearchHistory())
+let searchBlurTimer: ReturnType<typeof setTimeout> | null = null
+
+function openSearchPanel() {
+  if (searchBlurTimer) clearTimeout(searchBlurTimer)
+  searchOpen.value = true
+  if (!contacts.value.length && !contactsLoading.value) void loadContacts()
+}
+function closeSearchPanel() {
+  if (searchBlurTimer) clearTimeout(searchBlurTimer)
+  searchBlurTimer = setTimeout(() => { searchOpen.value = false }, 120)
+}
+function rememberSearch(word: string) {
+  const text = word.trim()
+  if (!text) return
+  recentSearches.value = [text, ...recentSearches.value.filter((x) => x !== text)].slice(0, 8)
+  try {
+    localStorage.setItem(SEARCH_HISTORY_KEY, JSON.stringify(recentSearches.value))
+  } catch {
+    // 隐私模式写不进去不影响本次搜索
+  }
+}
+function commitSearch() {
+  rememberSearch(keyword.value)
+  searchOpen.value = true
+}
+function applyRecentSearch(word: string) {
+  keyword.value = word
+  rememberSearch(word)
+  searchOpen.value = true
+}
+function clearRecentSearches() {
+  recentSearches.value = []
+  try { localStorage.removeItem(SEARCH_HISTORY_KEY) } catch { /* ignore */ }
+}
+function pickSearchCategory(tab: TabValue) {
+  searchOpen.value = false
+  switchMainTab(tab)
+}
+/** 会话行头像直径：移动端整行长高了（名字 17px + 独行摘要），头像跟着放大到 46，桌面维持 38 */
+const avatarSize = computed(() => (isMobile.value ? 46 : 38))
 const conversations = ref<ConversationOut[]>([])
 const groups = ref<GroupOut[]>([])
 const activeSession = ref<SessionItem | null>(null)
@@ -910,7 +1036,6 @@ let voiceAudioEl: HTMLAudioElement | null = null
 
 const contacts = ref<ContactUser[]>([])
 const contactsLoading = ref(false)
-const forumList = ref<ForumMessageOut[]>([])
 
 let pollTimer: ReturnType<typeof setInterval> | null = null
 /** 6 秒心跳计数：WS 在线时每 5 拍（约 30 秒）才做一次全量兜底 */
@@ -1015,17 +1140,55 @@ const sessions = computed<SessionItem[]>(() => {
   // 「消息通知」钉在最前，不参与按时间排序：系统会话不该被几十条私聊挤到看不见的位置
   return [noticeSession, ...list]
 })
+const recommendedSessions = computed(() => sessions.value.slice(0, 4))
+const recommendedContacts = computed(() => contacts.value.slice(0, 3))
+const searchSessionHits = computed(() => {
+  const kw = keyword.value.trim().toLowerCase()
+  if (!kw) return []
+  return sessions.value
+    .filter((s) => s.name.toLowerCase().includes(kw) || (s.lastMessage || '').toLowerCase().includes(kw))
+    .slice(0, 5)
+})
+const searchContactHits = computed(() => {
+  const kw = keyword.value.trim().toLowerCase()
+  if (!kw) return []
+  return contacts.value
+    .filter((c) =>
+      c.name.toLowerCase().includes(kw) ||
+      (c.username || '').toLowerCase().includes(kw) ||
+      (c.class_name || '').toLowerCase().includes(kw) ||
+      (c.college || '').toLowerCase().includes(kw),
+    )
+    .slice(0, 5)
+})
+function openSearchSession(s: SessionItem) {
+  searchOpen.value = false
+  keyword.value = ''
+  openSession(s)
+}
+function openSearchContact(c: ContactUser) {
+  searchOpen.value = false
+  keyword.value = ''
+  openSession(privateSession(c))
+}
 const filteredSessions = computed(() => {
   const kw = keyword.value.trim().toLowerCase()
   if (!kw) return sessions.value
-  return sessions.value.filter((s) => s.name.toLowerCase().includes(kw))
+  // 与下拉结果面板同口径：会话名与最后一条消息都参与，回车后不会「搜到了又消失」
+  return sessions.value.filter(
+    (s) => s.name.toLowerCase().includes(kw) || (s.lastMessage || '').toLowerCase().includes(kw),
+  )
 })
 
 const filteredContacts = computed(() => {
   const kw = keyword.value.trim().toLowerCase()
   if (!kw) return contacts.value
   return contacts.value.filter(
-    (c) => c.name.toLowerCase().includes(kw) || (c.class_name || '').toLowerCase().includes(kw),
+    (c) =>
+      c.name.toLowerCase().includes(kw) ||
+      (c.username || '').toLowerCase().includes(kw) ||
+      (c.class_name || '').toLowerCase().includes(kw) ||
+      (c.college || '').toLowerCase().includes(kw),
   )
 })
 
@@ -1079,11 +1242,6 @@ const groupMeta = computed(() => {
   return `${g.member_count} 人 · ${g.online_count} 在线${g.is_muted ? ' · 免打扰' : ''}`
 })
 
-function tabBadge(tab: TabValue) {
-  if (tab === 'sessions') return sessionUnreadTotal.value
-  if (tab === 'forum') return forumUnread.value
-  return 0
-}
 
 const sessionUnreadTotal = computed(() => sessions.value.reduce((sum, s) => sum + (s.unread || 0), 0))
 
@@ -1111,16 +1269,8 @@ async function loadContacts() {
   }
 }
 
-async function loadForum() {
-  try {
-    forumList.value = await getForumMessages({ limit: 50 })
-  } catch {
-    forumList.value = []
-  }
-}
-
 async function refreshAll() {
-  await Promise.all([loadSessions(), loadForum()])
+  await loadSessions()
   if (activeTab.value === 'contacts') await loadContacts()
   if (activeSession.value) await loadChat(false, true)
   void refreshUnread()
@@ -1138,8 +1288,7 @@ function switchMainTab(tab: string) {
   if (!isViewKey(tab)) return
   if (activeTab.value === tab) return
   activeTab.value = tab
-  // 「互动」没有自己的地址：URL 停在上一枚标题对应的位置上，刷新后回到那个视图
-  if (tab !== 'forum') syncRouteForTab(tab)
+  syncRouteForTab(tab)
 }
 
 /**
@@ -1147,7 +1296,7 @@ function switchMainTab(tab: string) {
  * 来回点不该在历史里堆出一串记录（返回键应当直接离开消息页）。
  * query / hash 一并带上，页面上其它靠 query 的入口不会因为换标题被抹掉。
  */
-function syncRouteForTab(tab: Exclude<TabValue, 'forum'>) {
+function syncRouteForTab(tab: TabValue) {
   const name = ROUTE_OF_TAB[tab]
   if (route.name === name) return
   void router.replace({ name, query: route.query, hash: route.hash })
@@ -1225,7 +1374,7 @@ async function openChatFromQuery() {
 const pagerRef = ref<InstanceType<typeof SwipePager> | null>(null)
 
 /** 轨道上的页序（有序）：组件据此判断左右邻居与首尾边界 */
-const VIEW_KEYS: TabValue[] = ['sessions', 'contacts', 'forum']
+const VIEW_KEYS: TabValue[] = ['sessions', 'contacts']
 
 const pagerKeys = computed<TabValue[]>(() => (isMobile.value ? VIEW_KEYS : [activeTab.value]))
 
@@ -1255,7 +1404,7 @@ const pagerState = computed(() => ({
 }))
 
 function isViewKey(key: string): key is TabValue {
-  return key === 'sessions' || key === 'contacts' || key === 'forum'
+  return key === 'sessions' || key === 'contacts'
 }
 
 /**
@@ -2048,32 +2197,7 @@ function openHomepage(id: number) {
   void openUserHomepage(id)
 }
 
-// ---------- 互动 ----------
-function forumAction(kind: ForumKind) {
-  return (
-    { like: '赞了你的帖子', favorite: '收藏了你的帖子', comment: '评论了你的帖子', follow: '关注了你' }[kind] ||
-    '与你互动'
-  )
-}
-
-function openForum(m: ForumMessageOut) {
-  if (m.kind === 'follow') {
-    void openUserHomepage(m.actor_id)
-    return
-  }
-  if (!m.post_id) return
-  router.push({ path: '/student/campus', query: { tab: 'community', post: String(m.post_id) } })
-}
-
-async function readAllForum() {
-  try {
-    await markForumRead()
-  } finally {
-    forumList.value = forumList.value.map((m) => ({ ...m, is_read: true }))
-    forumUnread.value = 0
-    void refreshUnread()
-  }
-}
+// ---------- 互动已移到交流社区，由社区页的「互动」入口承接 ----------
 
 /* ==================== 右上角「＋」面板 ====================
    面板里只放**真能落地**的三件事：建群、找人、清未读。
@@ -2082,7 +2206,7 @@ async function readAllForum() {
 
 const plusOpen = ref(false)
 const hasAnyUnread = computed(
-  () => sessionUnreadTotal.value > 0 || forumUnread.value > 0 || noticeSession.unread > 0,
+  () => sessionUnreadTotal.value > 0 || noticeSession.unread > 0,
 )
 
 function togglePlusMenu() {
@@ -2151,16 +2275,22 @@ function openMyFiles() {
   void router.push({ path: '/student/files' })
 }
 
-/** 全部标为已读：单聊 / 群聊走后端 read-all，互动走 markForumRead，系统通知是本地状态 */
+/** 桌面端搜索行右侧「＋」：与移动端＋面板同一批动作 */
+function onDesktopPlusCommand(command: string) {
+  if (command === 'group') openCreateGroup()
+  else if (command === 'friend') goFindPeople()
+  else if (command === 'files') openMyFiles()
+  else if (command === 'readall') void markAllReadFromMenu()
+}
+
+/** 全部标为已读：单聊 / 群聊走后端 read-all，系统通知是本地状态 */
 async function markAllReadFromMenu() {
   plusOpen.value = false
   if (!hasAnyUnread.value) return
   try {
     const jobs: Array<Promise<unknown>> = [clearAllUnread(), markAllNotificationsRead()]
-    if (forumUnread.value) jobs.push(markForumRead())
     await Promise.all(jobs)
     noticeSession.unread = 0
-    forumUnread.value = 0
     await loadSessions()
     void refreshUnread()
   } catch {
@@ -2319,7 +2449,6 @@ watch(isMobile, (mobile) => {
 
 watch(activeTab, (tab) => {
   if (tab === 'contacts') void loadContacts()
-  if (tab === 'forum') void loadForum()
 })
 
 /**
@@ -2366,7 +2495,6 @@ onMounted(async () => {
   if (activeTab.value === 'contacts' || isMobile.value) await loadContacts()
   // 地址里带 chat（搜索子页刚点了某条结果）：直接把那条会话打开
   await openChatFromQuery()
-  void loadForum()
   // 聊天正文优先走布局层 WebSocket 推送：命中当前会话直接增量上屏，不再靠 6 秒全量轮询
   // 轮询只做兜底：WS 在线时约 30 秒一次全量对齐；断线（或代理不支持 WS）时恢复 6 秒补齐
   pollTimer = setInterval(() => {
@@ -2418,6 +2546,79 @@ onBeforeUnmount(() => {
 .msg-head-title h2 { margin: 0; font-size: 18px; font-weight: 600; }
 .msg-head-sub { font-size: 12px; color: #9aa0a6; }
 .msg-head-actions { display: flex; gap: 8px; }
+
+/* 网页端消息页：按微信桌面端改成「左侧会话列表 + 右侧聊天」通铺，
+   不再套 1440 内容轴、不再放大圆角卡片，也不再保留整条页面标题栏。 */
+@media (min-width: 768px) {
+  .msg-page {
+    background: #fff;
+    padding: 0;
+    box-sizing: border-box;
+  }
+  .msg-main {
+    width: 100%;
+    max-width: none;
+    margin: 0;
+    flex: 1;
+    background: #fff;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+    overflow: hidden;
+  }
+  .msg-side {
+    width: 248px;
+    background: #f5f5f5;
+    border-right: 1px solid #e8e8e8;
+  }
+  .msg-pager { --sw-track-bg: #f5f5f5; }
+  .msg-view { background: #f5f5f5; }
+  .msg-search {
+    height: 36px;
+    padding: 0 12px;
+    background: #fff;
+    border: 1px solid #e3e3e3;
+    border-radius: 8px;
+  }
+  .msg-tabs { padding: 0 12px 10px; gap: 18px; }
+  .msg-tab { padding: 2px 0; border-radius: 0; font-size: 13.5px; }
+  .msg-tab.active { background: transparent; color: #111318; font-weight: 600; }
+  .msg-session { padding: 10px 12px; gap: 10px; }
+  .msg-session:hover { background: #ececec; }
+  .msg-session.active,
+  .msg-session.active:hover { background: #07c160; }
+  .msg-session.active .msg-session-name,
+  .msg-session.active .msg-session-time { color: #fff; }
+  .msg-session.active .msg-session-last { color: rgba(255, 255, 255, .85); }
+  .msg-session.active .msg-group-mark,
+  .msg-session.active .msg-care-mark { background: rgba(255, 255, 255, .22); color: #fff; }
+  .msg-session.active .msg-unread { background: #fff; color: #07c160; }
+  .msg-session-name { font-size: 14px; }
+  .msg-session-last { font-size: 12px; }
+  .msg-session-time { font-size: 10.5px; }
+  .msg-unread { background: #fa5151; border-radius: 9px; }
+  .msg-pane { background: #f5f5f5; }
+  .msg-pane-head {
+    height: 56px;
+    padding: 0 20px;
+    background: #f5f5f5;
+    border-bottom: 1px solid #e8e8e8;
+  }
+  .msg-pane-name { font-size: 15.5px; }
+  .msg-chat-scroll { background: #f5f5f5; padding: 20px 24px; }
+  .msg-bubble { border-radius: 6px; }
+  .msg-bubble-row.mine .msg-bubble { background: #95ec69; color: #111318; }
+  .msg-composer { padding: 12px 18px; background: #fff; border-top: 1px solid #e8e8e8; }
+  .msg-composer textarea {
+    background: #fff;
+    border: 1px solid #e5e5e5;
+    border-radius: 8px;
+    font-size: 14px;
+  }
+  .msg-send { background: #07c160; border-radius: 8px; padding: 8px 16px; }
+  .msg-send:hover:not(:disabled) { background: #06ad56; }
+  .msg-send:disabled { background: #e5e5e5; color: #a8a8a8; }
+}
 
 /* ================= 移动端页头 =================
    一级 Tab 页头：两枚并排标题「消息 / 好友」就是本页的两个主视图，
@@ -2587,13 +2788,94 @@ onBeforeUnmount(() => {
 .msg-side { width: 320px; flex-shrink: 0; display: flex; flex-direction: column; background: #fff; border-right: 1px solid #f0f1f3; min-height: 0; }
 
 /* ================= 搜索 / 页签 ================= */
-.msg-search { display: flex; align-items: center; gap: 6px; margin: 12px 14px 8px; padding: 7px 10px; background: #f5f6f8; border-radius: 9px; color: #9aa0a6; }
-.msg-search input { flex: 1; border: none; outline: none; background: transparent; font-size: 13px; color: #1f2329; }
-.msg-tabs { display: flex; gap: 4px; padding: 0 14px 8px; }
-.msg-tab { position: relative; flex: 1; border: none; background: transparent; font-size: 13px; color: #6b7280; padding: 7px 0; border-radius: 8px; cursor: pointer; }
-.msg-tab.active { background: #111827; color: #fff; font-weight: 500; }
-.msg-tab-badge { position: absolute; top: 1px; right: 4px; min-width: 15px; padding: 1px 4px; border-radius: 8px; background: #111827; color: #fff; font-size: 10px; font-style: normal; line-height: 1.4; }
-.msg-tab.active .msg-tab-badge { background: #fff; color: #111827; }
+/* 微信桌面端搜索行：白色搜索胶囊 + 右侧圆形细描边加号 */
+.msg-search-row { display: flex; align-items: center; gap: 10px; margin: 12px 10px 8px; }
+.msg-search-wrap { position: relative; flex: 1; min-width: 0; }
+.msg-search { display: flex; align-items: center; gap: 7px; width: 100%; height: 34px; padding: 0 12px; box-sizing: border-box; background: #fff; border: 1px solid #e5e5e5; border-radius: 17px; color: #9aa0a6; transition: border-color .16s ease, box-shadow .16s ease; }
+.msg-search.is-open { border-color: #cfcfcf; box-shadow: 0 0 0 3px rgba(0, 0, 0, .03); }
+.msg-search input { flex: 1; min-width: 0; border: none; outline: none; background: transparent; font-size: 13px; color: #1f2329; }
+/* 搜索结果 / 推荐面板 */
+.msg-search-panel {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  right: 0;
+  z-index: 40;
+  max-height: 420px;
+  overflow-y: auto;
+  padding: 8px;
+  background: #fff;
+  border: 1px solid #e8e8e8;
+  border-radius: 10px;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, .14);
+  scrollbar-width: thin;
+}
+.msp-label { margin: 8px 8px 4px; color: #9aa0a6; font-size: 11.5px; font-weight: 600; }
+.msp-cats { display: flex; gap: 8px; padding: 0 8px 4px; }
+.msp-cats button {
+  height: 28px;
+  padding: 0 12px;
+  border: 1px solid #e5e5e5;
+  border-radius: 999px;
+  background: #f7f7f7;
+  color: #4b5563;
+  font-family: inherit;
+  font-size: 12.5px;
+  cursor: pointer;
+}
+.msp-cats button:hover { background: #ececec; }
+.msp-recent-head { display: flex; align-items: center; justify-content: space-between; margin: 10px 8px 4px; color: #9aa0a6; font-size: 11.5px; }
+.msp-recent-head button { border: 0; background: none; color: #9aa0a6; font-family: inherit; font-size: 11.5px; cursor: pointer; }
+.msp-chips { display: flex; flex-wrap: wrap; gap: 6px; padding: 0 8px; }
+.msp-chips button {
+  height: 26px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 999px;
+  background: #f2f3f5;
+  color: #4b5563;
+  font-family: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+.msp-chips button:hover { background: #e8e9ec; }
+.msp-item { display: flex; align-items: center; gap: 10px; width: 100%; padding: 8px; border: 0; border-radius: 8px; background: transparent; font-family: inherit; text-align: left; cursor: pointer; }
+.msp-item:hover { background: #f5f5f5; }
+.msp-item-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.msp-item-main b { color: #1f2329; font-size: 13px; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.msp-item-main em { color: #9aa0a6; font-size: 11.5px; font-style: normal; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.msp-empty { margin: 8px; color: #9aa0a6; font-size: 12px; }
+.msg-search-drop-enter-active, .msg-search-drop-leave-active { transition: opacity .16s ease, transform .16s ease; }
+.msg-search-drop-enter-from, .msg-search-drop-leave-to { opacity: 0; transform: translateY(-4px); }
+.msg-plus-dropdown-wrap {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 34px;
+  line-height: 0;
+}
+.msg-plus-circle {
+  flex-shrink: 0;
+  width: 24px;
+  height: 24px;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  line-height: 0;
+  border: 1.5px solid #333;
+  border-radius: 50%;
+  background: transparent;
+  color: #333;
+  cursor: pointer;
+  transition: background .16s ease, border-color .16s ease;
+}
+.msg-plus-circle svg { display: block; flex-shrink: 0; }
+.msg-plus-circle:hover { background: #ececec; border-color: #111; }
+.msg-tabs { display: flex; align-items: center; gap: 18px; padding: 0 14px 10px; }
+.msg-tab { position: relative; flex: 0 0 auto; border: none; background: transparent; font-size: 13.5px; color: #7a7a7a; padding: 2px 0; border-radius: 0; cursor: pointer; }
+.msg-tab.active { background: transparent; color: #111318; font-weight: 600; }
 
 /* ================= 视图分页轨道 =================
    消息 / 好友 / 互动三个视图各占一页，左右滑动或点页头标题切换。
@@ -2626,8 +2908,8 @@ onBeforeUnmount(() => {
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 40px;
-  height: 40px;
+  width: 38px;
+  height: 38px;
   border-radius: 50%;
   background: #111827;
   color: #fff;
@@ -2640,7 +2922,7 @@ onBeforeUnmount(() => {
 .msg-care-mark { display: inline-block; margin-left: 5px; padding: 0 5px; border-radius: 4px; background: rgba(245, 158, 11, 0.14); color: #d97706; font-size: 10px; font-style: normal; vertical-align: 1px; }
 .msg-session-time { font-size: 11px; color: #9aa0a6; flex-shrink: 0; }
 .msg-session-last { font-size: 12px; color: #9aa0a6; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.msg-unread { flex-shrink: 0; min-width: 16px; padding: 1px 5px; border-radius: 8px; background: #111827; color: #fff; font-size: 10px; text-align: center; }
+.msg-unread { flex-shrink: 0; min-width: 16px; padding: 1px 5px; border-radius: 8px; background: #fa5151; color: #fff; font-size: 10px; text-align: center; }
 /* 移动端专用：未读数挂在头像右上角。桌面端由行尾那枚 .msg-unread 承担，这里默认不出现 */
 .msg-avatar-badge {
   display: none;
@@ -3115,5 +3397,36 @@ onBeforeUnmount(() => {
 .msg-emoji-leave-to { opacity: 0; transform: translateY(6px); }
 @media (min-width: 768px) {
   .msg-side { max-width: 340px; }
+  /* 会话行鼠标反馈（微信桌面端口径）：悬停任意行浅灰，当前会话始终绿底白字。
+     这两条必须排在本文件所有基础样式之后：上面的桌面块写在基础样式前面，
+     同特异性的 .msg-session:hover / .active 会被后面那对规则盖掉 —— 之前
+     「鼠标移开当前会话后绿底变浅灰、白字糊在灰底上」就是这么来的。 */
+  .msg-session:hover { background: #ececec; }
+  .msg-session.active,
+  .msg-session.active:hover { background: #07c160; }
 }
+</style>
+
+<style>
+/* 桌面端搜索行「＋」的下拉菜单：Element Plus 会 teleport 到 body，用全局样式贴近微信 */
+.msg-plus-dropdown.el-popper {
+  padding: 6px;
+  border-radius: 10px;
+  border: 1px solid #ededed;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, .12);
+}
+.msg-plus-dropdown .el-dropdown-menu { padding: 0; background: transparent; }
+.msg-plus-dropdown .el-dropdown-menu__item {
+  height: 40px;
+  padding: 0 12px;
+  border-radius: 6px;
+  gap: 8px;
+  color: #1f2329;
+  font-size: 14px;
+}
+.msg-plus-dropdown .el-dropdown-menu__item:not(.is-disabled):hover { background: #f2f2f2; color: #111318; }
+.msg-plus-dropdown .el-dropdown-menu__item .el-icon { color: #6b7280; }
+html.dark .msg-plus-dropdown.el-popper { background: #1e222a; border-color: #2a2f39; }
+html.dark .msg-plus-dropdown .el-dropdown-menu__item { color: #e8eaee; }
+html.dark .msg-plus-dropdown .el-dropdown-menu__item:not(.is-disabled):hover { background: #2a2f39; color: #fff; }
 </style>

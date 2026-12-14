@@ -1,7 +1,7 @@
 <template>
   <div class="system-page">
-    <div class="page-header">
-      <div class="header-left">
+    <div class="page-header" :class="{ 'is-embedded': embedded }">
+      <div v-if="!embedded" class="header-left">
         <h2>系统监控与运维</h2>
         <span class="header-sub">项目基底监控：服务 / 数据库 / 后台任务 / 外部集成 + 全站功能模块注册表与维护入口</span>
       </div>
@@ -183,6 +183,9 @@ import { ElMessage } from 'element-plus'
 import { RefreshCw } from 'lucide-vue-next'
 import { getSystemOverview, runMaintenance, type SystemOverview } from '@/api/admin'
 
+/** 以页签内容嵌入系统运维时隐藏自带标题，仅保留刷新按钮 */
+defineProps<{ embedded?: boolean }>()
+
 const overview = ref<SystemOverview | null>(null)
 const loading = ref(false)
 const maintLoading = ref('')
@@ -269,6 +272,11 @@ onMounted(loadOverview)
   justify-content: space-between;
   gap: 16px;
   margin-bottom: 16px;
+}
+.page-header.is-embedded {
+  align-items: center;
+  justify-content: flex-end;
+  margin-bottom: 12px;
 }
 .header-left {
   display: flex;

@@ -26,6 +26,14 @@ class CertificateOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
 
+class AdminCertificateOut(CertificateOut):
+    """管理端证书审核列表：带上学生姓名/学号，便于直接判断归属。"""
+    student_name: str | None = None
+    student_username: str | None = None
+    college: str | None = None
+    class_name: str | None = None
+
+
 class ResumeCreate(BaseModel):
     filename: str
     url: str

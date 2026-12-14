@@ -23,10 +23,9 @@ from app.models.user import User, UserRole
 logger = logging.getLogger(__name__)
 
 DEFAULT_NODES = {
-    "leave": [("辅导员审批", "tutor", "any")],
-    "ticket": [("工单受理审批", "teacher", "any")],
-    "material": [("导师归档审核", "tutor", "any")],
-    "schedule": [("管理员审批", "admin", "any")],
+    "leave": [("管理员审批", "admin", "any")],
+    "ticket": [("管理员审批", "admin", "any")],
+    "material": [("导师归档审核", "admin", "any")],
 }
 
 TERMINAL = {"approved", "rejected", "cancelled"}
@@ -36,7 +35,7 @@ def _ensure_flow(db: Session, business_type: str) -> ApprovalFlow:
     flow = (
         db.query(ApprovalFlow)
         .filter(ApprovalFlow.business_type == business_type, ApprovalFlow.enabled.is_(True))
-        .order_by(ApprovalFlow.id)
+        .order_by(ApprovalFlow.id.desc())
         .first()
     )
     if flow is None:
@@ -120,7 +119,8 @@ def _eligible_ids(db: Session, node: ApprovalFlowNode, applicant: User | None) -
     if node.approver_type == "admin":
         return [uid for (uid,) in db.query(User.id).filter(User.role == UserRole.ADMIN).all()]
     if node.approver_type == "teacher":
-        return [uid for (uid,) in db.query(User.id).filter(User.role == UserRole.TEACHER).all()]
+        # 教师端已下线：历史 teacher 节点统一由管理员承接
+        return [uid for (uid,) in db.query(User.id).filter(User.role == UserRole.ADMIN).all()]
     if node.approver_type == "role" and node.approver_role:
         return [uid for (uid,) in db.query(User.id).filter(User.role == node.approver_role).all()]
     if node.approver_type == "user" and node.approver_id:
@@ -134,7 +134,8 @@ def _can_act(db: Session, node: ApprovalFlowNode, applicant: User | None, user: 
     if node.approver_type == "tutor":
         return bool(applicant and applicant.tutor_id == user.id)
     if node.approver_type == "teacher":
-        return user.role == UserRole.TEACHER
+        # 管理员已在函数开头放行，其他角色不再具备教师审批权限
+        return False
     if node.approver_type == "admin":
         return False
     if node.approver_type == "role":

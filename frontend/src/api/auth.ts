@@ -95,6 +95,7 @@ export function unbindQqApi() {
 export interface RegisterOptions {
   colleges: { id: number; name: string }[]
   majors: { id: number; college_id: number; name: string }[]
+  classes?: { id: number; major_id: number; name: string; grade: number }[]
   tutors: { id: number; name: string; college: string | null; title: string | null }[]
 }
 
@@ -103,14 +104,20 @@ export function getRegisterOptions() {
 }
 
 export interface RegisterPayload {
-  /** 注册身份：student 学生 / teacher 教师 */
-  role: 'student' | 'teacher'
+  /** 注册身份：教师端已下线，仅支持 student */
+  role: 'student'
   student_no: string
   password: string
   name: string
   college_id: number
   major_id: number
+  class_group_id?: number
   tutor_id: number
+  grade?: string | null
+  education?: string | null
+  interests?: string[]
+  short_term_goal?: string | null
+  long_term_goal?: string | null
   phone?: string | null
   qq?: string | null
   phone_ticket?: string | null

@@ -866,6 +866,7 @@ import { getMyPosts, type CommunityPost } from '@/api/community'
 import { syncBadgeAwards } from '@/composables/useBadgeAward'
 import { useSiteConfig } from '@/composables/useSiteConfig'
 import { useResponsive } from '@/composables/useResponsive'
+import { useTheme } from '@/composables/useTheme'
 import { useBackLayer } from '@/composables/useBackLayer'
 import { useSubpagePush } from '@/composables/useMobileSubPage'
 import { usePullRefresh } from '@/composables/usePullRefresh'
@@ -886,6 +887,8 @@ const router = useRouter()
 const route = useRoute()
 const auth = useAuthStore()
 const { isMobile } = useResponsive()
+// 桌面端主题统一走全局 useTheme（mian-theme）；移动端保留本页原有 theme 设置
+const { isDark, setTheme: setGlobalTheme } = useTheme()
 
 // 关于页品牌信息与站点配置同源
 const { siteName, siteLogo, agentName } = useSiteConfig()
@@ -1177,7 +1180,7 @@ const heroBannerStyle = computed(() =>
 /**
  * 账号与安全：字段描述表（抖音设置项范式）。
  * 页面只读展示「左侧标签 + 右侧值 + 箭头」，点按行弹出编辑弹窗；
- * 用 computed 而非常量，是为了让「辅导员」的可选项跟随 teachers 异步加载。
+ * 用 computed 而非常量，是为了让「管理员」的可选项跟随 teachers 异步加载。
  */
 interface AccField {
   key: string
@@ -1225,7 +1228,7 @@ const accGroups = computed<{ title: string; fields: AccField[] }[]>(() => [
       { key: 'phone', label: '联系电话', type: 'text', placeholder: '绑定后可用手机号一键登录' },
       { key: 'qq', label: 'QQ', type: 'text', placeholder: '绑定后可用 QQ 一键登录' },
       {
-        key: 'tutor_id', label: '辅导员', type: 'select',
+        key: 'tutor_id', label: '管理员', type: 'select',
         options: teachers.value.map((t: any) => ({ label: `${t.name}（${t.username}）`, value: t.id })),
       },
     ],
@@ -1512,23 +1515,19 @@ async function handleAvatarCropConfirm() {
 
 function applyTheme(theme: string) {
   currentTheme.value = theme
-  const root = document.documentElement
-  
-  if (theme === 'dark') {
-    root.classList.add('dark')
-    root.style.setProperty('--bg-color', '#1a1a1a')
-    root.style.setProperty('--text-color', '#e5e5e5')
-    root.style.setProperty('--card-bg', '#2a2a2a')
-    root.style.setProperty('--border-color', '#3a3a3a')
-  } else {
-    root.classList.remove('dark')
-    root.style.setProperty('--bg-color', '#f5f7fa')
-    root.style.setProperty('--text-color', '#1a1a1a')
-    root.style.setProperty('--card-bg', '#ffffff')
-    root.style.setProperty('--border-color', '#f0f0f0')
+  if (isMobile.value) {
+    // 移动端：保留本页自建主题（桌面端由全局 mian-theme 接管）
+    const root = document.documentElement
+    root.classList.toggle('dark', theme === 'dark')
+    root.style.setProperty('--bg-color', theme === 'dark' ? '#1a1a1a' : '#f5f7fa')
+    root.style.setProperty('--text-color', theme === 'dark' ? '#e5e5e5' : '#1a1a1a')
+    root.style.setProperty('--card-bg', theme === 'dark' ? '#2a2a2a' : '#ffffff')
+    root.style.setProperty('--border-color', theme === 'dark' ? '#3a3a3a' : '#f0f0f0')
+    localStorage.setItem('theme', theme)
+    return
   }
-  
-  localStorage.setItem('theme', theme)
+  // 桌面端：交给 useTheme 写 mian-theme 并切换 html.dark，避免两套 key 互相覆盖
+  setGlobalTheme(theme === 'dark' ? 'dark' : 'light')
 }
 
 function setTheme(theme: string) {
@@ -1629,8 +1628,10 @@ function getTypeLabel(type: string) {
 function getStatusLabel(status: string) {
   const labels: Record<string, string> = {
     pending: '待处理',
+    processing: '处理中',
     replied: '已回复',
-    resolved: '已解决'
+    resolved: '已解决',
+    rejected: '已拒绝'
   }
   return labels[status] || status
 }
@@ -1651,7 +1652,9 @@ onMounted(async () => {
   loadFavorites()
   loadResumes()
   refreshBadges()
-  applyTheme('light')
+  // 移动端保持原行为（进页面回到浅色）；桌面端不回写主题，只同步当前显示值
+  if (isMobile.value) applyTheme('light')
+  else currentTheme.value = isDark.value ? 'dark' : 'light'
   // 支持外部跳转直达子页（如工作台"意见反馈"入口、校园资讯旧收藏链接 → 我的收藏）
   const page = route.query.page as string | undefined
   if (page && ['settings', 'profile', 'badges', 'favorites', 'myposts', 'password', 'feedback', 'help', 'theme', 'about', 'banner'].includes(page)) {
@@ -3035,9 +3038,11 @@ onMounted(async () => {
   color: var(--tui-text-tertiary);
 }
 
-.fb-status.is-pending { color: var(--tui-text); }
+.fb-status.is-pending,
+.fb-status.is-processing { color: var(--tui-text); }
 .fb-status.is-replied,
 .fb-status.is-resolved { color: var(--tui-text-secondary); }
+.fb-status.is-rejected { color: #d14343; }
 
 .fb-title {
   font-size: 14px;

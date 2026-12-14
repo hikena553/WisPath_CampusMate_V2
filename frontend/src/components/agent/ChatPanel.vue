@@ -1,5 +1,5 @@
 <template>
-  <div class="chat-modern" ref="rootRef" :class="{ 'is-typing': isMobile && keyboardOpen }">
+  <div class="chat-modern" ref="rootRef" :class="{ 'is-typing': isMobile && keyboardOpen, 'is-welcome': isWelcomeDesktop }">
     <!-- 移动端顶栏
          左右两栏等宽（.mh-side）：右侧多了「新建对话」后，标题仍落在屏幕正中，
          不会因为按钮数量变化被挤偏。 -->
@@ -117,7 +117,7 @@
       </template>
     </div>
 
-    <div class="messages" ref="msgRef" :class="{ scrolling: store.messages.length > 0 }" @scroll="onMessagesScroll" @wheel="onMessagesWheel" @touchstart.passive="onMessagesTouchStart" @touchmove="onMessagesTouchMove" @touchend="pull.onEnd" @touchcancel="pull.onCancel">
+    <div class="messages" ref="msgRef" :class="{ scrolling: store.messages.length > 0, 'has-recommend': showRecommend }" @scroll="onMessagesScroll" @wheel="onMessagesWheel" @touchstart.passive="onMessagesTouchStart" @touchmove="onMessagesTouchMove" @touchend="pull.onEnd" @touchcancel="pull.onCancel">
 
       <!-- 移动端下拉刷新：吉祥物指示器（与消息页共用同一模块），撑开的高度即下拉位移 -->
       <PullRefreshIndicator v-if="pullRefreshEnabled" :indicator-style="pull.indicatorStyle" :active="pull.active" />
@@ -126,27 +126,18 @@
       <div v-if="store.messages.length === 0" class="welcome">
         <div class="welcome-glow"></div>
         <div class="welcome-content">
-          <div class="ai-character">
+          <!-- 吉祥物只在移动端欢迎页保留；桌面端首页按参考布局不再展示 -->
+          <div v-if="isMobile" class="ai-character">
             <MianCharacter :state="charState" :bubble="charBubble" />
           </div>
           <div class="welcome-greeting">
-            <h1>你好，我是<span class="gradient-text">{{ agentName }}</span></h1>
-            <p>你的校园智能管家，所有事情直接跟我聊，一站式办结</p>
+            <template v-if="isMobile">
+              <h1>你好，我是<span class="gradient-text">{{ agentName }}</span></h1>
+              <p>你的校园智能管家，所有事情直接跟我聊，一站式办结</p>
+            </template>
+            <h1 v-else>{{ welcomeGreeting }}</h1>
           </div>
-          <div v-if="!isMobile && role === 'student'" class="mentor-scenes">
-            <button
-              v-for="s in mentorScenes"
-              :key="s.key"
-              type="button"
-              class="mentor-scene"
-              @click="startScene(s.prompt)"
-            >
-              <span class="mentor-scene-glyph" :style="{ color: s.color, background: s.tint }">{{ s.glyph }}</span>
-              <span class="mentor-scene-copy"><b>{{ s.title }}</b><em>{{ s.desc }}</em></span>
-            </button>
-          </div>
-
-          </div>
+        </div>
       </div>
 
       <!-- Messages（外层包裹：用 ResizeObserver 盯内容高度，任何增高都强制落到最新） -->
@@ -250,7 +241,7 @@
     <!-- 推荐对话（固定在输入栏上方；一旦被输入框碰到就整条动画退场） -->
     <Transition name="recommend-out">
       <div
-        v-if="store.messages.length === 0 && !recommendHidden && recommendItems.length > 0"
+        v-if="showRecommend"
         class="recommend-bar"
       >
         <div class="recommend-title">为你推荐</div>
@@ -268,6 +259,9 @@
       </div>
     </Transition>
 
+    <!-- 多 Agent：显示本次实际处理问题的子 Agent -->
+    <div v-if="activeAgent" class="agent-active-tip">由 {{ activeAgent }} 处理</div>
+
     <!-- Input Bar -->
     <div class="input-bar">
       <div class="input-container" ref="inputContainerRef">
@@ -277,7 +271,7 @@
             ref="textareaRef"
             v-model="input"
             :disabled="loading"
-            :placeholder="`给${agentName}发消息...`"
+            :placeholder="inputPlaceholder"
             class="chat-textarea"
             rows="1"
             @input="autoResize"
@@ -406,11 +400,9 @@
 import { ref, computed, nextTick, watch, onMounted, onUnmounted } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { useAgentStore } from '@/stores/agent'
-import { useTeacherAgentStore } from '@/stores/teacherAgent'
 import { useConversationStore } from '@/stores/conversation'
-import { useTeacherConversationStore } from '@/stores/teacherConversation'
 import { sendChatMessage, fetchRecommendations } from '@/api/agent'
-import { getMentorScenes } from '@/api/mentor'
+// 场景卡已按用户要求删除；场景 key 仍可通过 sendText(text, scene) 注入。
 import { getToken } from '@/utils/token'
 import { emitAgentDataChange } from '@/utils/dataSync'
 import { useSpeechRecognition } from '@/composables/useSpeechRecognition'
@@ -444,7 +436,7 @@ const deepThinkEnabled = ref(false)
 const thinkingState = ref<'idle' | 'thinking' | 'done'>('idle')
 const MAX_INPUT_CHARS = 8000
 
-const props = withDefaults(defineProps<{ role?: 'student' | 'teacher'; conversationId?: number | null; fetching?: boolean; showMenuButton?: boolean; pullRefresh?: boolean }>(), { role: 'student', fetching: false, showMenuButton: false, pullRefresh: false })
+const props = withDefaults(defineProps<{ role?: 'student'; conversationId?: number | null; fetching?: boolean; showMenuButton?: boolean; pullRefresh?: boolean }>(), { role: 'student', fetching: false, showMenuButton: false, pullRefresh: false })
 const emit = defineEmits<{ toggleSidebar: []; phoneCall: []; new: [] }>()
 const showVoiceCall = ref(false)
 const voiceConvId = ref<number | null>(null)
@@ -504,43 +496,25 @@ async function handleVoiceClose() {
   convStore.fetchList()
 }
 
-const FALLBACK_MENTOR_SCENES = [
-  { key: 'plan', glyph: '规', title: '学习规划', desc: '结合画像制定阶段计划', color: '#4d6bfe', tint: '#eef2ff', prompt: '结合我的成长画像、课程和学习情况，帮我制定一份可执行的学习规划，并拆成阶段任务。' },
-  { key: 'major', glyph: '专', title: '专业学习', desc: '课程重点与学习路径', color: '#16a34a', tint: '#ecfdf3', prompt: '结合我的专业和本学期课程，帮我梳理专业学习重点、推荐学习资源，并给出每周安排。' },
-  { key: 'career', glyph: '职', title: '就业升学', desc: '就业/考研方向与准备', color: '#d97706', tint: '#fffaeb', prompt: '结合我的成长档案和成绩，帮我分析适合的就业或考研方向，并给出从现在开始的准备路线。' },
-  { key: 'competition', glyph: '赛', title: '竞赛论文', desc: '机会筛选与准备步骤', color: '#7c5cff', tint: '#f3efff', prompt: '根据我的技能和项目经历，帮我筛选适合的竞赛或论文机会，并给出准备步骤。' },
-]
-const mentorScenes = ref(FALLBACK_MENTOR_SCENES)
-
-async function loadMentorScenes() {
-  if (props.role !== 'student' || isMobile.value) return
-  try {
-    const rows = await getMentorScenes()
-    if (rows.length) {
-      mentorScenes.value = rows.map((s) => ({
-        key: s.key,
-        glyph: s.glyph,
-        title: s.title,
-        desc: s.description || '',
-        color: s.color,
-        tint: s.tint,
-        prompt: s.prompt,
-      }))
-    }
-  } catch {
-    /* 配置接口失败时保留内置场景，不影响对话 */
-  }
-}
-
-async function startScene(prompt: string) {
-  await sendText(prompt)
-}
-
-const store = props.role === 'teacher' ? useTeacherAgentStore() : useAgentStore()
-const convStore = props.role === 'teacher' ? useTeacherConversationStore() : useConversationStore()
+const store = useAgentStore()
+const convStore = useConversationStore()
+const pendingScene = ref<string | null>(null)
+const activeAgent = ref('')
 const router = useRouter()
 const route = useRoute()
 const input = ref('')
+
+/* 桌面端空会话 = 首页态：问候语 + 大输入框 + 推荐胶囊竖排居中。
+   移动端保持原欢迎页（吉祥物居中、输入条在底部）。 */
+const isWelcomeDesktop = computed(() => !isMobile.value && store.messages.length === 0)
+const welcomeGreeting = computed(() => {
+  const h = new Date().getHours()
+  const part = h < 5 ? '夜深了' : h < 11 ? '早上好' : h < 14 ? '中午好' : h < 18 ? '下午好' : '晚上好'
+  return `${part}，想探索些什么？`
+})
+const inputPlaceholder = computed(() =>
+  isWelcomeDesktop.value ? '输入问题' : `给${agentName.value}发消息...`,
+)
 
 // 当前对话标题
 const currentTitle = computed(() => {
@@ -835,6 +809,10 @@ let uploadedFileUrl = ''
  * 一旦越过推荐区底边（= 输入栏上沿）就判定为被盖住，整条动画退场。
  */
 const recommendHidden = ref(false)
+/** 欢迎页「为你推荐」是否正在展示：用于给消息区留底部空间并允许滚动 */
+const showRecommend = computed(() =>
+  store.messages.length === 0 && !recommendHidden.value && recommendItems.value.length > 0
+)
 const inputContainerRef = ref<HTMLElement | null>(null)
 /** 单行、无附件状态下的输入框容器高度（推荐区是否需要让位的基准） */
 let boxBaseHeight = 0
@@ -1158,7 +1136,10 @@ async function send() {
           }
         }
       },
+      pendingScene.value || undefined,
+      (agent) => { activeAgent.value = agent?.name || '' },
     )
+    pendingScene.value = null
 
     // 智能体这一轮可能通过工具调用改了任务 / 学生 / 关怀数据：
     // 立即广播变更，让已打开的教师端页面马上静默刷新（见 utils/dataSync.ts），
@@ -1363,7 +1344,6 @@ function openConvFromQuery() {
 
 onMounted(() => {
   openConvFromQuery()
-  void loadMentorScenes()
   scrollToBottom(true)
   // 记录单行状态下的基准几何（此时输入框尚未被内容撑高）
   nextTick(() => {
@@ -1430,9 +1410,10 @@ onUnmounted(() => {
  * 供外部入口（教师端桌面桌宠的快捷指令）直接发一条消息。
  * 复用面板内同一套发送链路，保证流式回包、自动滚动、落库行为完全一致。
  */
-async function sendText(text: string) {
+async function sendText(text: string, scene?: string) {
   const t = text.trim()
   if (!t || loading.value) return
+  if (scene !== undefined) pendingScene.value = scene
   input.value = t
   await send()
 }
@@ -1472,6 +1453,12 @@ defineExpose({ sendText })
 .messages.scrolling::-webkit-scrollbar { width: 4px; }
 .messages.scrolling::-webkit-scrollbar-thumb { background: #d0d5dd; border-radius: 4px; }
 .messages.scrolling::-webkit-scrollbar-thumb:hover { background: #b0b5bd; }
+/* 欢迎页有「为你推荐」时（仅桌面）：给推荐条预留底部空间，短视口下允许滚动查看 */
+@media (min-width: 768px) {
+  .messages.has-recommend { overflow-y: auto; }
+  .messages.has-recommend .welcome { padding-bottom: 200px; }
+  .messages.has-recommend .welcome-content { margin: auto; }
+}
 
 /* ── 回到最新（QQ 式）──
    居中悬浮在输入栏上方：只有用户上翻、脱离底部时才出现，点击立即回到底部。 */
@@ -1639,7 +1626,64 @@ defineExpose({ sendText })
   -webkit-text-fill-color: transparent;
 }
 .welcome-greeting h1 { font-size: 24px; color: #1a1a1a; margin-bottom: 4px; margin-top: 0; }
-.welcome-greeting p { color: #888; font-size: 13px; line-height: 1.6; margin-bottom: 20px; }
+.welcome-greeting p { color: #888; font-size: 13px; line-height: 1.6; margin-bottom: 14px; }
+
+/* ===== 桌面端首页态（空会话）：问候语 → 大输入框 → 推荐胶囊 =====
+   输入条从底部提到欢迎语下面，推荐从「输入框上方悬浮」改为输入框下方的居中胶囊。
+   移动端不命中（媒体查询 + .is-welcome 只给桌面加）。 */
+@media (min-width: 768px) {
+  .chat-modern.is-welcome,
+  .chat-modern.is-welcome .chat-view { justify-content: center; }
+  .chat-modern.is-welcome .messages { flex: 0 0 auto; overflow: visible; order: 1; }
+  .chat-modern.is-welcome .messages.has-recommend,
+  .chat-modern.is-welcome .messages.has-recommend .welcome { padding-bottom: 0; overflow: visible; }
+  .chat-modern.is-welcome .welcome {
+    min-height: 0; overflow: visible; background: transparent;
+  }
+  .chat-modern.is-welcome .welcome-content {
+    margin: 0 auto 24px; padding: 0 24px;
+  }
+  .chat-modern.is-welcome .welcome-greeting h1 {
+    margin: 0; font-size: 32px; font-weight: 700;
+    letter-spacing: -.02em; color: #16181d;
+  }
+  .chat-modern.is-welcome .input-bar {
+    order: 2; width: 100%; padding: 0 16px; background: transparent;
+  }
+  .chat-modern.is-welcome .input-container {
+    max-width: 760px; padding: 14px 16px 10px;
+    border-radius: 22px; border-color: #eef0f3;
+    background: #f5f6f8; box-shadow: none;
+  }
+  .chat-modern.is-welcome .input-container:focus-within {
+    border-color: #d7def0; background: #f3f5f8;
+    box-shadow: 0 0 0 4px rgba(77, 107, 254, .06);
+  }
+  .chat-modern.is-welcome .chat-textarea {
+    min-height: 64px; font-size: 15.5px; padding: 2px 2px 0;
+  }
+  .chat-modern.is-welcome .char-counter { display: none; }
+  .chat-modern.is-welcome .input-actions { margin-top: 8px; }
+  .chat-modern.is-welcome .recommend-bar {
+    position: static; order: 3;
+    padding: 18px 16px 0; background: transparent;
+  }
+  .chat-modern.is-welcome .recommend-title { display: none; }
+  .chat-modern.is-welcome .recommend-list {
+    flex-direction: row; flex-wrap: wrap; justify-content: center; align-items: center;
+    gap: 10px; max-width: 560px; padding: 0;
+  }
+  .chat-modern.is-welcome .recommend-item {
+    border-color: transparent; background: #f5f6f8;
+    border-radius: 999px; padding: 11px 18px;
+    font-size: 13.5px; color: #3f444d;
+  }
+  .chat-modern.is-welcome .recommend-item:hover {
+    background: #eceef3; color: #1f2329;
+  }
+  .chat-modern.is-welcome .recommend-item .el-icon { display: none; }
+}
+
 
 /* 推荐对话 */
 .recommend-bar {
@@ -1876,13 +1920,7 @@ defineExpose({ sendText })
 }
 
 /* 建议标签 */
-.mentor-scenes { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; width: min(760px, 100%); margin-top: 20px; }
-.mentor-scene { display: flex; align-items: center; gap: 10px; padding: 12px; border: 1px solid var(--stu-border, #e9ebee); border-radius: 14px; background: #fff; cursor: pointer; text-align: left; transition: box-shadow .2s, transform .2s; }
-.mentor-scene:hover { box-shadow: 0 8px 24px rgba(17,19,24,.06); transform: translateY(-1px); }
-.mentor-scene-glyph { flex: 0 0 30px; width: 30px; height: 30px; display: inline-flex; align-items: center; justify-content: center; border-radius: 9px; font-size: 12px; font-weight: 700; }
-.mentor-scene-copy { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
-.mentor-scene-copy b { font-size: 12.5px; color: #14171a; }
-.mentor-scene-copy em { font-style: normal; font-size: 10.5px; color: #9aa0a6; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* 场景卡已下线（与「为你推荐」重叠），对应 .mentor-scene* 样式一并删除 */
 .citations { margin-top: 8px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .citations-label { font-size: 11px; color: #9aa0a6; }
 .citation-chip {
@@ -1958,6 +1996,14 @@ defineExpose({ sendText })
 }
 
 /* ── Input Bar ── */
+.agent-active-tip {
+  flex-shrink: 0;
+  padding: 4px 16px 0;
+  font-size: 12px;
+  color: #6b7280;
+  background: #fff;
+}
+
 .input-bar {
   flex-shrink: 0;
   padding: 8px 16px;

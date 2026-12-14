@@ -42,7 +42,7 @@ def list_tickets(
     db: Session = Depends(get_db),
 ):
     query = db.query(ServiceTicket)
-    if user.role in (UserRole.TEACHER, UserRole.ADMIN):
+    if user.role == UserRole.ADMIN:
         if status:
             # 显式指定状态：待办理用于办理，终态（approved / rejected）用于审批留痕回看
             if status not in {s.value for s in TicketStatus}:
@@ -76,7 +76,7 @@ def claim_ticket(ticket_id: int, user: User = Depends(get_current_user), db: Ses
     FreeScout Assignee）：先认领再办理，队列里其他人能看到「谁在处理」，
     避免同一条申请被多人重复处理。
     """
-    if user.role not in (UserRole.TEACHER, UserRole.ADMIN):
+    if user.role != UserRole.ADMIN:
         raise HTTPException(status_code=403, detail="仅教师/管理员可受理工单")
     ticket = db.query(ServiceTicket).filter(ServiceTicket.id == ticket_id).first()
     if not ticket:
@@ -97,7 +97,7 @@ def claim_ticket(ticket_id: int, user: User = Depends(get_current_user), db: Ses
 
 @router.put("/tickets/{ticket_id}/approve")
 def approve_ticket(ticket_id: int, req: TicketApprove, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
-    if user.role not in (UserRole.TEACHER, UserRole.ADMIN):
+    if user.role != UserRole.ADMIN:
         raise HTTPException(status_code=403, detail="仅教师/管理员可审批工单")
     if req.action not in ("approve", "reject"):
         raise HTTPException(status_code=400, detail="action 必须为 approve 或 reject")

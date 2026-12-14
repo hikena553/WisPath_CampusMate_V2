@@ -240,6 +240,8 @@ import { fetchProactiveFeed, fetchProactiveInsight, type ProactiveAction } from 
 import { getToday, getStreak, type TodayTask } from '@/api/plan'
 import { fetchEmotionHistory, recordEmotion, type EmotionRecordItem } from '@/api/emotion'
 import type { Course } from '@/types'
+import { courseOccursInWeek } from '@/utils/academicCalendar'
+import { parseServerTime } from '@/utils/datetime'
 import { studentDataCache } from '@/utils/studentDataCache'
 import { useSiteConfig } from '@/composables/useSiteConfig'
 // v6.1 弹窗减负：心情台账等轻内容改用底部动作面板承接
@@ -286,7 +288,7 @@ function timeLabel(p: number) { return props.periodTimes[p] || '--:--' }
 
 const todayCourses = computed(() =>
   props.courses
-    .filter(c => c.day_of_week === todayDayN && props.currentWeek >= c.week_start && props.currentWeek <= c.week_end)
+    .filter(c => c.day_of_week === todayDayN && courseOccursInWeek(c, props.currentWeek))
     .slice()
     .sort((a, b) => a.start_period - b.start_period)
 )
@@ -342,27 +344,29 @@ const nextCourse = computed(() =>
 // ===== 心情（Daylio 打点 + 台账） =====
 // 数据源与 AI 外呼电话识别共用 /emotions/*：电话识别写入 source='voice_call' 的记录，
 // 手动打点写 source='manual'。今日心情取今天最新一条；没有则未打点。
+// 5 档心情与今天页保持同一套分类（happy/neutral/sad/angry/fearful）：
+// 两边共用 /emotions/*，分类不一致会出现「今天页记了生气、这里没有对应脸」的裂缝。
 type Mood = { score: number; emotion: string; label: string; color: string; emoji: string }
 const MOODS: Mood[] = [
-  { score: 1, emotion: 'sad', label: '很糟', color: '#f09595', emoji: '😞' },
-  { score: 2, emotion: 'fearful', label: '有点低', color: '#fac775', emoji: '😕' },
-  { score: 3, emotion: 'neutral', label: '平静', color: '#b4b2a9', emoji: '😐' },
-  { score: 4, emotion: 'happy', label: '不错', color: '#5dcaa5', emoji: '🙂' },
-  { score: 5, emotion: 'surprised', label: '超棒', color: '#85b7eb', emoji: '😄' },
+  { score: 5, emotion: 'happy', label: '开心', color: '#85b7eb', emoji: '😄' },
+  { score: 4, emotion: 'neutral', label: '平静', color: '#5dcaa5', emoji: '🙂' },
+  { score: 3, emotion: 'fearful', label: '焦虑', color: '#fac775', emoji: '😰' },
+  { score: 2, emotion: 'angry', label: '生气', color: '#f09595', emoji: '😠' },
+  { score: 1, emotion: 'sad', label: '难过', color: '#afaaa0', emoji: '😢' },
 ]
 /** 后端 7 类情绪 → 打点色（台账点阵用；打点自身只产生 MOODS 里的 5 类） */
 function moodColorOf(emotion: string): string {
   const m = MOODS.find(x => x.emotion === emotion)
   if (m) return m.color
-  const extra: Record<string, string> = { angry: '#e24b4a', disgusted: '#afaaa0' }
+  const extra: Record<string, string> = { surprised: '#85b7eb', disgusted: '#afaaa0' }
   return extra[emotion] ?? '#e9ebee'
 }
-/** 后端 7 类情绪 → 1-5 分（周趋势柱高） */
+/** 后端情绪 → 1-5 分（周趋势柱高）；surprised 是旧版第 5 档，按开心处理 */
 function moodScoreOf(emotion: string): number {
-  if (emotion === 'happy') return 4
-  if (emotion === 'surprised') return 5
-  if (emotion === 'neutral') return 3
-  if (emotion === 'fearful') return 2
+  if (emotion === 'happy' || emotion === 'surprised') return 5
+  if (emotion === 'neutral') return 4
+  if (emotion === 'fearful') return 3
+  if (emotion === 'angry') return 2
   return 1
 }
 const moodHistory = ref<EmotionRecordItem[]>([])
@@ -370,10 +374,15 @@ const moodSaving = ref(false)
 const ledgerVisible = ref(false)
 
 const dayKey = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+/** 后端 UTC 时间戳 → 本地日期 key（直接截字符串会把 0–8 点的记录算到前一天） */
+function localDayKey(value: string | null | undefined): string {
+  const t = parseServerTime(value)
+  return Number.isFinite(t) ? dayKey(new Date(t)) : ''
+}
 const todayKey = dayKey(now)
 
 /** 今日心情 = 今天最新一条记录；没有则未打点（5 个点全灰可点） */
-const todayMood = computed(() => moodHistory.value.find(r => r.created_at.slice(0, 10) === todayKey) || null)
+const todayMood = computed(() => moodHistory.value.find(r => localDayKey(r.created_at) === todayKey) || null)
 const moodValue = computed(() => (todayMood.value ? moodScoreOf(todayMood.value.emotion) : 0))
 const moodLabel = computed(() => {
   const r = todayMood.value
@@ -384,13 +393,13 @@ const moodLabel = computed(() => {
 const moodColor = computed(() => (todayMood.value ? moodColorOf(todayMood.value.emotion) : ''))
 /** 电话已同步：今天有来自外呼识别的记录 */
 const voiceSynced = computed(() =>
-  moodHistory.value.some(r => r.created_at.slice(0, 10) === todayKey && r.source === 'voice_call'),
+  moodHistory.value.some(r => localDayKey(r.created_at) === todayKey && r.source === 'voice_call'),
 )
 /** 一句轻提示：电话识别与手动打卡不一致时温和说明（不评判） */
 const moodTip = computed(() => {
   const r = todayMood.value
   if (!r) return ''
-  const calls = moodHistory.value.filter(x => x.created_at.slice(0, 10) === todayKey && x.source === 'voice_call')
+  const calls = moodHistory.value.filter(x => localDayKey(x.created_at) === todayKey && x.source === 'voice_call')
   if (r.source !== 'voice_call' && calls.length && calls[0].emotion !== r.emotion) {
     return `电话识别到「${calls[0].label}」，你的记录已覆盖它`
   }
@@ -404,7 +413,7 @@ const weekBars = computed(() => {
   for (let i = 6; i >= 0; i--) {
     const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() - i)
     const key = dayKey(d)
-    const rec = moodHistory.value.find(r => r.created_at.slice(0, 10) === key)
+    const rec = moodHistory.value.find(r => localDayKey(r.created_at) === key)
     const score = rec ? moodScoreOf(rec.emotion) : 0
     out.push({
       height: score ? 10 + score * 7 : 5,
@@ -425,7 +434,7 @@ const ledgerDays = computed(() => {
   for (let i = 29; i >= 0; i--) {
     const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() - i)
     const key = dayKey(d)
-    const rec = moodHistory.value.find(r => r.created_at.slice(0, 10) === key)
+    const rec = moodHistory.value.find(r => localDayKey(r.created_at) === key)
     out.push({
       date: key,
       dateLabel: `${d.getMonth() + 1}月${d.getDate()}日`,
@@ -445,7 +454,8 @@ const weekMoodAvgLabel = computed(() => {
   return MOODS.find(m => m.score === avg)?.label || ''
 })
 function moodTime(iso: string) {
-  const d = new Date(iso)
+  const t = parseServerTime(iso)
+  const d = new Date(Number.isFinite(t) ? t : iso)
   return `${d.getMonth() + 1}月${d.getDate()}日 ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`
 }
 function openLedger() { ledgerVisible.value = true }
@@ -585,6 +595,21 @@ defineExpose({ refresh })
   flex-direction: column;
   gap: 0;
 }
+html.dark .growth-dashboard {
+  --gd-bg: #14171c;
+  --gd-surface: #1a1d23;
+  --gd-ink: #e8eaee;
+  --gd-ink-2: #b6bcc4;
+  --gd-ink-3: #9aa3ad;
+  --gd-ink-quiet: #5f6672;
+  --gd-border: #2a2f37;
+  --gd-border-strong: #343a44;
+  --gd-accent: #7d9cff;
+  --gd-accent-soft: rgba(26, 79, 214, .2);
+  --gd-warning: #f0a35a;
+  --gd-shadow-card: 0 1px 2px rgba(0, 0, 0, .35);
+}
+html.dark .gd-skel { background: #2a2f37; }
 
 .gd-skel { background: #eef0f3; border-radius: 6px; animation: gd-pulse 1.4s ease-in-out infinite; }
 @keyframes gd-pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.55; } }

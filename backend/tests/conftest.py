@@ -76,7 +76,13 @@ from app.models.guardian import (  # noqa: E402
 from app.models.learning_event import LearningEvent  # noqa: E402
 from app.models.help_request import HelpRequest  # noqa: E402
 from app.models.proactive import ProactiveAction  # noqa: E402
-from app.models.academic import Grade, Exam  # noqa: E402
+from app.models.academic import Grade, Exam, StudentSemesterGoal  # noqa: E402
+from app.models.academic import College, Major, ClassGroup, Course  # noqa: E402
+from app.models.academic_warning import AcademicWarning  # noqa: E402
+from app.models.retake import RetakeIntent  # noqa: E402
+from app.models.study_session import StudySession  # noqa: E402
+from app.models.plan import DailyPresence, PlanCheckin, PlanTask, StudyPlan  # noqa: E402
+from app.models.emotion import EmotionRecord  # noqa: E402
 from app.models.user import User, UserRole  # noqa: E402
 from app.utils.rate_limiter import reset_rate_limiter  # noqa: E402
 
@@ -211,9 +217,59 @@ def make_user(db):
             db.query(HelpRequest).filter(HelpRequest.teacher_id == u.id).delete()
             db.query(LeaveRequest).filter(LeaveRequest.student_id == u.id).delete()
             db.query(ProactiveAction).filter(ProactiveAction.student_id == u.id).delete()
+            # 每日出勤与情绪记录没有 FK，sqlite 主键复用会污染后续用例的 streak/情绪统计
+            db.query(DailyPresence).filter(DailyPresence.student_id == u.id).delete()
+            db.query(EmotionRecord).filter(EmotionRecord.user_id == u.id).delete()
+            db.query(AcademicWarning).filter(AcademicWarning.student_id == u.id).delete()
+            db.query(RetakeIntent).filter(RetakeIntent.student_id == u.id).delete()
+            db.query(StudentSemesterGoal).filter(StudentSemesterGoal.student_id == u.id).delete()
+            db.query(StudySession).filter(StudySession.student_id == u.id).delete()
+            # 计划/任务/打卡没有 FK 级联到用户，SQLite 主键复用会污染后续用例
+            plan_ids = [
+                plan_id
+                for (plan_id,) in db.query(StudyPlan.id).filter(StudyPlan.student_id == u.id).all()
+            ]
+            db.query(PlanCheckin).filter(PlanCheckin.student_id == u.id).delete()
+            if plan_ids:
+                db.query(PlanTask).filter(PlanTask.plan_id.in_(plan_ids)).delete(synchronize_session=False)
+                db.query(PlanCheckin).filter(PlanCheckin.plan_id.in_(plan_ids)).delete(synchronize_session=False)
+                db.query(StudyPlan).filter(StudyPlan.id.in_(plan_ids)).delete(synchronize_session=False)
             db.query(Grade).filter(Grade.student_id == u.id).delete()
             db.query(Exam).filter(Exam.student_id == u.id).delete()
             db.delete(u)
+    db.commit()
+
+
+@pytest.fixture()
+def academic_class(db):
+    """为学业相关测试创建独立学院/专业/班级，测试结束清理课程与组织。"""
+    suffix = uuid.uuid4().hex[:8]
+    college = College(name=f"测试学院{suffix}", code=f"C{suffix}")
+    db.add(college)
+    db.commit()
+    db.refresh(college)
+    major = Major(college_id=college.id, name=f"测试专业{suffix}", code=f"M{suffix}")
+    db.add(major)
+    db.commit()
+    db.refresh(major)
+    class_group = ClassGroup(major_id=major.id, name=f"测试班{suffix}", grade=2024)
+    db.add(class_group)
+    db.commit()
+    db.refresh(class_group)
+    yield {
+        "suffix": suffix,
+        "college": college,
+        "major": major,
+        "class_group": class_group,
+    }
+    db.query(Course).filter(Course.class_group_id == class_group.id).delete()
+    db.query(User).filter(User.class_group_id == class_group.id).update(
+        {User.class_group_id: None}, synchronize_session=False
+    )
+    db.commit()
+    db.delete(class_group)
+    db.delete(major)
+    db.delete(college)
     db.commit()
 
 

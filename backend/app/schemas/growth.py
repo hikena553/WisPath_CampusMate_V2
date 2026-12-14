@@ -1,7 +1,9 @@
+from __future__ import annotations
+
 import json
 
 from pydantic import BaseModel, ConfigDict, field_validator, model_validator
-from datetime import date
+from datetime import date, date as DateType
 
 
 class GrowthRecordCreate(BaseModel):
@@ -26,6 +28,28 @@ class GrowthRecordCreate(BaseModel):
     second_author: str | None = None
     third_author: str | None = None
     # 成果
+    achievement_type: str | None = None
+    achievement_name: str | None = None
+
+
+class GrowthRecordUpdate(BaseModel):
+    """成长记录编辑：所有字段可选，按提交的字段部分更新。"""
+
+    type: str | None = None
+    title: str | None = None
+    description: str | None = None
+    date: DateType | None = None
+    attachment_url: str | None = None
+    honor_level: str | None = None
+    organizer: str | None = None
+    competition_level: str | None = None
+    practice_type: str | None = None
+    practice_certificate: str | None = None
+    paper_type: str | None = None
+    paper_name: str | None = None
+    first_author: str | None = None
+    second_author: str | None = None
+    third_author: str | None = None
     achievement_type: str | None = None
     achievement_name: str | None = None
 

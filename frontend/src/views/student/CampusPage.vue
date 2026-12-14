@@ -2102,6 +2102,13 @@ function openDeepLinkedCommunityView() {
   -ms-overflow-style: none;
 }
 .campus-page::-webkit-scrollbar { display: none; }
+@media (min-width: 768px) {
+  .campus-page {
+    max-width: none;
+    width: min(calc(100% - 2 * var(--stu-gutter, 32px)), var(--stu-content-max, 1440px));
+    padding: 24px 0 0;
+  }
+}
 /* 直接子元素统一去掉左右内边距（轮播、阅读器、移动端页头除外：
    轮播自带边距、阅读器是 Teleported 抽屉无布局盒、页头要自己算 16px/8px 内边距） */
 .campus-page > *:not(.campus-carousel):not(.article-reader-drawer):not(.campus-appbar) {
@@ -2743,7 +2750,7 @@ function openDeepLinkedCommunityView() {
 .college-date { flex-shrink: 0; margin-left: auto; font-size: 11px; color: #9aa5b1; }
 .college-empty { font-size: 12px; color: #b4bcc8; line-height: 1.8; }
 .college-link { margin-top: auto; padding-top: 10px; font-size: 12px; color: #409eff; }
-@media (min-width: 1024px) {
+@media (min-width: 768px) {
   .college-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }
 

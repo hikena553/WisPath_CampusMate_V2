@@ -10,6 +10,8 @@ from sqlalchemy.orm import Session
 
 from app.core.database import get_db
 from app.core.deps import get_current_user
+from app.models.external_platform import ExternalPlatform
+from app.models.plan import PlanTask, StudyPlan
 from app.models.study_session import StudySession
 from app.models.user import User
 from app.schemas.study_room import (
@@ -18,7 +20,9 @@ from app.schemas.study_room import (
     StudySessionCreate,
     StudySessionOut,
     StudyTodayOut,
+    StudyWeekOut,
 )
+from app.services import learning_event_service, plan_progress
 from app.services.plan_streak import local_today
 
 try:
@@ -60,6 +64,13 @@ def _serialize(s: StudySession) -> StudySessionOut:
         start_time=_local_hhmm(s.started_at),
         end_time=_local_hhmm(s.ended_at),
         created_at=s.created_at,
+        plan_id=s.plan_id,
+        task_id=s.task_id,
+        tag=s.tag,
+        source=s.source,
+        platform_id=s.platform_id,
+        strict=s.strict,
+        interrupted=s.interrupted,
     )
 
 
@@ -69,7 +80,7 @@ def create_session(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    """保存一次专注记录。实际时长以客户端计时为准，服务端只做边界校验。"""
+    """保存一次专注记录；支持番茄钟、手动补录与外部平台导入。"""
     if req.mode not in ALLOWED_MODES:
         raise HTTPException(status_code=400, detail="未知的计时模式")
     if req.mode != "focus":
@@ -80,22 +91,91 @@ def create_session(
         raise HTTPException(status_code=400, detail="计划时长不合法")
     if req.actual_minutes > req.planned_minutes:
         raise HTTPException(status_code=400, detail="实际时长不能超过计划时长")
+    source = (req.source or "timer").strip()
+    if source not in ("timer", "manual", "external"):
+        raise HTTPException(status_code=400, detail="来源不合法")
+
+    if req.client_session_id:
+        existing = (
+            db.query(StudySession)
+            .filter(
+                StudySession.student_id == current_user.id,
+                StudySession.client_session_id == req.client_session_id,
+            )
+            .first()
+        )
+        if existing:
+            return _serialize(existing)
+    if req.platform_id is not None:
+        platform = db.get(ExternalPlatform, req.platform_id)
+        if (
+            not platform
+            or not platform.enabled
+            or (platform.owner_id is not None and platform.owner_id != current_user.id)
+        ):
+            raise HTTPException(status_code=404, detail="学习平台不存在或已停用")
+
+    task = None
+    if req.task_id is not None:
+        task = (
+            db.query(PlanTask)
+            .join(StudyPlan, StudyPlan.id == PlanTask.plan_id)
+            .filter(
+                PlanTask.id == req.task_id,
+                StudyPlan.student_id == current_user.id,
+            )
+            .first()
+        )
+        if not task:
+            raise HTTPException(status_code=404, detail="任务不存在")
+    if req.plan_id is not None:
+        plan = db.query(StudyPlan).filter(
+            StudyPlan.id == req.plan_id, StudyPlan.student_id == current_user.id
+        ).first()
+        if not plan:
+            raise HTTPException(status_code=404, detail="计划不存在")
 
     now_utc = datetime.now(timezone.utc)
     started_at = _naive_utc(req.started_at) or _naive_utc(now_utc)
     ended_at = _naive_utc(req.ended_at) or _naive_utc(now_utc)
+    title = (req.task_title or (task.title if task else "") or "").strip()[:200] or None
     session = StudySession(
         student_id=current_user.id,
         mode=req.mode,
-        task_title=(req.task_title or "").strip()[:200] or None,
+        task_title=title,
         planned_minutes=req.planned_minutes,
         actual_minutes=req.actual_minutes,
         completed=req.completed,
-        study_date=local_today(),
+        study_date=req.study_date or local_today(),
         started_at=started_at,
         ended_at=ended_at,
+        plan_id=req.plan_id or (task.plan_id if task else None),
+        task_id=task.id if task else None,
+        tag=(req.tag or "").strip()[:50] or None,
+        source=source,
+        platform_id=req.platform_id,
+        strict=req.strict,
+        interrupted=req.interrupted,
+        client_session_id=req.client_session_id,
     )
     db.add(session)
+    db.flush()
+    learning_event_service.emit(
+        db=db,
+        actor_id=current_user.id,
+        verb="study.external_import" if source == "external" else "study.focus_completed",
+        object_type="study_session",
+        object_id=session.id,
+        context={
+            "minutes": session.actual_minutes,
+            "source": source,
+            "task_id": session.task_id,
+            "platform_id": session.platform_id,
+        },
+    )
+    # 绑定计划任务的专注/补录达到目标即自动完成任务（番茄钟与平台补录同一口径）
+    if task is not None:
+        plan_progress.complete_task_if_reached(db, task, current_user)
     db.commit()
     db.refresh(session)
     return _serialize(session)
@@ -137,11 +217,19 @@ def overview(
         ))
 
     today_items = buckets.get(today, [])
+    week_start = today - timedelta(days=6)
+    week_items = [item for item in rows if item.study_date >= week_start]
     return StudyOverviewOut(
         today=StudyTodayOut(
             date=today,
             focus_minutes=sum(i.actual_minutes for i in today_items),
             session_count=len(today_items),
+        ),
+        week=StudyWeekOut(
+            focus_minutes=sum(i.actual_minutes for i in week_items),
+            session_count=len(week_items),
+            completed_count=sum(1 for i in week_items if i.completed),
+            external_minutes=sum(i.actual_minutes for i in week_items if i.source == "external"),
         ),
         days=day_list,
         sessions=[_serialize(i) for i in rows[:60]],

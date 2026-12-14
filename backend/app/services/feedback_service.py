@@ -13,12 +13,14 @@ except ModuleNotFoundError:  # pragma: no cover
     sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "vendor_packages"))
     import jieba
 from fastapi import HTTPException
-from sqlalchemy import desc
+from sqlalchemy import desc, func, or_
 from sqlalchemy.orm import Session
 
 from app.models.feedback import Feedback, FeedbackType, FeedbackStatus
+from app.models.notification import NotificationType
 from app.models.user import User, UserRole
-from app.schemas.feedback import FeedbackCreate, FeedbackOut, FeedbackReply, FeedbackWordOut
+from app.schemas.feedback import FeedbackCreate, FeedbackOut, FeedbackPageOut, FeedbackReply, FeedbackWordOut
+from app.services.notification_service import send_notification
 
 _DT_FMT = "%Y-%m-%d %H:%M:%S"
 
@@ -73,6 +75,76 @@ def create_feedback(db: Session, current_user: User, data: FeedbackCreate) -> Fe
     return _to_out(feedback, current_user.name, None)
 
 
+def _base_query(db: Session, current_user: User):
+    query = db.query(Feedback).outerjoin(User, User.id == Feedback.user_id)
+    # 非管理员只能看自己的反馈
+    if current_user.role != UserRole.ADMIN:
+        query = query.filter(Feedback.user_id == current_user.id)
+    return query
+
+
+def _filtered_query(db: Session, current_user: User, status: Optional[str], type: Optional[str], q: Optional[str]):
+    query = _base_query(db, current_user)
+    if status:
+        query = query.filter(Feedback.status == status)
+    if type:
+        query = query.filter(Feedback.type == type)
+    keyword = (q or "").strip()
+    if keyword:
+        like = f"%{keyword}%"
+        query = query.filter(or_(
+            Feedback.title.like(like),
+            Feedback.content.like(like),
+            User.name.like(like),
+        ))
+    return query
+
+
+def feedback_stats(db: Session, current_user: User) -> dict[str, int]:
+    counts = {s.value: 0 for s in FeedbackStatus}
+    rows = (
+        _base_query(db, current_user)
+        .with_entities(Feedback.status, func.count(Feedback.id))
+        .group_by(Feedback.status)
+        .all()
+    )
+    for status, count in rows:
+        key = status.value if hasattr(status, "value") else str(status)
+        counts[key] = count
+    counts["total"] = sum(v for k, v in counts.items() if k != "total")
+    return counts
+
+
+def list_feedbacks_page(
+    db: Session,
+    current_user: User,
+    status: Optional[str] = None,
+    type: Optional[str] = None,
+    q: Optional[str] = None,
+    page: int = 1,
+    page_size: int = 20,
+) -> FeedbackPageOut:
+    query = _filtered_query(db, current_user, status, type, q)
+    total = query.count()
+    feedbacks = (
+        query.order_by(desc(Feedback.created_at))
+        .offset((page - 1) * page_size)
+        .limit(page_size)
+        .all()
+    )
+    items = []
+    for f in feedbacks:
+        user_name, replier_name = _resolve_names(db, f)
+        items.append(_to_out(f, user_name, replier_name))
+    return FeedbackPageOut(
+        items=items,
+        total=total,
+        page=page,
+        page_size=page_size,
+        stats=feedback_stats(db, current_user),
+    )
+
+
 def list_feedbacks(
     db: Session,
     current_user: User,
@@ -81,16 +153,7 @@ def list_feedbacks(
     page: int = 1,
     page_size: int = 20,
 ) -> list[FeedbackOut]:
-    query = db.query(Feedback)
-
-    # 非管理员只能看自己的反馈
-    if current_user.role != UserRole.ADMIN:
-        query = query.filter(Feedback.user_id == current_user.id)
-
-    if status:
-        query = query.filter(Feedback.status == status)
-    if type:
-        query = query.filter(Feedback.type == type)
+    query = _filtered_query(db, current_user, status, type, None)
 
     feedbacks = (
         query.order_by(desc(Feedback.created_at))
@@ -146,6 +209,49 @@ def reply_feedback(db: Session, current_user: User, feedback_id: int, data: Feed
     db.commit()
     db.refresh(feedback)
 
+    user_name = db.query(User).filter(User.id == feedback.user_id).first().name
+    try:
+        action = "已回复" if feedback.status == FeedbackStatus.RESOLVED else "已处理"
+        send_notification(
+            db,
+            feedback.user_id,
+            title=f"你的反馈{action}",
+            content=f"你提交的反馈「{feedback.title}」已有处理结果，点击查看详情。",
+            notification_type=NotificationType.FEEDBACK,
+            link="/student/feedback",
+            related_id=feedback.id,
+            sender_id=current_user.id,
+        )
+    except Exception:
+        pass
+    return _to_out(feedback, user_name, current_user.name)
+
+
+def mark_feedback_processing(db: Session, current_user: User, feedback_id: int) -> FeedbackOut:
+    if current_user.role != UserRole.ADMIN:
+        raise HTTPException(status_code=403, detail="仅管理员可处理")
+    feedback = db.query(Feedback).filter(Feedback.id == feedback_id).first()
+    if not feedback:
+        raise HTTPException(status_code=404, detail="反馈不存在")
+    if feedback.status in _FEEDBACK_REPLY_TARGETS:
+        raise HTTPException(status_code=400, detail="反馈已办结，不可重复处理")
+    if feedback.status == FeedbackStatus.PENDING:
+        feedback.status = FeedbackStatus.PROCESSING
+        db.commit()
+        db.refresh(feedback)
+        try:
+            send_notification(
+                db,
+                feedback.user_id,
+                title="你的反馈已受理",
+                content=f"你提交的反馈「{feedback.title}」正在处理中，请耐心等待。",
+                notification_type=NotificationType.FEEDBACK,
+                link="/student/feedback",
+                related_id=feedback.id,
+                sender_id=current_user.id,
+            )
+        except Exception:
+            pass
     user_name = db.query(User).filter(User.id == feedback.user_id).first().name
     return _to_out(feedback, user_name, current_user.name)
 

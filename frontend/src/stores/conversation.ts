@@ -71,7 +71,12 @@ function createConversationStore(role: 'student' | 'teacher') {
     const showArchived = ref(false)
     const activeId = ref<number | null>(null)
     const messages = ref<ConversationMessage[]>([])
-    const sidebarCollapsed = ref(localStorage.getItem(sidebarKey) === 'true')
+    const sidebarCollapsed = ref(
+      // 默认收起：没存过偏好时学生端直接折叠（AI 首页露出更大对话区），用户手动展开后按存储走
+      localStorage.getItem(sidebarKey) == null
+        ? role === 'student'
+        : localStorage.getItem(sidebarKey) === 'true',
+    )
 
     watch(sidebarCollapsed, (v) => {
       localStorage.setItem(sidebarKey, v ? 'true' : 'false')
