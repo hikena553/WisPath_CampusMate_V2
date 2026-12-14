@@ -6,6 +6,7 @@
   ],
   "java_prefixes": [
     "/api/admin/ai",
+    "/api/admin/contents",
     "/api/admin/feeds",
     "/api/admin/media",
     "/api/admin/platforms",

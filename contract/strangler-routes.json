@@ -7,6 +7,7 @@
  ],
  "java_prefixes": [
   "/api/admin/ai",
+  "/api/admin/contents",
   "/api/admin/feeds",
   "/api/admin/media",
   "/api/admin/platforms",
@@ -147,8 +148,8 @@
   },
   {
    "prefix": "/api/admin/contents",
-   "phase": "P5",
-   "backend": "python",
+   "phase": "PILOT",
+   "backend": "java",
    "count": 2
   },
   {
