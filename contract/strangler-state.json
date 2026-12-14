@@ -12,6 +12,7 @@
     "/api/growth",
     "/api/materials",
     "/api/platforms",
+    "/api/portfolio",
     "/api/resources",
     "/api/study-room"
   ],

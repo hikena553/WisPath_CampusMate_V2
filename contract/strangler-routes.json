@@ -13,6 +13,7 @@
   "/api/growth",
   "/api/materials",
   "/api/platforms",
+  "/api/portfolio",
   "/api/resources",
   "/api/study-room"
  ],
@@ -570,8 +571,8 @@
   },
   {
    "prefix": "/api/portfolio",
-   "phase": "P4",
-   "backend": "python",
+   "phase": "PILOT",
+   "backend": "java",
    "count": 14
   },
   {
