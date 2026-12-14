@@ -16,7 +16,11 @@
   "/api/portfolio",
   "/api/plan",
   "/api/resources",
-  "/api/study-room"
+  "/api/student/announcements",
+  "/api/study-room",
+  "/api/teacher/announcement-classes",
+  "/api/teacher/announcements",
+  "/api/teacher/schedules"
  ],
  "python_prefixes": [
   "/api/settings/tts/test",
@@ -356,8 +360,8 @@
   },
   {
    "prefix": "/api/student/announcements",
-   "phase": "P5",
-   "backend": "python",
+   "phase": "PILOT",
+   "backend": "java",
    "count": 3
   },
   {
@@ -368,20 +372,20 @@
   },
   {
    "prefix": "/api/teacher/announcement-classes",
-   "phase": "P5",
-   "backend": "python",
+   "phase": "PILOT",
+   "backend": "java",
    "count": 1
   },
   {
    "prefix": "/api/teacher/announcements",
-   "phase": "P5",
-   "backend": "python",
+   "phase": "PILOT",
+   "backend": "java",
    "count": 9
   },
   {
    "prefix": "/api/teacher/schedules",
-   "phase": "P5",
-   "backend": "python",
+   "phase": "PILOT",
+   "backend": "java",
    "count": 5
   },
   {

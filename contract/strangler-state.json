@@ -15,7 +15,11 @@
     "/api/portfolio",
     "/api/plan",
     "/api/resources",
-    "/api/study-room"
+    "/api/student/announcements",
+    "/api/study-room",
+    "/api/teacher/announcement-classes",
+    "/api/teacher/announcements",
+    "/api/teacher/schedules"
   ],
   "python_prefixes": [
     "/api/settings/tts/test",
