@@ -13,6 +13,7 @@
     "/api/admin/study-resources",
     "/api/badges",
     "/api/campus",
+    "/api/community",
     "/api/feedbacks",
     "/api/feeds",
     "/api/growth",
@@ -40,6 +41,7 @@
     "/api/agent/teacher-daily-report",
     "/api/feedbacks/word-cloud",
     "/api/feeds/refresh",
-    "/api/admin/feeds/refresh"
+    "/api/admin/feeds/refresh",
+    "/api/community/translate"
   ]
 }
