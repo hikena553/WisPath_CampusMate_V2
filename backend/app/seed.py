@@ -17,6 +17,7 @@ from app.models.service import ServiceTicket, TicketType, TicketStatus
 from app.models.leave import LeaveRequest, LeaveType, LeaveStatus
 from app.models.crisis import AIDialogSummary, CrisisLevel
 from app.models.knowledge import KnowledgeItem
+from app.models.document import Document, DocumentChunk
 from app.models.plan import GrowthGoal, StudyPlan, PlanTask, PlanCheckin, PlanStage
 
 logger = logging.getLogger(__name__)
@@ -420,6 +421,62 @@ if db.query(KnowledgeItem).count() == 0:
     db.commit()
     seeded = True
 
+
+# ─── 外部文档数据源（上传文件 + 网络 URL）───
+if db.query(Document).count() == 0:
+    docs = [
+        Document(
+            filename="学生手册（2026版）.pdf", file_type="pdf",
+            file_path="uploads/学生手册（2026版）.pdf", source_type="file",
+            status="completed", chunk_count=2,
+            uploaded_by=admin.id if admin else None,
+        ),
+        Document(
+            filename="奖助学金评定细则.docx", file_type="docx",
+            file_path="uploads/奖助学金评定细则.docx", source_type="file",
+            status="completed", chunk_count=2,
+            uploaded_by=admin.id if admin else None,
+        ),
+        Document(
+            filename="校历与节假日安排.txt", file_type="txt",
+            file_path="uploads/校历与节假日安排.txt", source_type="file",
+            status="completed", chunk_count=1,
+            uploaded_by=admin.id if admin else None,
+        ),
+        Document(
+            filename="教育部招生与资助政策", file_type="url",
+            file_path="", source_url="https://www.moe.gov.cn/", source_type="url",
+            status="completed", chunk_count=2,
+            uploaded_by=admin.id if admin else None,
+        ),
+    ]
+    db.add_all(docs)
+    db.flush()
+
+    doc_chunks_content = [
+        [
+            ("第一章 总则：学生应遵守国家法律法规与学校各项规章制度，按时注册、上课并参加教学活动。", 0),
+            ("学籍管理：请假须按流程审批，旷课达到规定学时将给予相应纪律处分；休学、复学按学籍管理规定办理。", 1),
+        ],
+        [
+            ("奖学金：依据学年 GPA、综合素质测评与违纪情况综合评定，优先奖励学业优异、表现突出的学生。", 0),
+            ("助学金：面向家庭经济困难学生，经申请、认定、公示后发放；违纪违规者不予享受资助。", 1),
+        ],
+        [
+            ("校历：按学年两学期安排教学与考试；节假日与调休以学校教务处发布的校历通知为准。", 0),
+        ],
+        [
+            ("招生与录取：考生按高考志愿与批次投档录取，入学后按学校培养方案完成学业。", 0),
+            ("政策咨询：招生政策、专业介绍与资助进度以教育考试院及学校官方渠道公布为准。", 1),
+        ],
+    ]
+    chunks = []
+    for doc, contents in zip(docs, doc_chunks_content):
+        for text, idx in contents:
+            chunks.append(DocumentChunk(document_id=doc.id, content=text, chunk_index=idx))
+    db.add_all(chunks)
+    db.commit()
+    seeded = True
 
 
 # ═══════════════════════════════════════════════════════════

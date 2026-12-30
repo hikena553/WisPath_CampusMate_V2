@@ -552,8 +552,8 @@ onBeforeUnmount(() => {
   align-items: center;
   justify-content: center;
   text-align: center;
-  gap: 9px;
-  padding: 20px 18px 46px;
+  gap: 7px;
+  padding: 16px 18px 38px;
 }
 
 /* ===== 元素入场 ===== */
@@ -578,7 +578,7 @@ onBeforeUnmount(() => {
 }
 .title {
   margin: 0;
-  font-size: 19px;
+  font-size: 17px;
   font-weight: 800;
   color: #fff;
   text-shadow: 0 2px 16px rgba(4, 9, 22, 0.95);
@@ -661,7 +661,7 @@ onBeforeUnmount(() => {
   gap: 14px;
   align-items: center;
   text-align: left;
-  padding: 20px 18px 46px;
+  padding: 16px 18px 38px;
 }
 .feature-text { display: flex; flex-direction: column; align-items: flex-start; gap: 7px; }
 .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 2px; }

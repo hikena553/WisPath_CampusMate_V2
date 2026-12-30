@@ -59,23 +59,6 @@
           </div>
         </div>
 
-        <div class="panel panel-grow">
-          <div class="panel-head">
-            <span class="panel-title"><i></i>各学院学生分布</span>
-            <span class="panel-note">点击图表进入学生管理</span>
-          </div>
-          <div class="panel-body chart-body">
-            <VChart
-              v-if="collegeBarOption"
-              :option="collegeBarOption"
-              autoresize
-              style="height:100%;width:100%"
-              @click="() => onChartClick('college', { name: '' })"
-            />
-            <div v-else class="empty">暂无数据</div>
-          </div>
-        </div>
-
         <div class="panel">
           <div class="panel-head">
             <span class="panel-title"><i></i>近 14 天运营趋势</span>
@@ -145,24 +128,39 @@
         <div class="panel">
           <div class="panel-head">
             <span class="panel-title"><i></i>学生性别结构</span>
-            <span class="panel-note">点击环形查看明细</span>
+            <span class="panel-note">点击图表查看明细</span>
           </div>
-          <div class="panel-body gender">
-            <div class="gender-item">
-              <div class="gender-chart">
-                <VChart
-                  v-if="studentGenderOption"
-                  :option="studentGenderOption"
-                  autoresize
-                  style="height:100%;width:100%"
-                  @click="(e: any) => onChartClick('student_gender', e)"
-                />
-                <div v-else class="empty">暂无数据</div>
-                <div class="gender-total"><b>{{ fmt(dashboard?.student_count ?? 0) }}</b><span>学生</span></div>
+          <div class="panel-body gender-wrap">
+            <div class="gender">
+              <div class="gender-item">
+                <div class="gender-chart">
+                  <VChart
+                    v-if="studentGenderOption"
+                    :option="studentGenderOption"
+                    autoresize
+                    style="height:100%;width:100%"
+                    @click="(e: any) => onChartClick('student_gender', e)"
+                  />
+                  <div v-else class="empty">暂无数据</div>
+                  <div class="gender-total"><b>{{ fmt(dashboard?.student_count ?? 0) }}</b><span>学生</span></div>
+                </div>
+              </div>
+              <div class="gender-item">
+                <div class="gender-chart">
+                  <VChart
+                    v-if="studentGenderBarOption"
+                    :option="studentGenderBarOption"
+                    autoresize
+                    style="height:100%;width:100%"
+                    @click="(e: any) => onChartClick('student_gender', e)"
+                  />
+                  <div v-else class="empty">暂无数据</div>
+                </div>
               </div>
             </div>
           </div>
         </div>
+
       </div>
 
       <!-- 右栏 -->
@@ -187,7 +185,7 @@
           </div>
         </div>
 
-        <div class="panel panel-grow">
+        <div class="panel panel-radar">
           <div class="panel-head">
             <span class="panel-title"><i></i>智能体能力雷达</span>
             <span class="panel-note">能力指数</span>
@@ -468,6 +466,49 @@ const studentGenderOption = computed(() => {
   return stats ? makePieOption(stats, GENDER_COLORS) : null
 })
 
+/* ===== 学生性别人数对比柱状图 ===== */
+const studentGenderBarOption = computed(() => {
+  const stats = dashboard.value?.student_gender_stats
+  const entries = Object.entries(stats ?? {})
+  if (!entries.length) return null
+  const max = Math.max(...entries.map(([, v]) => v), 1)
+  return {
+    tooltip: {
+      trigger: 'axis' as const,
+      axisPointer: { type: 'shadow' as const, shadowStyle: { color: 'rgba(102,126,234,0.06)' } },
+      ...TOOLTIP,
+      formatter: (params: any) => {
+        const p = Array.isArray(params) ? params[0] : params
+        return `${p.name}: <b>${p.value}</b> 人`
+      },
+    },
+    grid: { left: 4, right: 10, top: 20, bottom: 2, containLabel: true },
+    xAxis: {
+      type: 'category' as const,
+      data: entries.map(([k]) => k),
+      axisLabel: { color: '#8a94a6', fontSize: 11 },
+      axisLine: { lineStyle: { color: '#e4e8f0' } },
+      axisTick: { show: false },
+    },
+    yAxis: {
+      type: 'value' as const,
+      max: Math.ceil(max * 1.2),
+      splitLine: { lineStyle: { color: '#eef0f3' } },
+    },
+    series: [{
+      type: 'bar' as const,
+      barWidth: 24,
+      showBackground: true,
+      backgroundStyle: { color: '#f4f6fa', borderRadius: 5 },
+      data: entries.map(([k, v]) => ({
+        value: v,
+        itemStyle: { color: GENDER_COLORS[k] || '#c0c4cc', borderRadius: [5, 5, 0, 0] },
+      })),
+      label: { show: true, position: 'top' as const, color: '#4b5563', fontSize: 11, fontWeight: 'bold' as const },
+    }],
+  }
+})
+
 /* ===== 近 14 天运营趋势 ===== */
 const trendOption = computed(() => {
   const t = trends.value
@@ -483,53 +524,6 @@ const trendOption = computed(() => {
       { name: 'AI 消息', type: 'line' as const, smooth: true, data: t.messages, itemStyle: { color: '#16a34a' } },
       { name: '资源访问', type: 'line' as const, smooth: true, data: t.resource_views, itemStyle: { color: '#d97706' } },
     ],
-  }
-})
-
-/* ===== 各学院学生分布 ===== */
-const collegeBarOption = computed(() => {
-  const data = dashboard.value?.college_stats
-  if (!data?.length) return null
-  const sorted = [...data].sort((a, b) => b.count - a.count).slice(0, 8)
-  const max = Math.max(...sorted.map(s => s.count), 1)
-  return {
-    tooltip: {
-      trigger: 'axis' as const,
-      axisPointer: { type: 'shadow' as const, shadowStyle: { color: 'rgba(102,126,234,0.06)' } },
-      ...TOOLTIP,
-      formatter: (params: any) => {
-        const p = Array.isArray(params) ? params[0] : params
-        return `${p.name}: <b>${p.value}</b> 人`
-      },
-    },
-    grid: { left: 2, right: 42, top: 6, bottom: 2, containLabel: true },
-    xAxis: { type: 'value' as const, max: Math.ceil(max * 1.2), show: false },
-    yAxis: {
-      type: 'category' as const,
-      inverse: true,
-      data: sorted.map(s => s.college),
-      axisLabel: { color: '#8a94a6', fontSize: 11, width: 92, overflow: 'truncate' },
-      axisLine: { show: false },
-      axisTick: { show: false },
-    },
-    series: [{
-      type: 'bar' as const,
-      data: sorted.map(s => s.count),
-      barWidth: 9,
-      showBackground: true,
-      backgroundStyle: { color: '#f4f6fa', borderRadius: 5 },
-      itemStyle: {
-        borderRadius: 5,
-        color: {
-          type: 'linear' as const, x: 0, y: 0, x2: 1, y2: 0,
-          colorStops: [
-            { offset: 0, color: '#667eea' },
-            { offset: 1, color: '#764ba2' },
-          ],
-        },
-      },
-      label: { show: true, position: 'right' as const, color: '#764ba2', fontSize: 11, fontWeight: 'bold' as const },
-    }],
   }
 })
 
@@ -583,28 +577,34 @@ const agentGaugeOption = computed(() => {
   }
 })
 
-/* ===== 智能体能力雷达 ===== */
+/* ===== 智能体能力雷达（各维度独立基准，归一化为 0-100 能力分） ===== */
 const agentRadarOption = computed(() => {
   const d = dashboard.value
   if (!d) return null
-  const raw = [
-    { name: '会话规模', value: d.conversation_count ?? 0 },
-    { name: '消息体量', value: d.message_count ?? 0 },
-    { name: '知识储备', value: d.knowledge_count ?? 0 },
-    { name: '文档资源', value: d.document_count ?? 0 },
-    { name: '学生覆盖', value: d.student_count ?? 0 },
-    { name: '学院覆盖', value: d.college_count ?? 0 },
+  const staff = (d.student_count ?? 0) + (d.teacher_count ?? 0)
+  const tracked = crisisTracked.value
+  const avg = d.avg_response_time ?? 0
+  const totalStudent = d.student_count || 1
+  const clamp = (v: number) => Math.max(0, Math.min(100, Math.round(v)))
+  const dims = [
+    { name: '师生覆盖', raw: staff, score: clamp((staff / 500) * 100), unit: '人' },
+    { name: '院系覆盖', raw: d.college_count ?? 0, score: clamp(((d.college_count ?? 0) / 10) * 100), unit: '个' },
+    { name: '知识储备', raw: d.knowledge_count ?? 0, score: clamp(((d.knowledge_count ?? 0) / 30) * 100), unit: '条' },
+    { name: '文档资源', raw: d.document_count ?? 0, score: clamp(((d.document_count ?? 0) / 30) * 100), unit: '份' },
+    { name: '会话活跃', raw: d.conversation_count ?? 0, score: clamp((d.conversation_count / 1000) * 100), unit: '次' },
+    { name: '消息体量', raw: d.message_count ?? 0, score: clamp((d.message_count / 2000) * 100), unit: '条' },
+    { name: '响应效率', raw: avg, score: clamp(100 - (avg - 1) * 12), unit: 's' },
+    { name: '关怀保障', raw: tracked, score: clamp((tracked / totalStudent) * 100), unit: '人' },
   ]
-  const max = Math.max(...raw.map(r => r.value), 1)
   return {
     tooltip: {
       ...TOOLTIP,
-      formatter: (p: any) => `${p.name}<br/>${raw.map((r, i) => `${r.name}: <b>${p.value[i]}</b>`).join('<br/>')}`,
+      formatter: () => dims.map(x => `${x.name}：<b>${x.score}</b> 分（${x.raw}${x.unit}）`).join('<br/>'),
     },
     radar: {
-      indicator: raw.map(r => ({ name: r.name, max: Math.ceil(max * 1.15) })),
+      indicator: dims.map(x => ({ name: x.name, max: 100 })),
       center: ['50%', '50%'],
-      radius: '64%',
+      radius: '62%',
       axisName: { color: '#8a94a6', fontSize: 11 },
       splitLine: { lineStyle: { color: '#eef1f6' } },
       splitArea: { areaStyle: { color: ['rgba(102,126,234,0.03)', 'rgba(102,126,234,0.01)'] } },
@@ -616,7 +616,7 @@ const agentRadarOption = computed(() => {
       lineStyle: { color: '#667eea', width: 2 },
       itemStyle: { color: '#667eea' },
       areaStyle: { color: 'rgba(102,126,234,0.2)' },
-      data: [{ value: raw.map(r => r.value), name: '能力指数' }],
+      data: [{ value: dims.map(x => x.score), name: '能力指数' }],
     }],
   }
 })
@@ -713,10 +713,6 @@ function onChartClick(chartType: string, event: any) {
   const d = dashboard.value
   if (!d) return
 
-  if (chartType === 'college') {
-    router.push('/admin/students')
-    return
-  }
   if (!event?.name) return
 
   if (chartType === 'student_gender') {
@@ -818,8 +814,13 @@ async function loadDashboard(notify = false) {
 async function pollStats() {
   if (refreshing.value) return
   try {
-    dashboard.value = await getDashboardStats()
-    refreshAt.value = new Date().toLocaleTimeString('zh-CN', { hour12: false })
+    const [stats] = await Promise.allSettled([
+      getDashboardStats(),
+    ])
+    if (stats.status === 'fulfilled') dashboard.value = stats.value
+    if (stats.status === 'fulfilled') {
+      refreshAt.value = new Date().toLocaleTimeString('zh-CN', { hour12: false })
+    }
   } catch {
     if (!dashboard.value) ElMessage.error('数据加载失败')
   }
@@ -1029,9 +1030,11 @@ onBeforeUnmount(() => {
 .crisis-foot b { color: #f56c6c; font-size: 13px; }
 
 /* ===== 校园场景 ===== */
-.panel-scene { min-height: 330px; }
+.panel-scene { flex: 1; min-height: 0; }
 .scene {
   position: relative;
+  flex: 1;
+  min-height: 0;
   padding: 0;
   overflow: hidden;
   border-radius: 0 0 11px 11px;
@@ -1062,10 +1065,16 @@ onBeforeUnmount(() => {
 }
 .scene-bar b { color: #7dd3fc; font-size: 13px; margin-left: 4px; font-variant-numeric: tabular-nums; }
 
+/* ===== 智能体能力雷达 ===== */
+.panel-radar { flex: 0 0 auto; }
+.panel-radar .chart-body { flex: 0 0 auto; height: 195px; }
+
 /* ===== 性别环形 ===== */
-.gender { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-.gender-item { position: relative; min-width: 0; }
-.gender-chart { position: relative; height: 178px; }
+.gender-wrap { display: flex; flex-direction: column; gap: 12px; height: 100%; min-height: 0; }
+.gender { flex: 0 0 150px; min-height: 0; overflow: hidden; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.gender-item { position: relative; min-width: 0; min-height: 0; height: 100%; overflow: hidden; }
+.gender-chart { position: relative; height: 100%; min-height: 0; }
+
 .gender-total {
   position: absolute;
   left: 0;
@@ -1286,11 +1295,13 @@ onBeforeUnmount(() => {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
+  .panel-radar { align-self: start; }
 }
 
 @media (max-width: 900px) {
   .main { grid-template-columns: 1fr; }
   .col:last-child { display: flex; }
+  .panel-radar { align-self: stretch; }
   .panel-scene { min-height: 0; }
   .scene { min-height: 260px; }
 }
@@ -1299,6 +1310,8 @@ onBeforeUnmount(() => {
   .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .kpi-value { font-size: 20px; }
   .agent, .gender { grid-template-columns: 1fr; }
+  .gender { flex: 0 0 auto; }
+  .gender-chart { min-height: 130px; }
   .footer { gap: 14px; }
   .footer-actions { margin-left: 0; width: 100%; }
   .action { flex: 1; justify-content: center; }

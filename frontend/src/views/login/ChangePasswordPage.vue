@@ -2,7 +2,6 @@
   <div class="pwd-page">
     <div class="pwd-card">
       <div class="pwd-brand">
-        <span class="pwd-tag">WisPath CampusMate</span>
         <h1 class="pwd-title">{{ isInitial ? '修改初始密码' : '修改密码' }}</h1>
         <p class="pwd-tip">
           <template v-if="isInitial">
@@ -170,18 +169,6 @@ function onLogout() {
 .pwd-brand {
   text-align: center;
   padding-bottom: 22px;
-}
-
-.pwd-tag {
-  display: inline-block;
-  padding: 4px 12px;
-  margin-bottom: 14px;
-  border-radius: 20px;
-  font-size: 11px;
-  letter-spacing: 2px;
-  color: #6f6f78;
-  border: 1px solid #e4e4e9;
-  background: #ffffff;
 }
 
 .pwd-title {
