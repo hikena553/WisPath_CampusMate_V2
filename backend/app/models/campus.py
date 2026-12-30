@@ -1,4 +1,4 @@
-from sqlalchemy import String, Text
+from sqlalchemy import Integer, String, Text
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.core.database import Base
@@ -32,3 +32,5 @@ class CampusImpressionItem(Base):
     url: Mapped[str] = mapped_column(String(500))
     date: Mapped[str | None] = mapped_column(String(20), default=None)
     fetched_at: Mapped[str] = mapped_column(String(30))
+    owner_type: Mapped[str | None] = mapped_column(String(10), index=True, default=None, comment="归属类型：school / enterprise")
+    owner_id: Mapped[int | None] = mapped_column(Integer, index=True, default=None, comment="归属 ID：school 为 school_id，enterprise 为 user_id")

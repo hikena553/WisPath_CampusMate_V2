@@ -491,7 +491,8 @@ def main() -> int:
             for p in (ROOT / "backend" / "uploads" / "documents").glob(f"resume_{tmp_uid}_*"):
                 try:
                     p.unlink()
-                except OSError:
+                except BaseException:
+                    # 受环境删除拦截时不影响验收结果（残留少量测试文件可接受）
                     pass
             _mysql(
                 f"DELETE FROM certificates WHERE student_id={tmp_uid};"

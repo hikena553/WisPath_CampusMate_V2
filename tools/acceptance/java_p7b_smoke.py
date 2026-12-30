@@ -236,6 +236,8 @@ def main() -> int:
         check("免打扰返回 muted=true", resp.status_code == 200 and resp.json().get("muted") is True,
               resp.text[:160])
         parity_group(student2, f"/api/groups/{gid}", "免打扰后")
+        # 已读水位与消息创建时间均为秒级 DATETIME，同秒内无法区分先后，等一秒再发免打扰消息
+        time.sleep(1.1)
         req("POST", JAVA, f"/api/groups/{gid}/send", student, json={"content": text + "-muted"})
         parity_group(student2, f"/api/groups/{gid}", "免打扰不计未读")
         muted_unread = req("GET", JAVA, f"/api/groups/{gid}", student2).json()["unread_count"]

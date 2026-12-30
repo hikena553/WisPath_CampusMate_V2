@@ -8,7 +8,7 @@
         :title="t('nav.today')"
         @click="emit('select', '/student/today', '查看今天')"
       >
-        <House :size="20" :stroke-width="1.8" />
+        <House :size="18" :stroke-width="1.8" />
         <span class="side-text">{{ t('nav.today') }}</span>
       </button>
 
@@ -20,7 +20,7 @@
           :title="t('nav.academic')"
           @click="onAcademicClick"
         >
-          <GraduationCap :size="20" :stroke-width="1.8" />
+          <GraduationCap :size="18" :stroke-width="1.8" />
           <span class="side-text">{{ t('nav.academic') }}</span>
           <ChevronDown
             class="side-caret"
@@ -38,7 +38,7 @@
             :class="{ 'is-active': academicTab === item.key }"
             @click="emit('select', item.path, item.hint)"
           >
-            <component :is="item.icon" :size="16" :stroke-width="1.8" />
+            <component :is="item.icon" :size="15" :stroke-width="1.8" />
             <span>{{ t(item.labelKey) }}</span>
           </button>
         </div>
@@ -51,7 +51,7 @@
         :title="t('nav.growth')"
         @click="emit('select', '/student/growth', '查看成长档案')"
       >
-        <TrendingUp :size="20" :stroke-width="1.8" />
+        <TrendingUp :size="18" :stroke-width="1.8" />
         <span class="side-text">{{ t('nav.growth') }}</span>
       </button>
       <button
@@ -59,9 +59,9 @@
         class="side-item"
         :class="{ 'is-active': activeKey === 'campus' }"
         :title="t('nav.campus')"
-        @click="emit('select', '/student/news', '浏览校园资讯')"
+        @click="emit('select', '/student/news', '浏览资讯中心')"
       >
-        <Newspaper :size="20" :stroke-width="1.8" />
+        <Newspaper :size="18" :stroke-width="1.8" />
         <span class="side-text">{{ t('nav.campus') }}</span>
       </button>
       <button
@@ -71,7 +71,7 @@
         :title="t('nav.community')"
         @click="emit('select', '/student/community', '浏览交流社区')"
       >
-        <MessagesSquare :size="20" :stroke-width="1.8" />
+        <MessagesSquare :size="18" :stroke-width="1.8" />
         <span class="side-text">{{ t('nav.community') }}</span>
       </button>
       <button
@@ -81,7 +81,7 @@
         :title="t('nav.messages')"
         @click="emit('select', '/student/messages', '查看消息')"
       >
-        <MessageCircle :size="20" :stroke-width="1.8" />
+        <MessageCircle :size="18" :stroke-width="1.8" />
         <span class="side-text">{{ t('nav.messages') }}</span>
         <em v-if="unreadCount" class="side-badge">{{ unreadCount > 99 ? '99+' : unreadCount }}</em>
       </button>
@@ -102,7 +102,7 @@
         class="side-primary-mascot"
         draggable="false"
       />
-      <LogIn v-else :size="18" :stroke-width="1.9" />
+      <LogIn v-else :size="16" :stroke-width="1.9" />
       <span class="side-primary-text">{{ guest ? t('nav.login') : t('nav.aiChat') }}</span>
     </button>
 
@@ -119,7 +119,7 @@
       >
         <template #reference>
           <button type="button" class="side-item side-bottom-item" :title="t('more.more')">
-            <Menu :size="18" :stroke-width="1.8" />
+            <Menu :size="17" :stroke-width="1.8" />
             <span class="side-text">{{ t('more.more') }}</span>
           </button>
         </template>
@@ -176,7 +176,7 @@
       >
         <template #reference>
           <button type="button" class="side-item side-bottom-item" :title="t('more.about')">
-            <Info :size="18" :stroke-width="1.8" />
+            <Info :size="17" :stroke-width="1.8" />
             <span class="side-text">{{ t('more.about') }}</span>
           </button>
         </template>
@@ -203,9 +203,9 @@
 import { ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import {
-  BarChart3, CalendarDays, ChevronDown, FileText,
+  CalendarDays, ChevronDown, FileText,
   FolderKanban, GraduationCap, House, Info, LogIn, Menu, MessageCircle,
-  MessagesSquare, Monitor, Moon, Newspaper, Sun, Target, Timer, TrendingUp,
+  MessagesSquare, Monitor, Moon, Newspaper, Sun, Target, TrendingUp,
 } from 'lucide-vue-next'
 import { useLocale } from '@/composables/useLocale'
 import { useTheme } from '@/composables/useTheme'
@@ -236,11 +236,9 @@ const { mode, setMode } = useTheme()
 const { siteMascot, siteName } = useSiteConfig()
 
 const academicNav = [
-  { key: 'schedule', labelKey: 'academic.schedule', icon: CalendarDays, path: '/student/schedule?tab=schedule', hint: '查看课程表' },
-  { key: 'grades', labelKey: 'academic.grades', icon: BarChart3, path: '/student/schedule?tab=grades', hint: '查看成绩分析' },
-  { key: 'service', labelKey: 'academic.service', icon: FileText, path: '/student/schedule?tab=service', hint: '进入请假服务' },
-  { key: 'plan', labelKey: 'academic.plan', icon: Target, path: '/student/schedule?tab=plan', hint: '查看学习计划' },
-  { key: 'study', labelKey: 'academic.study', icon: Timer, path: '/student/schedule?tab=study', hint: '进入自习室' },
+  { key: 'schedule', labelKey: 'academic.schedule', icon: CalendarDays, path: '/student/schedule?tab=schedule', hint: '查看日程安排' },
+  { key: 'plan', labelKey: 'academic.plan', icon: Target, path: '/student/schedule?tab=plan', hint: '查看个人计划' },
+  { key: 'service', labelKey: 'academic.service', icon: FileText, path: '/student/schedule?tab=service', hint: '进入OA审批' },
   { key: 'portfolio', labelKey: 'academic.portfolio', icon: FolderKanban, path: '/student/portfolio', hint: '查看我的作品集' },
 ] as const
 
@@ -266,7 +264,7 @@ function onPrimary() {
     emit('login')
     return
   }
-  emit('select', '/student/ai', '和 AI 成长导师对话')
+  emit('select', '/student/teacher', '进入小城老师')
 }
 
 function onMoreAction(key: string) {
@@ -278,13 +276,13 @@ function onMoreAction(key: string) {
 
 <style scoped>
 .stu-side-nav {
-  width: var(--stu-side-w, 208px);
-  flex: 0 0 var(--stu-side-w, 208px);
+  width: var(--stu-side-w, 180px);
+  flex: 0 0 var(--stu-side-w, 180px);
   height: 100%;
   display: flex;
   flex-direction: column;
   gap: 2px;
-  padding: 18px 12px;
+  padding: 14px 10px;
   background: #fff;
   border-right: 1px solid #f0f1f3;
   overflow-y: auto;
@@ -296,22 +294,22 @@ function onMoreAction(key: string) {
 }
 .stu-side-nav::-webkit-scrollbar { display: none; }
 
-.side-menu { display: flex; flex-direction: column; gap: 2px; }
+.side-menu { display: flex; flex-direction: column; gap: 3px; }
 
 .side-item {
   position: relative;
   display: flex;
   align-items: center;
-  gap: 13px;
+  gap: 10px;
   width: 100%;
-  height: 48px;
-  padding: 0 14px;
+  height: 42px;
+  padding: 0 11px;
   border: 0;
-  border-radius: 12px;
+  border-radius: 10px;
   background: transparent;
   color: #4b5563;
   font-family: var(--stu-nav-font, var(--stu-font, inherit));
-  font-size: 15px;
+  font-size: 13.5px;
   font-weight: 500;
   letter-spacing: .01em;
   text-align: left;
@@ -322,26 +320,27 @@ function onMoreAction(key: string) {
 .side-item:hover { background: #f7f7f8; color: #111318; }
 .side-item.is-active { background: #f2f3f5; color: #111318; font-weight: 600; }
 .side-item.is-active:hover { background: #f2f3f5; }
-.side-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.side-text { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .side-item > svg { flex-shrink: 0; color: #6b7280; }
+.side-caret { flex-shrink: 0; }
 .side-item.is-active > svg { color: #111318; }
 
 .side-caret { margin-left: auto; color: #9aa0a6 !important; transition: transform .2s ease; }
 .side-caret.is-open { transform: rotate(180deg); }
 
-.side-sub { display: flex; flex-direction: column; gap: 1px; padding: 4px 0 6px 32px; }
+.side-sub { display: flex; flex-direction: column; gap: 1px; padding: 3px 0 5px 26px; }
 .side-sub-item {
   display: flex;
   align-items: center;
-  gap: 9px;
-  height: 34px;
-  padding: 0 10px;
+  gap: 8px;
+  height: 30px;
+  padding: 0 9px;
   border: 0;
   border-radius: 8px;
   background: transparent;
   color: #6b7280;
   font-family: var(--stu-nav-font, var(--stu-font, inherit));
-  font-size: 13px;
+  font-size: 12.5px;
   font-weight: 450;
   letter-spacing: .01em;
   text-align: left;
@@ -360,15 +359,15 @@ function onMoreAction(key: string) {
   justify-content: center;
   gap: 8px;
   width: 100%;
-  height: 46px;
-  margin-top: 16px;
+  height: 40px;
+  margin-top: 12px;
   padding: 0 12px;
   border: 0;
   border-radius: 999px;
   background: linear-gradient(135deg, var(--stu-primary, #4d6bfe), var(--stu-accent, #7c5cff));
   color: #fff;
   font-family: inherit;
-  font-size: 14px;
+  font-size: 13.5px;
   font-weight: 650;
   cursor: pointer;
   box-shadow: 0 8px 20px rgba(77, 107, 254, .22);
@@ -395,15 +394,15 @@ function onMoreAction(key: string) {
 .side-primary.is-ai {
   align-items: center;
   justify-content: flex-start;
-  gap: 13px;
-  height: 48px;
-  margin-top: 8px;
-  padding: 0 14px;
-  border-radius: 12px;
+  gap: 10px;
+  height: 42px;
+  margin-top: 6px;
+  padding: 0 11px;
+  border-radius: 10px;
   background: transparent;
   color: #3f4650;
   font-family: var(--stu-nav-font, var(--stu-font, inherit));
-  font-size: 15px;
+  font-size: 13.5px;
   font-weight: 500;
   letter-spacing: .01em;
   text-align: left;
@@ -425,11 +424,11 @@ function onMoreAction(key: string) {
 
 .side-bottom {
   margin-top: auto;
-  padding-top: 10px;
+  padding-top: 8px;
   border-top: 1px solid #f0f1f3;
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 3px;
 }
 /* 底部两项按小红书样式：不加箭头、不加分组，保持与主菜单同尺寸的轻量行 */
 .side-bottom-item { font-weight: 500; }

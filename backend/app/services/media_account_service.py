@@ -47,7 +47,7 @@ RELAY_PER_CYCLE_LIMIT = 20
 DIGEST_ITEM_LIMIT = 8
 
 # 与 feed 模块一致的资讯分类白名单（external_feed_items.source_type）
-FEED_SOURCE_TYPES = {"papers", "agents", "opensource", "news", "ai_news", "rankings", "cn_ai"}
+FEED_SOURCE_TYPES = {"papers", "agents", "opensource", "news", "ai_news", "rankings", "cn_ai", "career", "gig"}
 
 # 发帖频率（逐条转发最小间隔，分钟）白名单：0=不逐条转发，仅发每日汇总
 RELAY_INTERVAL_OPTIONS = {0, 30, 60, 180, 360, 720, 1440}
@@ -61,6 +61,8 @@ FEED_TYPE_LABELS = {
     "ai_news": "AI 行业",
     "rankings": "权威排行榜",
     "cn_ai": "国产模型",
+    "career": "招考公告",
+    "gig": "兼职接单",
 }
 
 

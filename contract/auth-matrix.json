@@ -1525,6 +1525,14 @@
   },
   {
    "method": "POST",
+   "path": "/api/agent-actions/proactive/act",
+   "auth": "required",
+   "roles": [],
+   "module": "app.api.agent_actions",
+   "endpoint": "act_proactive"
+  },
+  {
+   "method": "POST",
    "path": "/api/agent/analyze",
    "auth": "required",
    "roles": [],
@@ -1952,7 +1960,7 @@
   {
    "method": "GET",
    "path": "/api/campus/announcements",
-   "auth": "none",
+   "auth": "required",
    "roles": [],
    "module": "app.api.campus",
    "endpoint": "list_announcements"
@@ -2040,7 +2048,7 @@
   {
    "method": "GET",
    "path": "/api/campus/impression",
-   "auth": "none",
+   "auth": "required",
    "roles": [],
    "module": "app.api.campus",
    "endpoint": "get_impression"
@@ -2060,6 +2068,22 @@
    "roles": [],
    "module": "app.api.campus",
    "endpoint": "read_campus_article"
+  },
+  {
+   "method": "GET",
+   "path": "/api/campus/reader/summary",
+   "auth": "required",
+   "roles": [],
+   "module": "app.api.campus",
+   "endpoint": "campus_reader_summary"
+  },
+  {
+   "method": "POST",
+   "path": "/api/campus/reader/translate",
+   "auth": "required",
+   "roles": [],
+   "module": "app.api.campus",
+   "endpoint": "campus_reader_translate"
   },
   {
    "method": "GET",
@@ -4053,6 +4077,38 @@
   },
   {
    "method": "GET",
+   "path": "/api/plan/workflow",
+   "auth": "required",
+   "roles": [],
+   "module": "app.api.plan",
+   "endpoint": "get_workflow"
+  },
+  {
+   "method": "POST",
+   "path": "/api/plan/workflow/edges",
+   "auth": "required",
+   "roles": [],
+   "module": "app.api.plan",
+   "endpoint": "save_workflow_edges"
+  },
+  {
+   "method": "POST",
+   "path": "/api/plan/workflow/nodes",
+   "auth": "required",
+   "roles": [],
+   "module": "app.api.plan",
+   "endpoint": "save_workflow_nodes"
+  },
+  {
+   "method": "POST",
+   "path": "/api/plan/workflow/progress",
+   "auth": "required",
+   "roles": [],
+   "module": "app.api.plan",
+   "endpoint": "adjust_workflow_progress"
+  },
+  {
+   "method": "GET",
    "path": "/api/platforms",
    "auth": "required",
    "roles": [],
@@ -4118,6 +4174,16 @@
    "endpoint": "list_certificates_for_admin"
   },
   {
+   "method": "GET",
+   "path": "/api/portfolio/certificates/admin/stats",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "module": "app.api.portfolio",
+   "endpoint": "certificate_stats"
+  },
+  {
    "method": "DELETE",
    "path": "/api/portfolio/certificates/{cert_id}",
    "auth": "required",
@@ -4132,6 +4198,16 @@
    "roles": [],
    "module": "app.api.portfolio",
    "endpoint": "update_certificate"
+  },
+  {
+   "method": "POST",
+   "path": "/api/portfolio/certificates/{cert_id}/ai-review",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "module": "app.api.portfolio",
+   "endpoint": "certificate_ai_review"
   },
   {
    "method": "POST",

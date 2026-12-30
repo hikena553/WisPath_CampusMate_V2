@@ -44,6 +44,7 @@ import { computed, onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
 import { useSiteConfig } from '@/composables/useSiteConfig'
+import { roleHomeRoute } from '@/utils/home'
 import { joinGroupByCode, getGroup, type GroupJoinResult } from '@/api/groups'
 
 type State = 'loading' | 'ready' | 'joining' | 'error'
@@ -62,9 +63,7 @@ const groupAvatar = ref('')
 const code = computed(() => String(route.params.code || ''))
 
 function roleHome() {
-  const role = auth.user?.role
-  if (role === 'admin') return '/admin'
-  return '/student'
+  return roleHomeRoute(auth.user?.role)
 }
 
 function goHome() {

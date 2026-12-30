@@ -1,6 +1,6 @@
 from datetime import datetime, timezone
 from sqlalchemy import String, Text, Integer, DateTime, JSON, UniqueConstraint, Boolean, Index
-from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.core.database import Base
 
@@ -14,6 +14,8 @@ class FeedSource(Base):
     name: Mapped[str] = mapped_column(String(100), comment="来源名称")
     kind: Mapped[str] = mapped_column(String(20), comment="rss/html/arxiv/github/gitee/lmarena")
     source_type: Mapped[str] = mapped_column(String(20), index=True, comment="归属分类")
+    # 阶段三：资讯源按学校归属；空 = 通用源（所有身份可见）
+    school_id: Mapped[int | None] = mapped_column(Integer, default=None, index=True, comment="归属学校，空 = 通用源")
     feed_key: Mapped[str] = mapped_column(String(50), nullable=True, comment="去重标识(可空自动生成)")
     url: Mapped[str] = mapped_column(String(700))
     query: Mapped[str | None] = mapped_column(String(500), default=None, comment="API 类源的查询参数")
@@ -26,6 +28,18 @@ class FeedSource(Base):
     sort_order: Mapped[int] = mapped_column(Integer, default=0)
     created_at: Mapped[datetime] = mapped_column(DateTime, default=lambda: datetime.now(timezone.utc))
     updated_at: Mapped[datetime] = mapped_column(DateTime, default=lambda: datetime.now(timezone.utc), onupdate=datetime.now)
+
+    # 阶段三：资讯源归属学校（空 = 通用源）
+    school = relationship(
+        "School",
+        primaryjoin="foreign(FeedSource.school_id) == School.id",
+        viewonly=True,
+        lazy="joined",
+    )
+
+    @property
+    def school_name(self) -> str | None:
+        return self.school.name if self.school is not None else None
 
 
 class ExternalFeedItem(Base):

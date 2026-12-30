@@ -58,6 +58,50 @@ export function readCampusArticle(url: string) {
   return request.get<CampusArticle>('/campus/reader', { params: { url } })
 }
 
+/** 正文底部 AI 摘要卡数据 */
+export interface CampusArticleSummary {
+  url: string
+  title: string
+  summary: string
+  ai_generated: boolean
+}
+
+/** 逐段原文/译文对照 */
+export interface CampusArticlePair {
+  source: string
+  translated: string
+}
+
+/** 正文底部全文译文卡数据 */
+export interface CampusArticleTranslation {
+  url: string
+  title: string
+  title_translated: string
+  source_lang: string
+  target_lang: string
+  provider: string
+  ai_generated: boolean
+  pairs: CampusArticlePair[]
+  translation_text: string
+}
+
+/** 资讯正文底部摘要：LLM 优先，本地抽取降级 */
+export function getCampusArticleSummary(url: string) {
+  return request.get<CampusArticleSummary>('/campus/reader/summary', {
+    params: { url },
+    timeout: 45000,
+  })
+}
+
+/** 资讯全文逐段翻译：不传 targetLang 时中文正文默认译英文、英文正文默认译中文 */
+export function translateCampusArticle(url: string, targetLang?: 'zh' | 'en') {
+  return request.post<CampusArticleTranslation>(
+    '/campus/reader/translate',
+    { url, target_lang: targetLang || null },
+    { timeout: 90000 },
+  )
+}
+
 /**
  * 原页渲染地址：后端反代后的校内页面，供 iframe 嵌入（保留原版排版）。
  * 走同源 /api 代理是安全的：iframe 必须带 sandbox（不含 allow-same-origin），

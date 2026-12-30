@@ -24,6 +24,7 @@ from app.core.security import (
     revoke_token,
 )
 from app.models.academic import College, Major, ClassGroup
+from app.models.school import School
 from app.models.announcement import UrgencyLevel
 from app.models.notification import NotificationType
 from app.models.password_reset import PasswordResetRequest, PasswordResetStatus
@@ -580,6 +581,12 @@ def register_options(db: Session = Depends(get_db)):
     colleges = db.query(College).order_by(College.name).all()
     majors = db.query(Major).order_by(Major.name).all()
     classes = db.query(ClassGroup).order_by(ClassGroup.name).all()
+    schools = (
+        db.query(School)
+        .filter(School.status == "active")
+        .order_by(School.sort_order, School.id)
+        .all()
+    )
     return {
         "colleges": [{"id": c.id, "name": c.name} for c in colleges],
         "majors": [{"id": m.id, "college_id": m.college_id, "name": m.name} for m in majors],
@@ -588,6 +595,24 @@ def register_options(db: Session = Depends(get_db)):
             for c in classes
         ],
         "tutors": [],
+        # 阶段三：学校目录、学历枚举与注册身份（与 Java registerOptions 对齐）
+        "schools": [
+            {
+                "id": s.id,
+                "name": s.name,
+                "code": s.code,
+                "province": s.province,
+                "city": s.city,
+                "has_org": (s.code or "").lower() == "mycc",
+            }
+            for s in schools
+        ],
+        "educations": ["研究生", "本科", "专科"],
+        "roles": [
+            {"value": "student", "label": "学生"},
+            {"value": "external", "label": "校外人员"},
+            {"value": "enterprise", "label": "企业"},
+        ],
     }
 
 
@@ -942,6 +967,19 @@ def current_identity(user: User = Depends(get_current_user)):
 def update_profile(data: ProfileUpdate, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     if data.qq and not re.fullmatch(r"[0-9]{5,12}", data.qq.strip()):
         raise HTTPException(status_code=400, detail="QQ 号格式不正确")
+    if data.name is not None:
+        name = data.name.strip()
+        if not name or len(name) > 30:
+            raise HTTPException(status_code=400, detail="姓名不能为空且不超过 30 个字符")
+        user.name = name
+    if "tutor_id" in data.model_fields_set:
+        if data.tutor_id is None:
+            user.tutor_id = None
+        else:
+            tutor = db.query(User).filter(User.id == data.tutor_id, User.role == UserRole.ADMIN).first()
+            if not tutor:
+                raise HTTPException(status_code=400, detail="所选管理员不存在")
+            user.tutor_id = tutor.id
     if data.major_id is not None:
         major = db.query(Major).filter(Major.id == data.major_id).first()
         if not major:

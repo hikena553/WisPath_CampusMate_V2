@@ -1,11 +1,11 @@
 {
  "generated_by": "tools/contract/scan_frontend.mjs",
- "files_scanned": 306,
- "unique": 497,
- "call_sites": 521,
+ "files_scanned": 324,
+ "unique": 552,
+ "call_sites": 575,
  "calls": [
   {
-   "method": "GET",
+   "method": "POST",
    "path": "/api/agent/chat",
    "kind": "fetch",
    "files": [
@@ -17,19 +17,7 @@
    "count": 3
   },
   {
-   "method": "GET",
-   "path": "/api/agent/conversations/{p}/messages",
-   "kind": "fetch",
-   "files": [
-    "frontend/src/components/agent/ChatPanel.vue",
-    "frontend/src/components/agent/VoiceCallOverlay.vue",
-    "frontend/src/stores/conversation.ts"
-   ],
-   "sample": "/api/agent/conversations/${cid}/messages",
-   "count": 3
-  },
-  {
-   "method": "GET",
+   "method": "POST",
    "path": "/api/upload",
    "kind": "fetch",
    "files": [
@@ -39,6 +27,17 @@
    ],
    "sample": "/api/upload",
    "count": 3
+  },
+  {
+   "method": "GET",
+   "path": "/api/agent/conversations/{p}/messages",
+   "kind": "fetch",
+   "files": [
+    "frontend/src/components/agent/VoiceCallOverlay.vue",
+    "frontend/src/stores/conversation.ts"
+   ],
+   "sample": "/api/agent/conversations/${activeConvId.value}/messages",
+   "count": 2
   },
   {
    "method": "POST",
@@ -510,6 +509,136 @@
   },
   {
    "method": "GET",
+   "path": "/api/admin/ai/providers",
+   "kind": "request",
+   "files": [
+    "frontend/src/views/admin/AiAdminPage.vue"
+   ],
+   "sample": "/admin/ai/providers",
+   "count": 1
+  },
+  {
+   "method": "POST",
+   "path": "/api/admin/ai/providers",
+   "kind": "request",
+   "files": [
+    "frontend/src/views/admin/AiAdminPage.vue"
+   ],
+   "sample": "/admin/ai/providers",
+   "count": 1
+  },
+  {
+   "method": "PUT",
+   "path": "/api/admin/ai/providers/{p}",
+   "kind": "request",
+   "files": [
+    "frontend/src/views/admin/AiAdminPage.vue"
+   ],
+   "sample": "/admin/ai/providers/${providerForm.id}",
+   "count": 1
+  },
+  {
+   "method": "DELETE",
+   "path": "/api/admin/ai/providers/{p}",
+   "kind": "request",
+   "files": [
+    "frontend/src/views/admin/AiAdminPage.vue"
+   ],
+   "sample": "/admin/ai/providers/${row.id}",
+   "count": 1
+  },
+  {
+   "method": "POST",
+   "path": "/api/admin/ai/providers/{p}/activate",
+   "kind": "request",
+   "files": [
+    "frontend/src/views/admin/AiAdminPage.vue"
+   ],
+   "sample": "/admin/ai/providers/${row.id}/activate",
+   "count": 1
+  },
+  {
+   "method": "POST",
+   "path": "/api/admin/ai/providers/{p}/test",
+   "kind": "request",
+   "files": [
+    "frontend/src/views/admin/AiAdminPage.vue"
+   ],
+   "sample": "/admin/ai/providers/${row.id}/test",
+   "count": 1
+  },
+  {
+   "method": "GET",
+   "path": "/api/admin/ai/routes",
+   "kind": "request",
+   "files": [
+    "frontend/src/views/admin/AiAdminPage.vue"
+   ],
+   "sample": "/admin/ai/routes",
+   "count": 1
+  },
+  {
+   "method": "PUT",
+   "path": "/api/admin/ai/routes",
+   "kind": "request",
+   "files": [
+    "frontend/src/views/admin/AiAdminPage.vue"
+   ],
+   "sample": "/admin/ai/routes",
+   "count": 1
+  },
+  {
+   "method": "GET",
+   "path": "/api/admin/career/platforms",
+   "kind": "request",
+   "files": [
+    "frontend/src/api/career.ts"
+   ],
+   "sample": "/admin/career/platforms",
+   "count": 1
+  },
+  {
+   "method": "POST",
+   "path": "/api/admin/career/platforms",
+   "kind": "request",
+   "files": [
+    "frontend/src/api/career.ts"
+   ],
+   "sample": "/admin/career/platforms",
+   "count": 1
+  },
+  {
+   "method": "PATCH",
+   "path": "/api/admin/career/platforms/{p}",
+   "kind": "request",
+   "files": [
+    "frontend/src/api/career.ts"
+   ],
+   "sample": "/admin/career/platforms/${id}",
+   "count": 1
+  },
+  {
+   "method": "DELETE",
+   "path": "/api/admin/career/platforms/{p}",
+   "kind": "request",
+   "files": [
+    "frontend/src/api/career.ts"
+   ],
+   "sample": "/admin/career/platforms/${id}",
+   "count": 1
+  },
+  {
+   "method": "GET",
+   "path": "/api/admin/career/stats",
+   "kind": "request",
+   "files": [
+    "frontend/src/api/career.ts"
+   ],
+   "sample": "/admin/career/stats",
+   "count": 1
+  },
+  {
+   "method": "GET",
    "path": "/api/admin/class-groups",
    "kind": "request",
    "files": [
@@ -816,6 +945,26 @@
     "frontend/src/api/admin.ts"
    ],
    "sample": "/admin/dashboard/trends",
+   "count": 1
+  },
+  {
+   "method": "GET",
+   "path": "/api/admin/enterprises",
+   "kind": "request",
+   "files": [
+    "frontend/src/api/admin.ts"
+   ],
+   "sample": "/admin/enterprises",
+   "count": 1
+  },
+  {
+   "method": "PUT",
+   "path": "/api/admin/enterprises/{p}",
+   "kind": "request",
+   "files": [
+    "frontend/src/api/admin.ts"
+   ],
+   "sample": "/admin/enterprises/${id}",
    "count": 1
   },
   {
@@ -1410,6 +1559,46 @@
   },
   {
    "method": "GET",
+   "path": "/api/admin/schools",
+   "kind": "request",
+   "files": [
+    "frontend/src/api/admin.ts"
+   ],
+   "sample": "/admin/schools",
+   "count": 1
+  },
+  {
+   "method": "POST",
+   "path": "/api/admin/schools",
+   "kind": "request",
+   "files": [
+    "frontend/src/api/admin.ts"
+   ],
+   "sample": "/admin/schools",
+   "count": 1
+  },
+  {
+   "method": "PUT",
+   "path": "/api/admin/schools/{p}",
+   "kind": "request",
+   "files": [
+    "frontend/src/api/admin.ts"
+   ],
+   "sample": "/admin/schools/${id}",
+   "count": 1
+  },
+  {
+   "method": "DELETE",
+   "path": "/api/admin/schools/{p}",
+   "kind": "request",
+   "files": [
+    "frontend/src/api/admin.ts"
+   ],
+   "sample": "/admin/schools/${id}",
+   "count": 1
+  },
+  {
+   "method": "GET",
    "path": "/api/admin/semesters",
    "kind": "request",
    "files": [
@@ -1609,6 +1798,16 @@
    "count": 1
   },
   {
+   "method": "POST",
+   "path": "/api/agent-actions/proactive/act",
+   "kind": "fetch",
+   "files": [
+    "frontend/src/api/agent.ts"
+   ],
+   "sample": "/api/agent-actions/proactive/act",
+   "count": 1
+  },
+  {
    "method": "GET",
    "path": "/api/agent/conversations",
    "kind": "request",
@@ -1646,6 +1845,16 @@
     "frontend/src/stores/conversation.ts"
    ],
    "sample": "/agent/conversations/${id}",
+   "count": 1
+  },
+  {
+   "method": "POST",
+   "path": "/api/agent/conversations/{p}/messages",
+   "kind": "fetch",
+   "files": [
+    "frontend/src/components/agent/ChatPanel.vue"
+   ],
+   "sample": "/api/agent/conversations/${cid}/messages",
    "count": 1
   },
   {
@@ -1699,7 +1908,7 @@
    "count": 1
   },
   {
-   "method": "GET",
+   "method": "POST",
    "path": "/api/agent/speech-to-text",
    "kind": "fetch",
    "files": [
@@ -2170,6 +2379,16 @@
   },
   {
    "method": "GET",
+   "path": "/api/campus/reader/summary",
+   "kind": "request",
+   "files": [
+    "frontend/src/api/campus.ts"
+   ],
+   "sample": "/campus/reader/summary",
+   "count": 1
+  },
+  {
+   "method": "GET",
    "path": "/api/campus/sceneries",
    "kind": "request",
    "files": [
@@ -2259,6 +2478,16 @@
    "count": 1
   },
   {
+   "method": "GET",
+   "path": "/api/care-center/realtime/signals",
+   "kind": "request",
+   "files": [
+    "frontend/src/api/careCenter.ts"
+   ],
+   "sample": "/care-center/realtime/signals",
+   "count": 1
+  },
+  {
    "method": "POST",
    "path": "/api/care-center/visits",
    "kind": "request",
@@ -2336,6 +2565,236 @@
     "frontend/src/api/careRecord.ts"
    ],
    "sample": "/care-records/workload",
+   "count": 1
+  },
+  {
+   "method": "GET",
+   "path": "/api/career/applications",
+   "kind": "request",
+   "files": [
+    "frontend/src/api/career.ts"
+   ],
+   "sample": "/career/applications",
+   "count": 1
+  },
+  {
+   "method": "POST",
+   "path": "/api/career/applications",
+   "kind": "request",
+   "files": [
+    "frontend/src/api/career.ts"
+   ],
+   "sample": "/career/applications",
+   "count": 1
+  },
+  {
+   "method": "PATCH",
+   "path": "/api/career/applications/{p}",
+   "kind": "request",
+   "files": [
+    "frontend/src/api/career.ts"
+   ],
+   "sample": "/career/applications/${id}",
+   "count": 1
+  },
+  {
+   "method": "DELETE",
+   "path": "/api/career/applications/{p}",
+   "kind": "request",
+   "files": [
+    "frontend/src/api/career.ts"
+   ],
+   "sample": "/career/applications/${id}",
+   "count": 1
+  },
+  {
+   "method": "GET",
+   "path": "/api/career/applications/stats",
+   "kind": "request",
+   "files": [
+    "frontend/src/api/career.ts"
+   ],
+   "sample": "/career/applications/stats",
+   "count": 1
+  },
+  {
+   "method": "GET",
+   "path": "/api/career/hot-rank",
+   "kind": "request",
+   "files": [
+    "frontend/src/api/career.ts"
+   ],
+   "sample": "/career/hot-rank",
+   "count": 1
+  },
+  {
+   "method": "GET",
+   "path": "/api/career/hunter/config",
+   "kind": "request",
+   "files": [
+    "frontend/src/api/career.ts"
+   ],
+   "sample": "/career/hunter/config",
+   "count": 1
+  },
+  {
+   "method": "POST",
+   "path": "/api/career/hunter/plan/preview",
+   "kind": "request",
+   "files": [
+    "frontend/src/api/career.ts"
+   ],
+   "sample": "/career/hunter/plan/preview",
+   "count": 1
+  },
+  {
+   "method": "GET",
+   "path": "/api/career/hunter/pool",
+   "kind": "request",
+   "files": [
+    "frontend/src/api/career.ts"
+   ],
+   "sample": "/career/hunter/pool",
+   "count": 1
+  },
+  {
+   "method": "POST",
+   "path": "/api/career/hunter/pool",
+   "kind": "request",
+   "files": [
+    "frontend/src/api/career.ts"
+   ],
+   "sample": "/career/hunter/pool",
+   "count": 1
+  },
+  {
+   "method": "DELETE",
+   "path": "/api/career/hunter/pool/{p}",
+   "kind": "request",
+   "files": [
+    "frontend/src/api/career.ts"
+   ],
+   "sample": "/career/hunter/pool/${id}",
+   "count": 1
+  },
+  {
+   "method": "POST",
+   "path": "/api/career/hunter/pool/collect",
+   "kind": "request",
+   "files": [
+    "frontend/src/api/career.ts"
+   ],
+   "sample": "/career/hunter/pool/collect",
+   "count": 1
+  },
+  {
+   "method": "POST",
+   "path": "/api/career/hunter/tasks",
+   "kind": "request",
+   "files": [
+    "frontend/src/api/career.ts"
+   ],
+   "sample": "/career/hunter/tasks",
+   "count": 1
+  },
+  {
+   "method": "GET",
+   "path": "/api/career/hunter/tasks",
+   "kind": "request",
+   "files": [
+    "frontend/src/api/career.ts"
+   ],
+   "sample": "/career/hunter/tasks",
+   "count": 1
+  },
+  {
+   "method": "GET",
+   "path": "/api/career/hunter/tasks/{p}",
+   "kind": "request",
+   "files": [
+    "frontend/src/api/career.ts"
+   ],
+   "sample": "/career/hunter/tasks/${id}",
+   "count": 1
+  },
+  {
+   "method": "PATCH",
+   "path": "/api/career/hunter/tasks/{p}/pace",
+   "kind": "request",
+   "files": [
+    "frontend/src/api/career.ts"
+   ],
+   "sample": "/career/hunter/tasks/${id}/pace",
+   "count": 1
+  },
+  {
+   "method": "POST",
+   "path": "/api/career/hunter/tasks/{p}/pause",
+   "kind": "request",
+   "files": [
+    "frontend/src/api/career.ts"
+   ],
+   "sample": "/career/hunter/tasks/${id}/pause",
+   "count": 1
+  },
+  {
+   "method": "POST",
+   "path": "/api/career/hunter/tasks/{p}/report-risk",
+   "kind": "request",
+   "files": [
+    "frontend/src/api/career.ts"
+   ],
+   "sample": "/career/hunter/tasks/${id}/report-risk",
+   "count": 1
+  },
+  {
+   "method": "POST",
+   "path": "/api/career/hunter/tasks/{p}/resume",
+   "kind": "request",
+   "files": [
+    "frontend/src/api/career.ts"
+   ],
+   "sample": "/career/hunter/tasks/${id}/resume",
+   "count": 1
+  },
+  {
+   "method": "POST",
+   "path": "/api/career/hunter/tasks/{p}/stop",
+   "kind": "request",
+   "files": [
+    "frontend/src/api/career.ts"
+   ],
+   "sample": "/career/hunter/tasks/${id}/stop",
+   "count": 1
+  },
+  {
+   "method": "GET",
+   "path": "/api/career/hunter/tasks/current",
+   "kind": "request",
+   "files": [
+    "frontend/src/api/career.ts"
+   ],
+   "sample": "/career/hunter/tasks/current",
+   "count": 1
+  },
+  {
+   "method": "GET",
+   "path": "/api/career/notices",
+   "kind": "request",
+   "files": [
+    "frontend/src/api/career.ts"
+   ],
+   "sample": "/career/notices",
+   "count": 1
+  },
+  {
+   "method": "GET",
+   "path": "/api/career/platforms",
+   "kind": "request",
+   "files": [
+    "frontend/src/api/career.ts"
+   ],
+   "sample": "/career/platforms",
    "count": 1
   },
   {
@@ -2710,12 +3169,42 @@
   },
   {
    "method": "GET",
+   "path": "/api/emotions/rhythm",
+   "kind": "request",
+   "files": [
+    "frontend/src/api/emotion.ts"
+   ],
+   "sample": "/emotions/rhythm",
+   "count": 1
+  },
+  {
+   "method": "GET",
    "path": "/api/emotions/stats",
    "kind": "request",
    "files": [
     "frontend/src/api/emotion.ts"
    ],
    "sample": "/emotions/stats",
+   "count": 1
+  },
+  {
+   "method": "GET",
+   "path": "/api/enterprise/overview",
+   "kind": "request",
+   "files": [
+    "frontend/src/api/enterprise.ts"
+   ],
+   "sample": "/enterprise/overview",
+   "count": 1
+  },
+  {
+   "method": "PUT",
+   "path": "/api/enterprise/profile",
+   "kind": "request",
+   "files": [
+    "frontend/src/api/enterprise.ts"
+   ],
+   "sample": "/enterprise/profile",
    "count": 1
   },
   {
@@ -3799,6 +4288,16 @@
    "count": 1
   },
   {
+   "method": "GET",
+   "path": "/api/plan/achievement",
+   "kind": "request",
+   "files": [
+    "frontend/src/api/plan.ts"
+   ],
+   "sample": "/plan/achievement",
+   "count": 1
+  },
+  {
    "method": "POST",
    "path": "/api/plan/ai-suggest",
    "kind": "request",
@@ -4110,6 +4609,36 @@
   },
   {
    "method": "GET",
+   "path": "/api/plan/workflow",
+   "kind": "request",
+   "files": [
+    "frontend/src/api/workflow.ts"
+   ],
+   "sample": "/plan/workflow",
+   "count": 1
+  },
+  {
+   "method": "POST",
+   "path": "/api/plan/workflow/edges",
+   "kind": "request",
+   "files": [
+    "frontend/src/api/workflow.ts"
+   ],
+   "sample": "/plan/workflow/edges",
+   "count": 1
+  },
+  {
+   "method": "POST",
+   "path": "/api/plan/workflow/nodes",
+   "kind": "request",
+   "files": [
+    "frontend/src/api/workflow.ts"
+   ],
+   "sample": "/plan/workflow/nodes",
+   "count": 1
+  },
+  {
+   "method": "GET",
    "path": "/api/platforms",
    "kind": "request",
    "files": [
@@ -4200,6 +4729,16 @@
   },
   {
    "method": "POST",
+   "path": "/api/portfolio/certificates/{p}/ai-review",
+   "kind": "request",
+   "files": [
+    "frontend/src/api/portfolio.ts"
+   ],
+   "sample": "/portfolio/certificates/${id}/ai-review",
+   "count": 1
+  },
+  {
+   "method": "POST",
    "path": "/api/portfolio/certificates/{p}/review",
    "kind": "request",
    "files": [
@@ -4216,6 +4755,16 @@
     "frontend/src/api/portfolio.ts"
    ],
    "sample": "/portfolio/certificates/admin/list",
+   "count": 1
+  },
+  {
+   "method": "GET",
+   "path": "/api/portfolio/certificates/admin/stats",
+   "kind": "request",
+   "files": [
+    "frontend/src/api/portfolio.ts"
+   ],
+   "sample": "/portfolio/certificates/admin/stats",
    "count": 1
   },
   {
@@ -5490,16 +6039,8 @@
   },
   {
    "file": "frontend/src/api/admin.ts",
-   "line": 284,
-   "method": "GET",
-   "path": "/api/admin/feeds/sources",
-   "rawPath": "/admin/feeds/sources",
-   "kind": "request"
-  },
-  {
-   "file": "frontend/src/api/admin.ts",
    "line": 288,
-   "method": "POST",
+   "method": "GET",
    "path": "/api/admin/feeds/sources",
    "rawPath": "/admin/feeds/sources",
    "kind": "request"
@@ -5507,6 +6048,14 @@
   {
    "file": "frontend/src/api/admin.ts",
    "line": 292,
+   "method": "POST",
+   "path": "/api/admin/feeds/sources",
+   "rawPath": "/admin/feeds/sources",
+   "kind": "request"
+  },
+  {
+   "file": "frontend/src/api/admin.ts",
+   "line": 296,
    "method": "PATCH",
    "path": "/api/admin/feeds/sources/{p}",
    "rawPath": "/admin/feeds/sources/${id}",
@@ -5514,7 +6063,7 @@
   },
   {
    "file": "frontend/src/api/admin.ts",
-   "line": 296,
+   "line": 300,
    "method": "DELETE",
    "path": "/api/admin/feeds/sources/{p}",
    "rawPath": "/admin/feeds/sources/${id}",
@@ -5522,7 +6071,55 @@
   },
   {
    "file": "frontend/src/api/admin.ts",
-   "line": 306,
+   "line": 321,
+   "method": "GET",
+   "path": "/api/admin/schools",
+   "rawPath": "/admin/schools",
+   "kind": "request"
+  },
+  {
+   "file": "frontend/src/api/admin.ts",
+   "line": 325,
+   "method": "POST",
+   "path": "/api/admin/schools",
+   "rawPath": "/admin/schools",
+   "kind": "request"
+  },
+  {
+   "file": "frontend/src/api/admin.ts",
+   "line": 329,
+   "method": "PUT",
+   "path": "/api/admin/schools/{p}",
+   "rawPath": "/admin/schools/${id}",
+   "kind": "request"
+  },
+  {
+   "file": "frontend/src/api/admin.ts",
+   "line": 333,
+   "method": "DELETE",
+   "path": "/api/admin/schools/{p}",
+   "rawPath": "/admin/schools/${id}",
+   "kind": "request"
+  },
+  {
+   "file": "frontend/src/api/admin.ts",
+   "line": 349,
+   "method": "GET",
+   "path": "/api/admin/enterprises",
+   "rawPath": "/admin/enterprises",
+   "kind": "request"
+  },
+  {
+   "file": "frontend/src/api/admin.ts",
+   "line": 355,
+   "method": "PUT",
+   "path": "/api/admin/enterprises/{p}",
+   "rawPath": "/admin/enterprises/${id}",
+   "kind": "request"
+  },
+  {
+   "file": "frontend/src/api/admin.ts",
+   "line": 365,
    "method": "GET",
    "path": "/api/admin/feeds/items",
    "rawPath": "/admin/feeds/items",
@@ -5530,7 +6127,7 @@
   },
   {
    "file": "frontend/src/api/admin.ts",
-   "line": 310,
+   "line": 369,
    "method": "PATCH",
    "path": "/api/admin/feeds/items/{p}",
    "rawPath": "/admin/feeds/items/${id}",
@@ -5538,7 +6135,7 @@
   },
   {
    "file": "frontend/src/api/admin.ts",
-   "line": 314,
+   "line": 373,
    "method": "DELETE",
    "path": "/api/admin/feeds/items/{p}",
    "rawPath": "/admin/feeds/items/${id}",
@@ -5546,7 +6143,7 @@
   },
   {
    "file": "frontend/src/api/admin.ts",
-   "line": 357,
+   "line": 416,
    "method": "GET",
    "path": "/api/admin/contents",
    "rawPath": "/admin/contents",
@@ -5554,7 +6151,7 @@
   },
   {
    "file": "frontend/src/api/admin.ts",
-   "line": 362,
+   "line": 421,
    "method": "POST",
    "path": "/api/admin/contents/feed/{p}/summary",
    "rawPath": "/admin/contents/feed/${id}/summary",
@@ -5562,7 +6159,7 @@
   },
   {
    "file": "frontend/src/api/admin.ts",
-   "line": 441,
+   "line": 500,
    "method": "GET",
    "path": "/api/admin/media/accounts",
    "rawPath": "/admin/media/accounts",
@@ -5570,7 +6167,7 @@
   },
   {
    "file": "frontend/src/api/admin.ts",
-   "line": 445,
+   "line": 504,
    "method": "POST",
    "path": "/api/admin/media/accounts",
    "rawPath": "/admin/media/accounts",
@@ -5578,7 +6175,7 @@
   },
   {
    "file": "frontend/src/api/admin.ts",
-   "line": 449,
+   "line": 508,
    "method": "PATCH",
    "path": "/api/admin/media/accounts/{p}",
    "rawPath": "/admin/media/accounts/${id}",
@@ -5586,7 +6183,7 @@
   },
   {
    "file": "frontend/src/api/admin.ts",
-   "line": 453,
+   "line": 512,
    "method": "DELETE",
    "path": "/api/admin/media/accounts/{p}",
    "rawPath": "/admin/media/accounts/${id}",
@@ -5594,7 +6191,7 @@
   },
   {
    "file": "frontend/src/api/admin.ts",
-   "line": 465,
+   "line": 524,
    "method": "GET",
    "path": "/api/admin/media/graph",
    "rawPath": "/admin/media/graph",
@@ -5602,7 +6199,7 @@
   },
   {
    "file": "frontend/src/api/admin.ts",
-   "line": 469,
+   "line": 528,
    "method": "PATCH",
    "path": "/api/admin/media/station",
    "rawPath": "/admin/media/station",
@@ -5610,7 +6207,7 @@
   },
   {
    "file": "frontend/src/api/admin.ts",
-   "line": 473,
+   "line": 532,
    "method": "PATCH",
    "path": "/api/admin/media/accounts/{p}/station-link",
    "rawPath": "/admin/media/accounts/${id}/station-link",
@@ -5618,7 +6215,7 @@
   },
   {
    "file": "frontend/src/api/admin.ts",
-   "line": 480,
+   "line": 539,
    "method": "POST",
    "path": "/api/admin/media/accounts/{p}/source-links",
    "rawPath": "/admin/media/accounts/${accountId}/source-links",
@@ -5626,7 +6223,7 @@
   },
   {
    "file": "frontend/src/api/admin.ts",
-   "line": 484,
+   "line": 543,
    "method": "PATCH",
    "path": "/api/admin/media/source-links/{p}",
    "rawPath": "/admin/media/source-links/${id}",
@@ -5634,7 +6231,7 @@
   },
   {
    "file": "frontend/src/api/admin.ts",
-   "line": 488,
+   "line": 547,
    "method": "DELETE",
    "path": "/api/admin/media/source-links/{p}",
    "rawPath": "/admin/media/source-links/${id}",
@@ -5642,7 +6239,7 @@
   },
   {
    "file": "frontend/src/api/admin.ts",
-   "line": 552,
+   "line": 611,
    "method": "GET",
    "path": "/api/admin/system/overview",
    "rawPath": "/admin/system/overview",
@@ -5650,7 +6247,7 @@
   },
   {
    "file": "frontend/src/api/admin.ts",
-   "line": 556,
+   "line": 615,
    "method": "POST",
    "path": "/api/admin/system/maintenance",
    "rawPath": "/admin/system/maintenance",
@@ -5658,7 +6255,7 @@
   },
   {
    "file": "frontend/src/api/admin.ts",
-   "line": 571,
+   "line": 630,
    "method": "GET",
    "path": "/api/admin/dashboard/trends",
    "rawPath": "/admin/dashboard/trends",
@@ -5970,15 +6567,23 @@
   },
   {
    "file": "frontend/src/api/agent.ts",
-   "line": 35,
-   "method": "GET",
+   "line": 37,
+   "method": "POST",
    "path": "/api/agent/chat",
    "rawPath": "/api/agent/chat",
    "kind": "fetch"
   },
   {
    "file": "frontend/src/api/agent.ts",
-   "line": 210,
+   "line": 208,
+   "method": "POST",
+   "path": "/api/agent-actions/proactive/act",
+   "rawPath": "/api/agent-actions/proactive/act",
+   "kind": "fetch"
+  },
+  {
+   "file": "frontend/src/api/agent.ts",
+   "line": 266,
    "method": "GET",
    "path": "/api/agent/proactive/insight",
    "rawPath": "/api/agent/proactive/insight",
@@ -5986,7 +6591,7 @@
   },
   {
    "file": "frontend/src/api/agent.ts",
-   "line": 277,
+   "line": 333,
    "method": "GET",
    "path": "/api/agent/daily-report",
    "rawPath": "/api/agent/daily-report",
@@ -5994,7 +6599,7 @@
   },
   {
    "file": "frontend/src/api/agent.ts",
-   "line": 292,
+   "line": 348,
    "method": "GET",
    "path": "/api/agent/recommendations",
    "rawPath": "/api/agent/recommendations",
@@ -6210,7 +6815,7 @@
   },
   {
    "file": "frontend/src/api/auth.ts",
-   "line": 103,
+   "line": 107,
    "method": "GET",
    "path": "/api/auth/register/options",
    "rawPath": "/auth/register/options",
@@ -6218,7 +6823,7 @@
   },
   {
    "file": "frontend/src/api/auth.ts",
-   "line": 131,
+   "line": 141,
    "method": "POST",
    "path": "/api/auth/register/sms/send",
    "rawPath": "/auth/register/sms/send",
@@ -6226,7 +6831,7 @@
   },
   {
    "file": "frontend/src/api/auth.ts",
-   "line": 139,
+   "line": 149,
    "method": "POST",
    "path": "/api/auth/register/phone/verify",
    "rawPath": "/auth/register/phone/verify",
@@ -6234,7 +6839,7 @@
   },
   {
    "file": "frontend/src/api/auth.ts",
-   "line": 143,
+   "line": 153,
    "method": "POST",
    "path": "/api/auth/register",
    "rawPath": "/auth/register",
@@ -6242,7 +6847,7 @@
   },
   {
    "file": "frontend/src/api/auth.ts",
-   "line": 158,
+   "line": 168,
    "method": "GET",
    "path": "/api/auth/me",
    "rawPath": "/auth/me",
@@ -6250,7 +6855,7 @@
   },
   {
    "file": "frontend/src/api/auth.ts",
-   "line": 164,
+   "line": 174,
    "method": "POST",
    "path": "/api/auth/logout",
    "rawPath": "/auth/logout",
@@ -6370,7 +6975,15 @@
   },
   {
    "file": "frontend/src/api/campus.ts",
-   "line": 116,
+   "line": 90,
+   "method": "GET",
+   "path": "/api/campus/reader/summary",
+   "rawPath": "/campus/reader/summary",
+   "kind": "request"
+  },
+  {
+   "file": "frontend/src/api/campus.ts",
+   "line": 160,
    "method": "GET",
    "path": "/api/campus/articles/detail",
    "rawPath": "/campus/articles/detail",
@@ -6378,7 +6991,7 @@
   },
   {
    "file": "frontend/src/api/campus.ts",
-   "line": 121,
+   "line": 165,
    "method": "GET",
    "path": "/api/campus/interactions",
    "rawPath": "/campus/interactions",
@@ -6386,7 +6999,7 @@
   },
   {
    "file": "frontend/src/api/campus.ts",
-   "line": 132,
+   "line": 176,
    "method": "GET",
    "path": "/api/campus/articles/comments",
    "rawPath": "/campus/articles/comments",
@@ -6394,7 +7007,7 @@
   },
   {
    "file": "frontend/src/api/campus.ts",
-   "line": 137,
+   "line": 181,
    "method": "POST",
    "path": "/api/campus/articles/like",
    "rawPath": "/campus/articles/like",
@@ -6402,7 +7015,7 @@
   },
   {
    "file": "frontend/src/api/campus.ts",
-   "line": 142,
+   "line": 186,
    "method": "POST",
    "path": "/api/campus/articles/favorite",
    "rawPath": "/campus/articles/favorite",
@@ -6410,7 +7023,7 @@
   },
   {
    "file": "frontend/src/api/campus.ts",
-   "line": 156,
+   "line": 200,
    "method": "GET",
    "path": "/api/campus/articles/favorites",
    "rawPath": "/campus/articles/favorites",
@@ -6418,7 +7031,7 @@
   },
   {
    "file": "frontend/src/api/campus.ts",
-   "line": 160,
+   "line": 204,
    "method": "POST",
    "path": "/api/campus/articles/comments",
    "rawPath": "/campus/articles/comments",
@@ -6426,7 +7039,7 @@
   },
   {
    "file": "frontend/src/api/campus.ts",
-   "line": 164,
+   "line": 208,
    "method": "DELETE",
    "path": "/api/campus/articles/comments/{p}",
    "rawPath": "/campus/articles/comments/${commentId}",
@@ -6434,7 +7047,7 @@
   },
   {
    "file": "frontend/src/api/campus.ts",
-   "line": 169,
+   "line": 213,
    "method": "POST",
    "path": "/api/campus/articles/repost",
    "rawPath": "/campus/articles/repost",
@@ -6466,7 +7079,7 @@
   },
   {
    "file": "frontend/src/api/careCenter.ts",
-   "line": 96,
+   "line": 97,
    "method": "GET",
    "path": "/api/care-center/overview",
    "rawPath": "/care-center/overview",
@@ -6474,7 +7087,7 @@
   },
   {
    "file": "frontend/src/api/careCenter.ts",
-   "line": 102,
+   "line": 103,
    "method": "GET",
    "path": "/api/care-center/events",
    "rawPath": "/care-center/events",
@@ -6482,7 +7095,7 @@
   },
   {
    "file": "frontend/src/api/careCenter.ts",
-   "line": 112,
+   "line": 113,
    "method": "POST",
    "path": "/api/care-center/events",
    "rawPath": "/care-center/events",
@@ -6490,7 +7103,7 @@
   },
   {
    "file": "frontend/src/api/careCenter.ts",
-   "line": 116,
+   "line": 117,
    "method": "POST",
    "path": "/api/care-center/events/generate",
    "rawPath": "/care-center/events/generate",
@@ -6498,7 +7111,7 @@
   },
   {
    "file": "frontend/src/api/careCenter.ts",
-   "line": 122,
+   "line": 123,
    "method": "DELETE",
    "path": "/api/care-center/events/{p}",
    "rawPath": "/care-center/events/${id}",
@@ -6506,7 +7119,7 @@
   },
   {
    "file": "frontend/src/api/careCenter.ts",
-   "line": 126,
+   "line": 127,
    "method": "PATCH",
    "path": "/api/care-center/events/{p}",
    "rawPath": "/care-center/events/${id}",
@@ -6514,7 +7127,7 @@
   },
   {
    "file": "frontend/src/api/careCenter.ts",
-   "line": 130,
+   "line": 131,
    "method": "GET",
    "path": "/api/care-center/visits",
    "rawPath": "/care-center/visits",
@@ -6522,7 +7135,7 @@
   },
   {
    "file": "frontend/src/api/careCenter.ts",
-   "line": 142,
+   "line": 143,
    "method": "POST",
    "path": "/api/care-center/visits",
    "rawPath": "/care-center/visits",
@@ -6530,7 +7143,7 @@
   },
   {
    "file": "frontend/src/api/careCenter.ts",
-   "line": 149,
+   "line": 150,
    "method": "PATCH",
    "path": "/api/care-center/visits/{p}",
    "rawPath": "/care-center/visits/${id}",
@@ -6538,7 +7151,7 @@
   },
   {
    "file": "frontend/src/api/careCenter.ts",
-   "line": 153,
+   "line": 154,
    "method": "DELETE",
    "path": "/api/care-center/visits/{p}",
    "rawPath": "/care-center/visits/${id}",
@@ -6546,7 +7159,7 @@
   },
   {
    "file": "frontend/src/api/careCenter.ts",
-   "line": 157,
+   "line": 158,
    "method": "GET",
    "path": "/api/care-center/praises",
    "rawPath": "/care-center/praises",
@@ -6554,7 +7167,7 @@
   },
   {
    "file": "frontend/src/api/careCenter.ts",
-   "line": 167,
+   "line": 168,
    "method": "POST",
    "path": "/api/care-center/praises",
    "rawPath": "/care-center/praises",
@@ -6562,10 +7175,242 @@
   },
   {
    "file": "frontend/src/api/careCenter.ts",
-   "line": 171,
+   "line": 172,
    "method": "DELETE",
    "path": "/api/care-center/praises/{p}",
    "rawPath": "/care-center/praises/${id}",
+   "kind": "request"
+  },
+  {
+   "file": "frontend/src/api/careCenter.ts",
+   "line": 247,
+   "method": "GET",
+   "path": "/api/care-center/realtime/signals",
+   "rawPath": "/care-center/realtime/signals",
+   "kind": "request"
+  },
+  {
+   "file": "frontend/src/api/career.ts",
+   "line": 127,
+   "method": "GET",
+   "path": "/api/career/platforms",
+   "rawPath": "/career/platforms",
+   "kind": "request"
+  },
+  {
+   "file": "frontend/src/api/career.ts",
+   "line": 131,
+   "method": "GET",
+   "path": "/api/career/notices",
+   "rawPath": "/career/notices",
+   "kind": "request"
+  },
+  {
+   "file": "frontend/src/api/career.ts",
+   "line": 135,
+   "method": "GET",
+   "path": "/api/career/hot-rank",
+   "rawPath": "/career/hot-rank",
+   "kind": "request"
+  },
+  {
+   "file": "frontend/src/api/career.ts",
+   "line": 139,
+   "method": "GET",
+   "path": "/api/career/applications",
+   "rawPath": "/career/applications",
+   "kind": "request"
+  },
+  {
+   "file": "frontend/src/api/career.ts",
+   "line": 143,
+   "method": "POST",
+   "path": "/api/career/applications",
+   "rawPath": "/career/applications",
+   "kind": "request"
+  },
+  {
+   "file": "frontend/src/api/career.ts",
+   "line": 147,
+   "method": "PATCH",
+   "path": "/api/career/applications/{p}",
+   "rawPath": "/career/applications/${id}",
+   "kind": "request"
+  },
+  {
+   "file": "frontend/src/api/career.ts",
+   "line": 151,
+   "method": "DELETE",
+   "path": "/api/career/applications/{p}",
+   "rawPath": "/career/applications/${id}",
+   "kind": "request"
+  },
+  {
+   "file": "frontend/src/api/career.ts",
+   "line": 155,
+   "method": "GET",
+   "path": "/api/career/applications/stats",
+   "rawPath": "/career/applications/stats",
+   "kind": "request"
+  },
+  {
+   "file": "frontend/src/api/career.ts",
+   "line": 173,
+   "method": "GET",
+   "path": "/api/admin/career/platforms",
+   "rawPath": "/admin/career/platforms",
+   "kind": "request"
+  },
+  {
+   "file": "frontend/src/api/career.ts",
+   "line": 177,
+   "method": "POST",
+   "path": "/api/admin/career/platforms",
+   "rawPath": "/admin/career/platforms",
+   "kind": "request"
+  },
+  {
+   "file": "frontend/src/api/career.ts",
+   "line": 181,
+   "method": "PATCH",
+   "path": "/api/admin/career/platforms/{p}",
+   "rawPath": "/admin/career/platforms/${id}",
+   "kind": "request"
+  },
+  {
+   "file": "frontend/src/api/career.ts",
+   "line": 185,
+   "method": "DELETE",
+   "path": "/api/admin/career/platforms/{p}",
+   "rawPath": "/admin/career/platforms/${id}",
+   "kind": "request"
+  },
+  {
+   "file": "frontend/src/api/career.ts",
+   "line": 189,
+   "method": "GET",
+   "path": "/api/admin/career/stats",
+   "rawPath": "/admin/career/stats",
+   "kind": "request"
+  },
+  {
+   "file": "frontend/src/api/career.ts",
+   "line": 398,
+   "method": "GET",
+   "path": "/api/career/hunter/config",
+   "rawPath": "/career/hunter/config",
+   "kind": "request"
+  },
+  {
+   "file": "frontend/src/api/career.ts",
+   "line": 402,
+   "method": "GET",
+   "path": "/api/career/hunter/pool",
+   "rawPath": "/career/hunter/pool",
+   "kind": "request"
+  },
+  {
+   "file": "frontend/src/api/career.ts",
+   "line": 406,
+   "method": "POST",
+   "path": "/api/career/hunter/pool",
+   "rawPath": "/career/hunter/pool",
+   "kind": "request"
+  },
+  {
+   "file": "frontend/src/api/career.ts",
+   "line": 410,
+   "method": "POST",
+   "path": "/api/career/hunter/pool/collect",
+   "rawPath": "/career/hunter/pool/collect",
+   "kind": "request"
+  },
+  {
+   "file": "frontend/src/api/career.ts",
+   "line": 414,
+   "method": "DELETE",
+   "path": "/api/career/hunter/pool/{p}",
+   "rawPath": "/career/hunter/pool/${id}",
+   "kind": "request"
+  },
+  {
+   "file": "frontend/src/api/career.ts",
+   "line": 418,
+   "method": "POST",
+   "path": "/api/career/hunter/plan/preview",
+   "rawPath": "/career/hunter/plan/preview",
+   "kind": "request"
+  },
+  {
+   "file": "frontend/src/api/career.ts",
+   "line": 422,
+   "method": "POST",
+   "path": "/api/career/hunter/tasks",
+   "rawPath": "/career/hunter/tasks",
+   "kind": "request"
+  },
+  {
+   "file": "frontend/src/api/career.ts",
+   "line": 426,
+   "method": "GET",
+   "path": "/api/career/hunter/tasks",
+   "rawPath": "/career/hunter/tasks",
+   "kind": "request"
+  },
+  {
+   "file": "frontend/src/api/career.ts",
+   "line": 430,
+   "method": "GET",
+   "path": "/api/career/hunter/tasks/current",
+   "rawPath": "/career/hunter/tasks/current",
+   "kind": "request"
+  },
+  {
+   "file": "frontend/src/api/career.ts",
+   "line": 434,
+   "method": "GET",
+   "path": "/api/career/hunter/tasks/{p}",
+   "rawPath": "/career/hunter/tasks/${id}",
+   "kind": "request"
+  },
+  {
+   "file": "frontend/src/api/career.ts",
+   "line": 438,
+   "method": "PATCH",
+   "path": "/api/career/hunter/tasks/{p}/pace",
+   "rawPath": "/career/hunter/tasks/${id}/pace",
+   "kind": "request"
+  },
+  {
+   "file": "frontend/src/api/career.ts",
+   "line": 442,
+   "method": "POST",
+   "path": "/api/career/hunter/tasks/{p}/pause",
+   "rawPath": "/career/hunter/tasks/${id}/pause",
+   "kind": "request"
+  },
+  {
+   "file": "frontend/src/api/career.ts",
+   "line": 446,
+   "method": "POST",
+   "path": "/api/career/hunter/tasks/{p}/resume",
+   "rawPath": "/career/hunter/tasks/${id}/resume",
+   "kind": "request"
+  },
+  {
+   "file": "frontend/src/api/career.ts",
+   "line": 450,
+   "method": "POST",
+   "path": "/api/career/hunter/tasks/{p}/stop",
+   "rawPath": "/career/hunter/tasks/${id}/stop",
+   "kind": "request"
+  },
+  {
+   "file": "frontend/src/api/career.ts",
+   "line": 454,
+   "method": "POST",
+   "path": "/api/career/hunter/tasks/{p}/report-risk",
+   "rawPath": "/career/hunter/tasks/${id}/report-risk",
    "kind": "request"
   },
   {
@@ -6674,7 +7519,7 @@
   },
   {
    "file": "frontend/src/api/community.ts",
-   "line": 55,
+   "line": 59,
    "method": "GET",
    "path": "/api/community/posts",
    "rawPath": "/community/posts",
@@ -6682,16 +7527,8 @@
   },
   {
    "file": "frontend/src/api/community.ts",
-   "line": 59,
-   "method": "GET",
-   "path": "/api/community/circles",
-   "rawPath": "/community/circles",
-   "kind": "request"
-  },
-  {
-   "file": "frontend/src/api/community.ts",
    "line": 63,
-   "method": "POST",
+   "method": "GET",
    "path": "/api/community/circles",
    "rawPath": "/community/circles",
    "kind": "request"
@@ -6700,14 +7537,14 @@
    "file": "frontend/src/api/community.ts",
    "line": 67,
    "method": "POST",
-   "path": "/api/community/circles/{p}/join",
-   "rawPath": "/community/circles/${id}/join",
+   "path": "/api/community/circles",
+   "rawPath": "/community/circles",
    "kind": "request"
   },
   {
    "file": "frontend/src/api/community.ts",
    "line": 71,
-   "method": "DELETE",
+   "method": "POST",
    "path": "/api/community/circles/{p}/join",
    "rawPath": "/community/circles/${id}/join",
    "kind": "request"
@@ -6715,6 +7552,14 @@
   {
    "file": "frontend/src/api/community.ts",
    "line": 75,
+   "method": "DELETE",
+   "path": "/api/community/circles/{p}/join",
+   "rawPath": "/community/circles/${id}/join",
+   "kind": "request"
+  },
+  {
+   "file": "frontend/src/api/community.ts",
+   "line": 79,
    "method": "GET",
    "path": "/api/community/posts/{p}",
    "rawPath": "/community/posts/${id}",
@@ -6722,7 +7567,7 @@
   },
   {
    "file": "frontend/src/api/community.ts",
-   "line": 90,
+   "line": 94,
    "method": "GET",
    "path": "/api/community/posts/{p}/summary",
    "rawPath": "/community/posts/${id}/summary",
@@ -6730,7 +7575,7 @@
   },
   {
    "file": "frontend/src/api/community.ts",
-   "line": 100,
+   "line": 104,
    "method": "POST",
    "path": "/api/community/translate",
    "rawPath": "/community/translate",
@@ -6738,7 +7583,7 @@
   },
   {
    "file": "frontend/src/api/community.ts",
-   "line": 114,
+   "line": 118,
    "method": "GET",
    "path": "/api/community/posts/mine",
    "rawPath": "/community/posts/mine",
@@ -6746,7 +7591,7 @@
   },
   {
    "file": "frontend/src/api/community.ts",
-   "line": 122,
+   "line": 126,
    "method": "GET",
    "path": "/api/community/users/{p}/posts",
    "rawPath": "/community/users/${userId}/posts",
@@ -6754,7 +7599,7 @@
   },
   {
    "file": "frontend/src/api/community.ts",
-   "line": 130,
+   "line": 134,
    "method": "GET",
    "path": "/api/community/following",
    "rawPath": "/community/following",
@@ -6762,7 +7607,7 @@
   },
   {
    "file": "frontend/src/api/community.ts",
-   "line": 134,
+   "line": 138,
    "method": "POST",
    "path": "/api/community/posts",
    "rawPath": "/community/posts",
@@ -6770,7 +7615,7 @@
   },
   {
    "file": "frontend/src/api/community.ts",
-   "line": 138,
+   "line": 142,
    "method": "PUT",
    "path": "/api/community/posts/{p}",
    "rawPath": "/community/posts/${id}",
@@ -6778,7 +7623,7 @@
   },
   {
    "file": "frontend/src/api/community.ts",
-   "line": 142,
+   "line": 146,
    "method": "DELETE",
    "path": "/api/community/posts/{p}",
    "rawPath": "/community/posts/${id}",
@@ -6786,7 +7631,7 @@
   },
   {
    "file": "frontend/src/api/community.ts",
-   "line": 146,
+   "line": 150,
    "method": "POST",
    "path": "/api/community/posts/{p}/like",
    "rawPath": "/community/posts/${postId}/like",
@@ -6794,16 +7639,8 @@
   },
   {
    "file": "frontend/src/api/community.ts",
-   "line": 150,
-   "method": "GET",
-   "path": "/api/community/posts/{p}/comments",
-   "rawPath": "/community/posts/${postId}/comments",
-   "kind": "request"
-  },
-  {
-   "file": "frontend/src/api/community.ts",
    "line": 154,
-   "method": "POST",
+   "method": "GET",
    "path": "/api/community/posts/{p}/comments",
    "rawPath": "/community/posts/${postId}/comments",
    "kind": "request"
@@ -6811,6 +7648,14 @@
   {
    "file": "frontend/src/api/community.ts",
    "line": 158,
+   "method": "POST",
+   "path": "/api/community/posts/{p}/comments",
+   "rawPath": "/community/posts/${postId}/comments",
+   "kind": "request"
+  },
+  {
+   "file": "frontend/src/api/community.ts",
+   "line": 162,
    "method": "DELETE",
    "path": "/api/community/comments/{p}",
    "rawPath": "/community/comments/${commentId}",
@@ -6818,7 +7663,7 @@
   },
   {
    "file": "frontend/src/api/community.ts",
-   "line": 162,
+   "line": 166,
    "method": "GET",
    "path": "/api/community/hot",
    "rawPath": "/community/hot",
@@ -6826,7 +7671,7 @@
   },
   {
    "file": "frontend/src/api/community.ts",
-   "line": 170,
+   "line": 174,
    "method": "GET",
    "path": "/api/community/recommend",
    "rawPath": "/community/recommend",
@@ -7018,7 +7863,7 @@
   },
   {
    "file": "frontend/src/api/emotion.ts",
-   "line": 48,
+   "line": 118,
    "method": "POST",
    "path": "/api/emotions/record",
    "rawPath": "/emotions/record",
@@ -7026,7 +7871,7 @@
   },
   {
    "file": "frontend/src/api/emotion.ts",
-   "line": 57,
+   "line": 132,
    "method": "POST",
    "path": "/api/emotions/record/batch",
    "rawPath": "/emotions/record/batch",
@@ -7034,7 +7879,7 @@
   },
   {
    "file": "frontend/src/api/emotion.ts",
-   "line": 62,
+   "line": 137,
    "method": "GET",
    "path": "/api/emotions/history",
    "rawPath": "/emotions/history",
@@ -7042,7 +7887,7 @@
   },
   {
    "file": "frontend/src/api/emotion.ts",
-   "line": 67,
+   "line": 142,
    "method": "PUT",
    "path": "/api/emotions/{p}/resolve",
    "rawPath": "/emotions/${id}/resolve",
@@ -7050,7 +7895,7 @@
   },
   {
    "file": "frontend/src/api/emotion.ts",
-   "line": 72,
+   "line": 147,
    "method": "GET",
    "path": "/api/emotions/stats",
    "rawPath": "/emotions/stats",
@@ -7058,10 +7903,34 @@
   },
   {
    "file": "frontend/src/api/emotion.ts",
-   "line": 77,
+   "line": 152,
+   "method": "GET",
+   "path": "/api/emotions/rhythm",
+   "rawPath": "/emotions/rhythm",
+   "kind": "request"
+  },
+  {
+   "file": "frontend/src/api/emotion.ts",
+   "line": 157,
    "method": "DELETE",
    "path": "/api/emotions/clear",
    "rawPath": "/emotions/clear",
+   "kind": "request"
+  },
+  {
+   "file": "frontend/src/api/enterprise.ts",
+   "line": 60,
+   "method": "GET",
+   "path": "/api/enterprise/overview",
+   "rawPath": "/enterprise/overview",
+   "kind": "request"
+  },
+  {
+   "file": "frontend/src/api/enterprise.ts",
+   "line": 64,
+   "method": "PUT",
+   "path": "/api/enterprise/profile",
+   "rawPath": "/enterprise/profile",
    "kind": "request"
   },
   {
@@ -8282,7 +9151,15 @@
   },
   {
    "file": "frontend/src/api/plan.ts",
-   "line": 285,
+   "line": 315,
+   "method": "GET",
+   "path": "/api/plan/achievement",
+   "rawPath": "/plan/achievement",
+   "kind": "request"
+  },
+  {
+   "file": "frontend/src/api/plan.ts",
+   "line": 325,
    "method": "GET",
    "path": "/api/plan/reminders",
    "rawPath": "/plan/reminders",
@@ -8290,7 +9167,7 @@
   },
   {
    "file": "frontend/src/api/plan.ts",
-   "line": 318,
+   "line": 358,
    "method": "GET",
    "path": "/api/plan/weekly-report",
    "rawPath": "/plan/weekly-report",
@@ -8298,7 +9175,7 @@
   },
   {
    "file": "frontend/src/api/plan.ts",
-   "line": 338,
+   "line": 378,
    "method": "GET",
    "path": "/api/plan/insights",
    "rawPath": "/plan/insights",
@@ -8306,7 +9183,7 @@
   },
   {
    "file": "frontend/src/api/plan.ts",
-   "line": 356,
+   "line": 396,
    "method": "POST",
    "path": "/api/plan/ai-suggest",
    "rawPath": "/plan/ai-suggest",
@@ -8314,7 +9191,7 @@
   },
   {
    "file": "frontend/src/api/plan.ts",
-   "line": 370,
+   "line": 410,
    "method": "POST",
    "path": "/api/plan/generate",
    "rawPath": "/plan/generate",
@@ -8322,7 +9199,7 @@
   },
   {
    "file": "frontend/src/api/plan.ts",
-   "line": 391,
+   "line": 431,
    "method": "POST",
    "path": "/api/plan/plans/{p}/rebalance",
    "rawPath": "/plan/plans/${plan_id}/rebalance",
@@ -8330,7 +9207,7 @@
   },
   {
    "file": "frontend/src/api/plan.ts",
-   "line": 395,
+   "line": 435,
    "method": "POST",
    "path": "/api/plan/checkins/{p}/share",
    "rawPath": "/plan/checkins/${checkin_id}/share",
@@ -8410,7 +9287,7 @@
   },
   {
    "file": "frontend/src/api/portfolio.ts",
-   "line": 18,
+   "line": 21,
    "method": "GET",
    "path": "/api/portfolio/certificates",
    "rawPath": "/portfolio/certificates",
@@ -8418,7 +9295,7 @@
   },
   {
    "file": "frontend/src/api/portfolio.ts",
-   "line": 22,
+   "line": 25,
    "method": "POST",
    "path": "/api/portfolio/certificates",
    "rawPath": "/portfolio/certificates",
@@ -8426,7 +9303,7 @@
   },
   {
    "file": "frontend/src/api/portfolio.ts",
-   "line": 26,
+   "line": 29,
    "method": "PUT",
    "path": "/api/portfolio/certificates/{p}",
    "rawPath": "/portfolio/certificates/${id}",
@@ -8434,7 +9311,7 @@
   },
   {
    "file": "frontend/src/api/portfolio.ts",
-   "line": 30,
+   "line": 33,
    "method": "DELETE",
    "path": "/api/portfolio/certificates/{p}",
    "rawPath": "/portfolio/certificates/${id}",
@@ -8442,7 +9319,7 @@
   },
   {
    "file": "frontend/src/api/portfolio.ts",
-   "line": 42,
+   "line": 57,
    "method": "GET",
    "path": "/api/portfolio/certificates/admin/list",
    "rawPath": "/portfolio/certificates/admin/list",
@@ -8450,7 +9327,7 @@
   },
   {
    "file": "frontend/src/api/portfolio.ts",
-   "line": 46,
+   "line": 61,
    "method": "POST",
    "path": "/api/portfolio/certificates/{p}/review",
    "rawPath": "/portfolio/certificates/${id}/review",
@@ -8458,7 +9335,23 @@
   },
   {
    "file": "frontend/src/api/portfolio.ts",
-   "line": 60,
+   "line": 76,
+   "method": "GET",
+   "path": "/api/portfolio/certificates/admin/stats",
+   "rawPath": "/portfolio/certificates/admin/stats",
+   "kind": "request"
+  },
+  {
+   "file": "frontend/src/api/portfolio.ts",
+   "line": 81,
+   "method": "POST",
+   "path": "/api/portfolio/certificates/{p}/ai-review",
+   "rawPath": "/portfolio/certificates/${id}/ai-review",
+   "kind": "request"
+  },
+  {
+   "file": "frontend/src/api/portfolio.ts",
+   "line": 95,
    "method": "GET",
    "path": "/api/portfolio/resumes",
    "rawPath": "/portfolio/resumes",
@@ -8466,7 +9359,7 @@
   },
   {
    "file": "frontend/src/api/portfolio.ts",
-   "line": 64,
+   "line": 99,
    "method": "POST",
    "path": "/api/portfolio/resumes",
    "rawPath": "/portfolio/resumes",
@@ -8474,7 +9367,7 @@
   },
   {
    "file": "frontend/src/api/portfolio.ts",
-   "line": 68,
+   "line": 103,
    "method": "PUT",
    "path": "/api/portfolio/resumes/{p}/current",
    "rawPath": "/portfolio/resumes/${id}/current",
@@ -8482,7 +9375,7 @@
   },
   {
    "file": "frontend/src/api/portfolio.ts",
-   "line": 72,
+   "line": 107,
    "method": "DELETE",
    "path": "/api/portfolio/resumes/{p}",
    "rawPath": "/portfolio/resumes/${id}",
@@ -8490,7 +9383,7 @@
   },
   {
    "file": "frontend/src/api/portfolio.ts",
-   "line": 149,
+   "line": 184,
    "method": "GET",
    "path": "/api/portfolio/resume/options",
    "rawPath": "/portfolio/resume/options",
@@ -8498,7 +9391,7 @@
   },
   {
    "file": "frontend/src/api/portfolio.ts",
-   "line": 164,
+   "line": 199,
    "method": "GET",
    "path": "/api/portfolio/resume/template-preview",
    "rawPath": "/portfolio/resume/template-preview",
@@ -8506,7 +9399,7 @@
   },
   {
    "file": "frontend/src/api/portfolio.ts",
-   "line": 178,
+   "line": 213,
    "method": "POST",
    "path": "/api/portfolio/resume/match",
    "rawPath": "/portfolio/resume/match",
@@ -8514,7 +9407,7 @@
   },
   {
    "file": "frontend/src/api/portfolio.ts",
-   "line": 184,
+   "line": 219,
    "method": "POST",
    "path": "/api/portfolio/resume/generate",
    "rawPath": "/portfolio/resume/generate",
@@ -9019,7 +9912,7 @@
   {
    "file": "frontend/src/api/upload.ts",
    "line": 10,
-   "method": "GET",
+   "method": "POST",
    "path": "/api/upload",
    "rawPath": "/api/upload",
    "kind": "fetch"
@@ -9049,17 +9942,41 @@
    "kind": "request"
   },
   {
-   "file": "frontend/src/components/agent/ChatPanel.vue",
-   "line": 1007,
+   "file": "frontend/src/api/workflow.ts",
+   "line": 70,
    "method": "GET",
+   "path": "/api/plan/workflow",
+   "rawPath": "/plan/workflow",
+   "kind": "request"
+  },
+  {
+   "file": "frontend/src/api/workflow.ts",
+   "line": 74,
+   "method": "POST",
+   "path": "/api/plan/workflow/nodes",
+   "rawPath": "/plan/workflow/nodes",
+   "kind": "request"
+  },
+  {
+   "file": "frontend/src/api/workflow.ts",
+   "line": 78,
+   "method": "POST",
+   "path": "/api/plan/workflow/edges",
+   "rawPath": "/plan/workflow/edges",
+   "kind": "request"
+  },
+  {
+   "file": "frontend/src/components/agent/ChatPanel.vue",
+   "line": 1042,
+   "method": "POST",
    "path": "/api/upload",
    "rawPath": "/api/upload",
    "kind": "fetch"
   },
   {
    "file": "frontend/src/components/agent/ChatPanel.vue",
-   "line": 1154,
-   "method": "GET",
+   "line": 1193,
+   "method": "POST",
    "path": "/api/agent/conversations/{p}/messages",
    "rawPath": "/api/agent/conversations/${cid}/messages",
    "kind": "fetch"
@@ -9083,7 +10000,7 @@
   {
    "file": "frontend/src/components/upload/UploadBtn.vue",
    "line": 54,
-   "method": "GET",
+   "method": "POST",
    "path": "/api/upload",
    "rawPath": "/api/upload",
    "kind": "fetch"
@@ -9091,7 +10008,7 @@
   {
    "file": "frontend/src/composables/useAiAnalysis.ts",
    "line": 37,
-   "method": "GET",
+   "method": "POST",
    "path": "/api/agent/chat",
    "rawPath": "/api/agent/chat",
    "kind": "fetch"
@@ -9099,7 +10016,7 @@
   {
    "file": "frontend/src/composables/useMediaRecorder.ts",
    "line": 76,
-   "method": "GET",
+   "method": "POST",
    "path": "/api/agent/speech-to-text",
    "rawPath": "/api/agent/speech-to-text",
    "kind": "fetch"
@@ -9161,12 +10078,185 @@
    "kind": "request"
   },
   {
+   "file": "frontend/src/views/admin/AiAdminPage.vue",
+   "line": 1097,
+   "method": "GET",
+   "path": "/api/admin/ai/providers",
+   "rawPath": "/admin/ai/providers",
+   "kind": "request"
+  },
+  {
+   "file": "frontend/src/views/admin/AiAdminPage.vue",
+   "line": 1107,
+   "method": "GET",
+   "path": "/api/admin/ai/routes",
+   "rawPath": "/admin/ai/routes",
+   "kind": "request"
+  },
+  {
+   "file": "frontend/src/views/admin/AiAdminPage.vue",
+   "line": 1170,
+   "method": "PUT",
+   "path": "/api/admin/ai/providers/{p}",
+   "rawPath": "/admin/ai/providers/${providerForm.id}",
+   "kind": "request"
+  },
+  {
+   "file": "frontend/src/views/admin/AiAdminPage.vue",
+   "line": 1172,
+   "method": "POST",
+   "path": "/api/admin/ai/providers",
+   "rawPath": "/admin/ai/providers",
+   "kind": "request"
+  },
+  {
+   "file": "frontend/src/views/admin/AiAdminPage.vue",
+   "line": 1187,
+   "method": "POST",
+   "path": "/api/admin/ai/providers/{p}/test",
+   "rawPath": "/admin/ai/providers/${row.id}/test",
+   "kind": "request"
+  },
+  {
+   "file": "frontend/src/views/admin/AiAdminPage.vue",
+   "line": 1199,
+   "method": "POST",
+   "path": "/api/admin/ai/providers/{p}/activate",
+   "rawPath": "/admin/ai/providers/${row.id}/activate",
+   "kind": "request"
+  },
+  {
+   "file": "frontend/src/views/admin/AiAdminPage.vue",
+   "line": 1215,
+   "method": "DELETE",
+   "path": "/api/admin/ai/providers/{p}",
+   "rawPath": "/admin/ai/providers/${row.id}",
+   "kind": "request"
+  },
+  {
+   "file": "frontend/src/views/admin/AiAdminPage.vue",
+   "line": 1225,
+   "method": "PUT",
+   "path": "/api/admin/ai/routes",
+   "rawPath": "/admin/ai/routes",
+   "kind": "request"
+  },
+  {
    "file": "frontend/src/views/admin/SettingPage.vue",
    "line": 1625,
-   "method": "GET",
+   "method": "POST",
    "path": "/api/agent/chat",
    "rawPath": "/api/agent/chat",
    "kind": "fetch"
+  }
+ ],
+ "literals": [
+  {
+   "path": "/api/admin/system/backups/{p}",
+   "files": [
+    "frontend/src/api/adminService.ts"
+   ]
+  },
+  {
+   "path": "/api/agent-actions/proactive/act",
+   "files": [
+    "frontend/src/api/agent.ts"
+   ]
+  },
+  {
+   "path": "/api/agent/chat",
+   "files": [
+    "frontend/src/api/agent.ts",
+    "frontend/src/composables/useAiAnalysis.ts",
+    "frontend/src/views/admin/SettingPage.vue"
+   ]
+  },
+  {
+   "path": "/api/agent/conversations/{p}/messages",
+   "files": [
+    "frontend/src/components/agent/ChatPanel.vue",
+    "frontend/src/components/agent/VoiceCallOverlay.vue"
+   ]
+  },
+  {
+   "path": "/api/agent/daily-report",
+   "files": [
+    "frontend/src/api/agent.ts"
+   ]
+  },
+  {
+   "path": "/api/agent/proactive",
+   "files": [
+    "frontend/src/api/agent.ts"
+   ]
+  },
+  {
+   "path": "/api/agent/proactive/insight",
+   "files": [
+    "frontend/src/api/agent.ts"
+   ]
+  },
+  {
+   "path": "/api/agent/recommendations",
+   "files": [
+    "frontend/src/api/agent.ts"
+   ]
+  },
+  {
+   "path": "/api/agent/speech-to-text",
+   "files": [
+    "frontend/src/composables/useMediaRecorder.ts"
+   ]
+  },
+  {
+   "path": "/api/campus/embed",
+   "files": [
+    "frontend/src/api/campus.ts"
+   ]
+  },
+  {
+   "path": "/api/care-center/export/{p}.csv",
+   "files": [
+    "frontend/src/api/careAi.ts"
+   ]
+  },
+  {
+   "path": "/api/care-center/realtime/stream",
+   "files": [
+    "frontend/src/api/careCenter.ts"
+   ]
+  },
+  {
+   "path": "/api/files/root/xx",
+   "files": [
+    "frontend/src/utils/messageAttach.ts"
+   ]
+  },
+  {
+   "path": "/api/messages/ws",
+   "files": [
+    "frontend/src/composables/useUnreadSummary.ts"
+   ]
+  },
+  {
+   "path": "/api/realtime/stream",
+   "files": [
+    "frontend/src/utils/realtime.ts"
+   ]
+  },
+  {
+   "path": "/api/upload",
+   "files": [
+    "frontend/src/api/upload.ts",
+    "frontend/src/components/agent/ChatPanel.vue",
+    "frontend/src/components/upload/UploadBtn.vue"
+   ]
+  },
+  {
+   "path": "/api/upload/chat-file",
+   "files": [
+    "frontend/src/api/upload.ts"
+   ]
   }
  ]
 }

@@ -59,6 +59,19 @@ public class AdminUsersController {
         return adminUserService.updateStudent(studentId, req);
     }
 
+    @GetMapping("/api/admin/enterprises")
+    public Map<String, Object> listEnterprises(@RequestParam(name = "search", required = false) String search) {
+        return adminUserService.listEnterprises(search);
+    }
+
+    @PutMapping("/api/admin/enterprises/{user_id}")
+    public Map<String, Object> updateEnterprise(@PathVariable("user_id") int userId,
+                                                 @RequestBody Map<String, Object> body) {
+        String companyName = body.get("company_name") == null ? null : String.valueOf(body.get("company_name"));
+        String websiteUrl = body.get("website_url") == null ? null : String.valueOf(body.get("website_url"));
+        return adminUserService.updateEnterprise(userId, companyName, websiteUrl);
+    }
+
     @PutMapping("/api/admin/users/{user_id}/status")
     public Map<String, Object> setStatus(@PathVariable("user_id") int userId,
                                          @RequestBody UserStatusRequest body,

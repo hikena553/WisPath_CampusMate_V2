@@ -2,6 +2,7 @@ package com.mian02.campus.module.plan.controller;
 
 import com.mian02.campus.infra.security.AuthenticatedUser;
 import com.mian02.campus.module.plan.service.PlanService;
+import com.mian02.campus.module.plan.service.TodayAchievementService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -24,6 +25,7 @@ import java.util.Map;
 public class PlanController {
 
     private final PlanService planService;
+    private final TodayAchievementService todayAchievementService;
 
     // ==================== 长期目标 ====================
 
@@ -150,6 +152,12 @@ public class PlanController {
     @GetMapping("/today")
     public List<Map<String, Object>> today(Authentication authentication) {
         return planService.today(userId(authentication));
+    }
+
+    /** 今日达标聚合：综合评分 / 五项完成度 / 工作流步骤 / 连续达标天数 */
+    @GetMapping("/achievement")
+    public Map<String, Object> achievement(Authentication authentication) {
+        return todayAchievementService.achievement(userId(authentication));
     }
 
     // ==================== 阶段闯关 ====================

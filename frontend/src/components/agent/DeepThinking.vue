@@ -70,7 +70,7 @@ function renderThinking(text: string): string {
 .deep-thinking {
   margin-bottom: 8px;
   border-left: 3px solid #e6a23c;
-  background: #fffbf0;
+  background: transparent;
   border-radius: 6px;
   overflow: hidden;
 }
@@ -103,8 +103,8 @@ function renderThinking(text: string): string {
 .dt-content {
   font-size: 13px;
   line-height: 1.5;
-  color: #8c6a1e;
-  background: rgba(255,255,255,0.6);
+  color: var(--text-secondary);
+  background: transparent;
   padding: 8px 10px;
   border-radius: 4px;
 }

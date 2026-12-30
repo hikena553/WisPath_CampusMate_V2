@@ -1,4 +1,5 @@
 from app.models.user import User, UserRole
+from app.models.school import School
 from app.models.campus import CampusScenery, CampusImpressionItem
 from app.models.campus_social import (
     CampusArticleSocial,
@@ -99,3 +100,5 @@ from app.models.schedule_change import (  # noqa: F401
 )
 
 from app.models.rate_limit import RateLimitHit  # noqa: F401
+
+from app.models.career import JobApplication, JobPlatform  # noqa: F401

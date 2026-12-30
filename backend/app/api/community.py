@@ -113,6 +113,8 @@ def _post_out(db: Session, p: CommunityPost, current_user: User, with_content: b
         liked=liked,
         images=p.images,
         cover_image=_cover_image_for(p),
+        summary=p.summary,
+        summary_ai=bool(p.summary_ai),
         circle_id=p.circle_id,
         circle_name=(
             db.query(CommunityCircle.name).filter(CommunityCircle.id == p.circle_id).scalar()
@@ -419,10 +421,21 @@ async def get_post_summary(
     if not post:
         raise HTTPException(404, "帖子不存在")
     result = await build_post_summary(post)
-    # 原文里抓到的封面图顺手回填到帖子：卡片下次加载就能显示图，而不是文字封面
+    # 摘要与原文封面顺手落库：列表/详情直接读库秒开，不再每次点进详情才抓原文
+    summary = (result.get("summary") or "").strip() or None
+    if summary and len(summary) > 640:
+        summary = summary[:640]
+    ai = bool(result.get("ai_generated"))
     cover = (result.get("cover_image") or "").strip()
+    changed = False
+    if post.summary != summary or bool(post.summary_ai) != ai:
+        post.summary = summary
+        post.summary_ai = ai
+        changed = True
     if cover and (post.images or "").strip() in ("", "[]"):
         post.images = json.dumps([cover], ensure_ascii=False)
+        changed = True
+    if changed:
         db.commit()
     return result
 

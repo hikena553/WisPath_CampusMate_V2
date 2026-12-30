@@ -561,10 +561,11 @@ watch(isMobile, () => closeNewTaskPanel())
 .toggle-icon { display: flex; width: 17px; height: 17px; }
 .toggle-icon svg { width: 100%; height: 100%; display: block; }
 .header-actions { display: flex; flex-direction: column; gap: 4px; width: 100%; }
-.search-input :deep(.el-input__wrapper) { border-radius: 6px; background: #f0f0f0; box-shadow: none; border: 1px solid transparent; padding: 0 6px; min-height: 24px; }
-.search-input :deep(.el-input__inner) { font-size: 11px; height: 22px; }
-.search-input :deep(.el-input__prefix) { font-size: 12px; }
-.search-input :deep(.el-input__wrapper:hover) { border-color: #e0e0e0; }
+.search-input :deep(.el-input__wrapper) { border-radius: 6px; background: var(--bg-secondary); box-shadow: none; border: 1px solid var(--border-color); padding: 0 6px; min-height: 24px; }
+.search-input :deep(.el-input__inner) { font-size: 11px; height: 22px; color: var(--text-primary); }
+.search-input :deep(.el-input__inner::placeholder) { color: var(--text-placeholder); }
+.search-input :deep(.el-input__prefix) { font-size: 12px; color: var(--text-secondary); }
+.search-input :deep(.el-input__wrapper:hover) { border-color: var(--border-color); }
 .search-input :deep(.el-input__wrapper.is-focus) { border-color: #6366f1; box-shadow: 0 0 0 2px rgba(99,102,241,.08); }
 .search-wrap { position: relative; width: 100%; }
 .search-summary {
@@ -779,15 +780,16 @@ watch(isMobile, () => closeNewTaskPanel())
     min-height: 42px;
     padding: 0 10px;
     border-radius: 12px;
-    background: #f4f5f7;
-    border: 1px solid #eceef2;
+    background: var(--bg-secondary);
+    border: 1px solid var(--border-color);
   }
-  .search-input :deep(.el-input__inner) { height: 40px; font-size: 14px; }
-  .search-input :deep(.el-input__prefix) { font-size: 16px; color: #9aa0a6; margin-right: 2px; }
-  .search-input :deep(.el-input__suffix) { font-size: 15px; color: #b0b3b8; }
-  .search-input :deep(.el-input__wrapper:hover) { border-color: #e2e4ea; }
+  .search-input :deep(.el-input__inner) { height: 40px; font-size: 14px; color: var(--text-primary); }
+  .search-input :deep(.el-input__inner::placeholder) { color: var(--text-placeholder); }
+  .search-input :deep(.el-input__prefix) { font-size: 16px; color: var(--text-secondary); margin-right: 2px; }
+  .search-input :deep(.el-input__suffix) { font-size: 15px; color: var(--text-muted); }
+  .search-input :deep(.el-input__wrapper:hover) { border-color: var(--border-color); }
   .search-input :deep(.el-input__wrapper.is-focus) {
-    background: #fff;
+    background: var(--bg-card);
     border-color: #6366f1;
     box-shadow: 0 0 0 3px rgba(99,102,241,.12);
   }

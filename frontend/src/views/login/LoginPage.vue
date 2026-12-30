@@ -211,6 +211,8 @@ import { ElMessage } from 'element-plus'
 import { getQqAuthorizeUrl, loginApi, phoneLoginApi, quickLoginApi, sendSmsCode } from '@/api/auth'
 import { useAuthStore } from '@/stores/auth'
 import { useSiteConfig } from '@/composables/useSiteConfig'
+import { useResponsive } from '@/composables/useResponsive'
+import { roleHomeRoute } from '@/utils/home'
 import LegalDoc from './LegalDoc.vue'
 import {
   clearQuickAccount,
@@ -230,6 +232,7 @@ import { THIRD_PARTY_AUTH_ENABLED } from '@/utils/features'
 const router = useRouter()
 const route = useRoute()
 const auth = useAuthStore()
+const { isMobile } = useResponsive()
 const { siteName, siteMascot } = useSiteConfig()
 /** 第三方登录开关（短信 / QQ 互联申请期间关闭） */
 const thirdPartyAuthEnabled = THIRD_PARTY_AUTH_ENABLED
@@ -306,8 +309,6 @@ watch(
   { immediate: true }
 )
 
-const roleMap: Record<string, string> = { student: '/student', admin: '/admin' }
-
 function afterLogin(res: any) {
   // 同一会话只处理一次登录结果：回车与按钮点击可能并发触发，避免重复提示
   if (loginCommitted) return
@@ -316,7 +317,7 @@ function afterLogin(res: any) {
   saveQuickAccountFromLogin(res)
   clearPendingPasswordReset()
   pendingReset.value = null
-  router.replace(roleMap[res.user.role] || '/student')
+  router.replace(roleHomeRoute(res.user.role, isMobile.value))
   window.clearTimeout(toastTimer)
   toastTimer = window.setTimeout(() => {
     // 初始密码提醒由页面顶部的常驻提示条承担，这里只报登录成功，避免同屏两条提示

@@ -64,6 +64,9 @@ class CommunityPostOut(BaseModel):
     images: list[str] = []
     # 服务端统一算好的封面：列表卡片与详情左栏同源，避免正文被截断后两边取图不一致
     cover_image: str | None = None
+    # 预生成摘要：入库时预热并落库，列表/详情直接读，避免点进详情才抓原文
+    summary: str | None = None
+    summary_ai: bool = False
     circle_id: int | None = None
     circle_name: str | None = None
 

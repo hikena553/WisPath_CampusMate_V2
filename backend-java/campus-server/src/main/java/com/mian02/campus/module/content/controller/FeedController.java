@@ -35,7 +35,10 @@ public class FeedController {
                                           @RequestParam(value = "limit", defaultValue = "20") int limit,
                                           @RequestParam(value = "q", defaultValue = "") String q,
                                           Authentication authentication) {
-        return feedService.list(isAdmin(authentication), sourceType, accountId, limit, q);
+        AuthenticatedUser user = principal(authentication);
+        boolean admin = isAdmin(authentication);
+        Integer userId = !admin && user != null ? (int) user.id() : null;
+        return feedService.list(admin, userId, sourceType, accountId, limit, q);
     }
 
     @GetMapping("/accounts")
@@ -76,6 +79,11 @@ public class FeedController {
             return false;
         }
         return user.role() != null && "ADMIN".equalsIgnoreCase(user.role());
+    }
+
+    static AuthenticatedUser principal(Authentication authentication) {
+        Object principal = authentication == null ? null : authentication.getPrincipal();
+        return principal instanceof AuthenticatedUser user ? user : null;
     }
 
     static void requireAdmin(Authentication authentication) {

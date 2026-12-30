@@ -36,4 +36,12 @@ public class CampusImpressionItem {
 
     @TableField("fetched_at")
     private String fetchedAt;
+
+    /** 归属类型：school / enterprise */
+    @TableField("owner_type")
+    private String ownerType;
+
+    /** 归属 ID：school 为 school_id，enterprise 为 user_id */
+    @TableField("owner_id")
+    private Integer ownerId;
 }

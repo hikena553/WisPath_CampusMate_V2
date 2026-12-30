@@ -275,6 +275,46 @@ export function getToday() {
   return request.get<TodayTask[]>('/plan/today')
 }
 
+// ---------- 今日达标 ----------
+export type AchievementStatus = 'achieved' | 'ongoing' | 'pending'
+
+export interface AchievementItem {
+  key: string
+  label: string
+  score: number
+  max: number
+  text: string
+  hint: string
+  done: boolean
+  action: string
+}
+
+export interface AchievementStep {
+  key: string
+  label: string
+  done: boolean
+  hint: string
+  action: string
+}
+
+export interface TodayAchievement {
+  date: string
+  score: number
+  target_score: number
+  status: AchievementStatus
+  status_label: string
+  streak_days: number
+  items: AchievementItem[]
+  workflow: AchievementStep[]
+  metrics: Record<string, number | boolean>
+  generated_at: string
+}
+
+/** 今日达标聚合：综合评分 / 五项完成度 / 工作流步骤 / 连续达标天数 */
+export function getTodayAchievement() {
+  return request.get<TodayAchievement>('/plan/achievement')
+}
+
 // ---------- 提醒与洞察 ----------
 export interface PlanRemindersResult {
   triggered: string[]

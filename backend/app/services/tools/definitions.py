@@ -365,6 +365,262 @@ TOOL_DEFINITIONS = [
             "parameters": {"type": "object", "properties": {}}
         }
     },
+    # ============ 就业投递（求职中心）：平台 / 招考公告 / 我的投递 ============
+    {
+        "type": "function",
+        "function": {
+            "name": "query_job_platforms",
+            "description": "查询学生端可用的就业平台（BOSS直聘、国聘、前程无忧、国家学生就业服务平台、兼职外包平台等），返回分类、入口链接与搜索模板。当学生问'有哪些就业平台''去哪里投简历''招考/兼职平台有哪些'时调用",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "category": {"type": "string", "enum": ["all", "comprehensive", "soe", "campus", "gig"], "description": "平台分类：comprehensive综合招聘/soe央国企/campus就业服务/gig兼职外包，默认all"}
+                }
+            }
+        }
+    },
+    {
+        "type": "function",
+        "function": {
+            "name": "recommend_job_notices",
+            "description": "查询已审核发布的招考公告（央企/国企/事业编/公务员等）与公开兼职接单信息。当学生问'最近有什么招考公告''适合我的事业编/国企公告''有什么兼职可以接'时调用",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "notice_type": {"type": "string", "enum": ["all", "career", "gig"], "description": "all全部 / career招考公告 / gig兼职接单，默认all"},
+                    "keyword": {"type": "string", "description": "关键词（岗位、单位、地区等），可选"},
+                    "limit": {"type": "integer", "description": "返回条数，默认10，最大20"}
+                }
+            }
+        }
+    },
+    {
+        "type": "function",
+        "function": {
+            "name": "query_my_applications",
+            "description": "查询学生自己的投递记录与统计（总数、已投递、回复率、各状态数量）。当学生问'我的投递''我投了哪些''投递进度怎么样''有几个面试'时调用",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "status": {"type": "string", "enum": ["todo", "applied", "viewed", "interview", "offer", "rejected", "archived"], "description": "按状态筛选，可选"}
+                }
+            }
+        }
+    },
+    {
+        "type": "function",
+        "function": {
+            "name": "create_job_application",
+            "description": "在指定就业平台创建一条投递任务（记录岗位、企业、城市、所用简历），返回平台入口链接；学生确认要投递/投简历时调用。需要学生明确岗位名称与平台",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "platform_name": {"type": "string", "description": "平台名称（支持模糊，如 BOSS直聘、国聘、前程无忧）"},
+                    "platform_id": {"type": "integer", "description": "平台 ID（可先调用 query_job_platforms 获取），与 platform_name 二选一"},
+                    "job_title": {"type": "string", "description": "投递岗位名称"},
+                    "company": {"type": "string", "description": "企业/单位名称，可选"},
+                    "city": {"type": "string", "description": "工作城市，可选"},
+                    "resume_filename": {"type": "string", "description": "使用的简历文件名，可选"},
+                    "status": {"type": "string", "enum": ["todo", "applied"], "description": "初始状态：todo待投递（默认）/ applied已投递"},
+                    "note": {"type": "string", "description": "备注，可选"}
+                },
+                "required": ["job_title"]
+            }
+        }
+    },
+    {
+        "type": "function",
+        "function": {
+            "name": "update_job_application_status",
+            "description": "更新某条投递记录的状态（例如投递完成改为 applied、收到面试改为 interview、拿到 offer 改为 offer）。当学生说'我投完了''把那条改成已投递''收到面试通知了'时调用",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "application_id": {"type": "integer", "description": "投递记录 ID（可先调用 query_my_applications 获取）"},
+                    "status": {"type": "string", "enum": ["todo", "applied", "viewed", "interview", "offer", "rejected", "archived"], "description": "新状态"},
+                    "note": {"type": "string", "description": "更新备注，可选"}
+                },
+                "required": ["application_id", "status"]
+            }
+        }
+    },
+    # ============ 阶段五：简历工具 / 兼职 / 情绪 / 材料 / 反馈 / 接管 UI ============
+    {
+        "type": "function",
+        "function": {
+            "name": "match_jobs",
+            "description": "按学生成长档案对岗位做匹配度评估（四维加权：技能/项目/学业/证书）。给了岗位参数就评估该岗位；什么都不给则在岗位库中挑出最匹配的 Top N 个岗位。当学生问'我适合什么岗位''我的简历和 Java 后端匹配吗''哪些岗位最适合我'时调用",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "job_key": {"type": "string", "description": "岗位 key（如 backend / frontend / algo / data / teacher / civil / soe / general 等），可先不填直接看推荐"},
+                    "industry": {"type": "string", "description": "行业 key（如 internet / ai / finance / education / hardware / design / public / medical / other），可选"},
+                    "custom_job": {"type": "string", "description": "岗位库里没有的自定义岗位名，可选"},
+                    "top_n": {"type": "integer", "description": "未指定岗位时返回的推荐条数，默认 5，最大 10"}
+                }
+            }
+        }
+    },
+    {
+        "type": "function",
+        "function": {
+            "name": "generate_resume",
+            "description": "基于学生成长档案（教育背景、项目、荣誉、证书、技能）生成简历草稿内容（不生成文件），返回目标岗位、匹配度、各板块内容与改进建议，供学生确认。当学生说'帮我写简历''生成一份简历''做一份针对后端开发的简历'时调用",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "job_key": {"type": "string", "description": "目标岗位 key，可先调用 match_jobs 获取"},
+                    "industry": {"type": "string", "description": "目标行业 key，可选"},
+                    "custom_job": {"type": "string", "description": "自定义岗位名，可选"},
+                    "template_key": {"type": "string", "description": "简历模板 key，默认 classic"},
+                    "objective": {"type": "string", "description": "自我评价（可选，不传则按档案自动生成）"}
+                }
+            }
+        }
+    },
+    {
+        "type": "function",
+        "function": {
+            "name": "export_resume",
+            "description": "把简历导出为 Word(docx) 或 PDF 文件，保存到上传目录并登记进「我的简历」。当学生确认简历草稿、说'导出简历''下载 PDF 简历''生成 Word 简历'时调用",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "job_key": {"type": "string", "description": "目标岗位 key，可选"},
+                    "industry": {"type": "string", "description": "目标行业 key，可选"},
+                    "custom_job": {"type": "string", "description": "自定义岗位名，可选"},
+                    "template_key": {"type": "string", "description": "简历模板 key，默认 classic"},
+                    "fmt": {"type": "string", "enum": ["docx", "pdf"], "description": "导出格式：docx 或 pdf，默认 docx"},
+                    "objective": {"type": "string", "description": "自我评价（可选）"}
+                }
+            }
+        }
+    },
+    {
+        "type": "function",
+        "function": {
+            "name": "query_gig_jobs",
+            "description": "查询已审核的公开兼职 / 外包接单信息（猪八戒、码市、程序员客栈、牛客等来源）。当学生问'有什么兼职可以做''最近有哪些外包单''找点兼职'时调用",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "keyword": {"type": "string", "description": "关键词（如 前端、设计、文案），可选"},
+                    "limit": {"type": "integer", "description": "返回条数，默认 10，最大 20"}
+                }
+            }
+        }
+    },
+    {
+        "type": "function",
+        "function": {
+            "name": "record_emotion",
+            "description": "把学生此刻的情绪记入情绪树洞（台账）。当学生在聊天中明确表达情绪（如'我今天好难过''压力好大''有点焦虑'）且适合记录时调用；需要从学生的话里提取 emotion、可选 note 与 trigger_tag",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "emotion": {"type": "string", "enum": ["happy", "surprised", "neutral", "sad", "fearful", "angry", "disgusted", "negative"], "description": "情绪标签：happy开心/surprised惊讶/neutral平静/sad难过/fearful害怕/angry生气/disgusted厌恶/negative低落"},
+                    "note": {"type": "string", "description": "情绪摘要 / 学生原话（最多 200 字，已脱敏）"},
+                    "trigger_tag": {"type": "string", "enum": ["study", "relation", "sleep", "family", "other"], "description": "触发事件：study学习压力/relation人际关系/sleep睡眠/family家庭/other其他，可选"},
+                    "confidence": {"type": "number", "description": "置信度 0~1，默认 1"}
+                },
+                "required": ["emotion"]
+            }
+        }
+    },
+    {
+        "type": "function",
+        "function": {
+            "name": "query_emotion_habits",
+            "description": "查询学生近 N 天的情绪节律与生活习性画像（情绪分布、逐日情绪曲线、触发事件、连续低落天数、打卡连击、专注时长、最近记录）。当学生问'我最近情绪怎么样''我的情绪节律''我为什么总是难过'时调用",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "days": {"type": "integer", "description": "统计天数 7~30，默认 14"}
+                }
+            }
+        }
+    },
+    {
+        "type": "function",
+        "function": {
+            "name": "query_materials",
+            "description": "查询学生自己的材料档案（证件、证明、成绩单、学籍材料）及归档状态。当学生问'我的材料档案''证明材料提交了吗''我的证件归档了吗'时调用",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "category": {"type": "string", "enum": ["all", "identity", "statement", "grade", "register", "other"], "description": "材料分类，默认 all"},
+                    "status": {"type": "string", "enum": ["pending", "approved", "rejected"], "description": "归档状态，可选"}
+                }
+            }
+        }
+    },
+    {
+        "type": "function",
+        "function": {
+            "name": "submit_feedback",
+            "description": "代学生提交一条意见反馈（问题反馈 / 功能建议 / 投诉 / 其他），管理员会在后台看到并回复。仅当学生明确要求提交反馈 / 提意见 / 投诉时调用",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "type": {"type": "string", "enum": ["bug", "feature", "complaint", "other"], "description": "反馈类型：bug问题反馈/feature功能建议/complaint投诉/other其他"},
+                    "title": {"type": "string", "description": "反馈标题，不填则取内容前 30 字"},
+                    "content": {"type": "string", "description": "反馈详细内容"},
+                    "contact": {"type": "string", "description": "联系方式（手机号/邮箱），可选"}
+                },
+                "required": ["content"]
+            }
+        }
+    },
+    {
+        "type": "function",
+        "function": {
+            "name": "ui_navigate",
+            "description": "接管界面：提议带学生跳转到指定页面（需学生在前端确认条点击允许后才执行）。当学生说'打开情绪树洞''去我的投递''带我去学习计划'时调用；target 必须是受支持的学生端路由",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "target": {"type": "string", "enum": ["/student/today", "/student/ai", "/student/emotion", "/student/growth", "/student/plan", "/student/materials", "/student/feedback", "/student/profile"], "description": "目标路由：/student/growth 可配合 payload.tab=applications|career|gig|platforms|resume"},
+                    "payload": {"type": "object", "description": "附加查询参数，如 {\"tab\": \"applications\"}"},
+                    "reason": {"type": "string", "description": "为什么要打开这个页面（给学生的说明）"}
+                },
+                "required": ["target"]
+            }
+        }
+    },
+    {
+        "type": "function",
+        "function": {
+            "name": "ui_open_dialog",
+            "description": "接管界面：提议打开学生端弹窗 / 抽屉（需学生确认后执行）。支持 resume-export（简历导出向导）、job-application（投递助手）、emotion-shredder（情绪回收站）。当学生说'打开投递助手''我要导出简历''帮我打开情绪回收站'时调用",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "target": {"type": "string", "enum": ["resume-export", "job-application", "emotion-shredder"], "description": "弹窗标识"},
+                    "payload": {"type": "object", "description": "预置参数（如 job_title / platform_name / note），可选"},
+                    "label": {"type": "string", "description": "确认条展示的动作名，可选"},
+                    "reason": {"type": "string", "description": "为什么要打开（给学生的说明）"}
+                },
+                "required": ["target"]
+            }
+        }
+    },
+    {
+        "type": "function",
+        "function": {
+            "name": "ui_prefill_form",
+            "description": "接管界面：提议打开表单并预填内容（需学生确认后执行，提交前仍由学生核对）。支持 job-application（投递助手：job_title/platform_name/company/city）与 ai-chat（AI 对话框：q）。当学生说'帮我填一条投递：Java开发 @ BOSS直聘''帮我问 AI 关于…'时调用",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "target": {"type": "string", "enum": ["job-application", "ai-chat"], "description": "目标表单"},
+                    "payload": {"type": "object", "description": "要预填的字段，如 {\"job_title\": \"Java 后端开发\", \"platform_name\": \"BOSS直聘\"}"},
+                    "label": {"type": "string", "description": "确认条展示的动作名，可选"},
+                    "reason": {"type": "string", "description": "说明，可选"}
+                },
+                "required": ["target", "payload"]
+            }
+        }
+    },
 ]
 
 

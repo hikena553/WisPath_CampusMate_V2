@@ -239,6 +239,8 @@ def _save_to_db(items: list[AnnouncementItem]) -> int:
                 url=it.url or "",
                 date=it.date,
                 fetched_at=now,
+                owner_type="school",
+                owner_id=1,
             ))
             inserted += 1
         db.commit()
@@ -291,7 +293,8 @@ def _load_impression_rows() -> list[dict]:
         ).all()
         return [
             {"source": r.source, "college_key": r.college_key, "title": r.title,
-             "image_url": r.image_url, "url": r.url, "date": r.date, "fetched_at": r.fetched_at}
+             "image_url": r.image_url, "url": r.url, "date": r.date, "fetched_at": r.fetched_at,
+             "owner_type": r.owner_type, "owner_id": r.owner_id}
             for r in rows
         ]
     finally:

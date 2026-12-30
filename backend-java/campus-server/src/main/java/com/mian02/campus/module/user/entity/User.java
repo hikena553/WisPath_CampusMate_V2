@@ -103,4 +103,16 @@ public class User {
 
     @TableField("last_active_at")
     private LocalDateTime lastActiveAt;
+
+    /** 所属学校（阶段三）：空 = 校外人员 / 企业 */
+    @TableField("school_id")
+    private Integer schoolId;
+
+    /** 企业名称（企业账号，阶段三） */
+    @TableField("company_name")
+    private String companyName;
+
+    /** 企业官网地址（企业账号，管理员维护） */
+    @TableField("website_url")
+    private String websiteUrl;
 }

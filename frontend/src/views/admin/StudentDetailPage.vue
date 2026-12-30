@@ -483,6 +483,7 @@ function evidenceSource(source: string) {
 const RECORD_TYPES: Record<string, string> = {
   honor: '荣誉', competition: '竞赛', practice: '实践', paper: '论文',
   project: '项目', certificate: '证书', other: '其他', internship: '实习', study: '学习',
+  care: '关怀留痕',
 }
 function recordType(t: string) { return RECORD_TYPES[t] || t }
 const BEHAVIOR_LABELS: Record<string, string> = {

@@ -1,15 +1,20 @@
 <template>
   <div class="admin-service-page platforms-page">
-    <header class="page-head">
+    <header v-if="!props.embedded" class="page-head">
       <div class="head-left">
         <h1>学习平台</h1>
-        <p>系统平台 + 学生自建平台；学生端按目录校验域名，把分钟/题数/成绩回填到学习计划。</p>
+        <p>系统平台 + 学生自建平台；学生端按目录校验域名，把分钟/题数/成绩回填到个人计划。</p>
       </div>
       <div class="head-actions">
         <el-button :loading="loading" @click="load">刷新</el-button>
         <el-button type="primary" @click="openCreate">新增平台</el-button>
       </div>
     </header>
+
+    <div v-if="props.embedded" class="pf-embedded-bar">
+      <el-button :loading="loading" @click="load">刷新</el-button>
+      <el-button type="primary" @click="openCreate">新增平台</el-button>
+    </div>
 
     <el-table :data="rows" v-loading="loading" stripe empty-text="暂无外部平台">
       <el-table-column prop="name" label="平台" min-width="160" show-overflow-tooltip />
@@ -96,6 +101,8 @@ import {
 } from '@/api/platform'
 
 type AdminForm = AdminPlatformPayload & { id: number }
+
+const props = withDefaults(defineProps<{ embedded?: boolean }>(), { embedded: false })
 
 const loading = ref(false)
 const saving = ref(false)
@@ -208,6 +215,7 @@ onMounted(load)
 <style scoped>
 .platforms-page { padding: 20px 24px; }
 .page-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; margin-bottom: 16px; }
+.pf-embedded-bar { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; }
 .head-left h1 { margin: 6px 0 4px; font-size: 22px; color: #111318; }
 .head-left p { margin: 0; color: #6b7280; font-size: 13px; }
 .head-actions { display: flex; gap: 8px; }

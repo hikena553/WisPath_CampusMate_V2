@@ -1,33 +1,5 @@
 <template>
   <div class="em-panel" :class="{ 'is-compact': compact }">
-    <!-- 移动端主视觉（桌面/弹窗里隐藏） -->
-    <div v-if="isMobile" class="emotion-hero">
-      <div class="hero-glow g1"></div>
-      <div class="hero-top">
-        <div class="hero-title-wrap">
-          <div class="hero-kicker">MOOD · 情绪树洞</div>
-          <h2 class="hero-title">把情绪说出来，轻轻放下</h2>
-          <p class="hero-sub">这里存放着你通话中流露的情绪，也可以向管理员求助</p>
-        </div>
-      </div>
-      <div class="hero-stats">
-        <div class="hs-item">
-          <span class="hs-num">{{ stats.total || 0 }}</span>
-          <span class="hs-label">情绪记录</span>
-        </div>
-        <div class="hs-sep"></div>
-        <div class="hs-item">
-          <span class="hs-num">{{ dominantEmotionLabel || '--' }}</span>
-          <span class="hs-label">近期主导</span>
-        </div>
-        <div class="hs-sep"></div>
-        <div class="hs-item">
-          <span class="hs-num">{{ positivePercent }}%</span>
-          <span class="hs-label">正向占比</span>
-        </div>
-      </div>
-    </div>
-
     <!-- 网页端：情绪回收站统计 -->
     <div v-if="!isMobile" class="em-stats">
       <StuStat label="情绪记录" :value="stats.total" unit="条" hint="近 30 天" tone="primary" />
@@ -54,6 +26,9 @@
           <span class="head-bar help-bar"></span>
           <span class="head-title">求助管理员</span>
           <span class="head-sub">有困难，找老师</span>
+          <el-button size="small" text type="primary" class="help-add" @click="goChat()">
+            <el-icon style="margin-right:2px"><ChatDotRound /></el-icon>和智能体聊一聊
+          </el-button>
           <el-button size="small" text type="primary" class="help-add" @click="openHelp">
             <el-icon style="margin-right:2px"><ChatDotRound /></el-icon>发起求助
           </el-button>
@@ -104,6 +79,7 @@
                 {{ r.label }}
                 <span v-if="r.confidence && r.confidence < 1" class="emo-conf">{{ Math.round(r.confidence * 100) }}%</span>
                 <span class="emo-src" :class="`src-${r.source || 'manual'}`">{{ sourceLabel(r.source) }}</span>
+                <span v-if="r.trigger_label" class="emo-trigger">{{ r.trigger_label }}</span>
               </div>
               <p v-if="r.note" class="emo-note">{{ r.note }}</p>
               <div class="emo-time">
@@ -138,19 +114,91 @@
           <span class="head-title">情绪画像</span>
           <span class="head-sub">近 30 天情绪构成</span>
         </div>
-        <div v-if="stats.breakdown?.length" class="emotion-bars">
-          <div v-for="b in breakdownDesc" :key="b.emotion" class="bar-row">
-            <span class="bar-emoji">{{ emoji(b.emotion) }}</span>
-            <span class="bar-label">{{ b.label }}</span>
-            <div class="bar-track">
-              <div class="bar-fill" :style="{ width: b.percent + '%', background: colorOf(b.emotion) }"></div>
+        <template v-if="breakdownDesc.length">
+          <div class="emotion-bars">
+            <div v-for="b in breakdownDesc" :key="b.emotion" class="bar-row">
+              <span class="bar-emoji">{{ emoji(b.emotion) }}</span>
+              <span class="bar-label">{{ b.label }}</span>
+              <div class="bar-track">
+                <div class="bar-fill" :style="{ width: b.percent + '%', background: colorOf(b.emotion) }"></div>
+              </div>
+              <span class="bar-num">{{ b.count }}</span>
             </div>
-            <span class="bar-num">{{ b.count }}</span>
           </div>
-        </div>
+          <div v-if="stats.triggers?.length" class="trigger-stats">
+            <span class="trigger-stats-label">常见触发</span>
+            <span v-for="t in stats.triggers.slice(0, 3)" :key="t.tag" class="trigger-pill">{{ t.label }} · {{ t.count }}</span>
+          </div>
+        </template>
         <div v-else class="empty-block">
           <div class="empty-emoji">🗑️</div>
           <div class="empty-msg">还没有情绪记录<br />去语音通话并开启摄像头，{{ agentName }}会帮你收集今天的情绪</div>
+        </div>
+      </div>
+
+      <!-- 情绪节律报告：情绪曲线 × 生活习性画像 × 高危时段（阶段二） -->
+      <div class="card rhythm-card">
+        <div class="card-head">
+          <span class="head-bar"></span>
+          <span class="head-title">情绪节律</span>
+          <span class="head-sub">近 {{ rhythm?.days || 14 }} 天 · 情绪 × 生活习性</span>
+        </div>
+        <template v-if="rhythm">
+          <div class="rhythm-curve" aria-label="情绪曲线">
+            <div
+              v-for="p in rhythm.curve" :key="p.iso_date" class="rhythm-col"
+              :title="p.count ? `${p.date} ${p.weekday}：${p.emotion_label || '—'}（${p.count} 条）· 专注 ${p.focus_minutes} 分钟` : `${p.date}：无记录`"
+            >
+              <div class="rhythm-bar-wrap">
+                <div
+                  class="rhythm-bar"
+                  :class="moodBarClass(p.score, p.count)"
+                  :style="{ height: moodBarHeight(p.score, p.count) }"
+                ></div>
+              </div>
+              <span class="rhythm-x">{{ p.date.slice(3) }}</span>
+            </div>
+          </div>
+          <div class="rhythm-legend">
+            <span><i class="dot pos"></i>积极</span>
+            <span><i class="dot mid"></i>平稳</span>
+            <span><i class="dot neg"></i>低落</span>
+            <span class="rhythm-legend-tip">柱子高度 = 当日情绪均值</span>
+          </div>
+
+          <div class="rhythm-habits">
+            <span class="rhythm-chip">作息 · {{ rhythm.habits.chronotype_label }}</span>
+            <span class="rhythm-chip">专注 {{ rhythm.habits.focus_minutes_7d }} 分钟</span>
+            <span class="rhythm-chip">打卡连击 {{ rhythm.habits.checkin_streak }} 天</span>
+            <span class="rhythm-chip">社交 {{ rhythm.habits.messages_7d }} 条</span>
+            <span
+              v-if="rhythm.habits.mood_delta !== null && rhythm.habits.mood_delta !== undefined"
+              class="rhythm-chip"
+              :class="rhythm.habits.mood_delta >= 0 ? 'is-up' : 'is-down'"
+            >情绪较上周 {{ rhythm.habits.mood_delta >= 0 ? '↑' : '↓' }} {{ Math.abs(rhythm.habits.mood_delta) }}</span>
+          </div>
+
+          <div v-if="rhythm.high_risk_windows?.length" class="rhythm-risks">
+            <div
+              v-for="w in rhythm.high_risk_windows" :key="w.type + w.date"
+              class="risk-row" :class="`is-${w.level}`"
+            >
+              <b>{{ w.title }}</b>
+              <span>{{ w.detail }}</span>
+            </div>
+          </div>
+
+          <p class="rhythm-summary">{{ rhythm.summary }}</p>
+
+          <div class="rhythm-suggest">
+            <button
+              v-for="s in rhythm.suggestions" :key="s.title" type="button"
+              class="rhythm-sug" @click="onSuggestion(s)"
+            >{{ s.icon }} {{ s.title }}</button>
+          </div>
+        </template>
+        <div v-else class="empty-block">
+          <div class="empty-msg">正在汇总你的情绪节律…</div>
         </div>
       </div>
       </div>
@@ -201,6 +249,7 @@
 
 <script setup lang="ts">
 import { ref, computed, onMounted } from 'vue'
+import { useRouter } from 'vue-router'
 // v6.1 弹窗减负：求助小表单与清空确认走底部动作面板
 import ActionSheet from '@/components/common/ActionSheet.vue'
 import { actionConfirm } from '@/composables/useActionSheet'
@@ -209,8 +258,8 @@ import EmotionShredder from '@/components/emotion/EmotionShredder.vue'
 import { ElMessage } from 'element-plus'
 import { Delete, ChatDotRound } from '@element-plus/icons-vue'
 import {
-  fetchEmotionStats, fetchEmotionHistory, resolveEmotion, clearEmotions,
-  type EmotionStats, type EmotionRecordItem,
+  fetchEmotionStats, fetchEmotionHistory, fetchEmotionRhythm, resolveEmotion, clearEmotions,
+  type EmotionStats, type EmotionRecordItem, type EmotionRhythm, type EmotionSuggestion,
 } from '@/api/emotion'
 import {
   createHelpRequest, fetchMyHelpRequests,
@@ -229,9 +278,11 @@ withDefaults(defineProps<{
 // AI 助手称谓取自站点配置（管理端「自我称谓」）
 const { agentName } = useSiteConfig()
 const { isMobile } = useResponsive()
+const router = useRouter()
 
 const stats = ref<EmotionStats>({ total: 0, pending: 0, resolved: 0, breakdown: [], trending: [] })
 const history = ref<EmotionRecordItem[]>([])
+const rhythm = ref<EmotionRhythm | null>(null)
 
 /** 流水筛选：默认看待消化，切到全部可回看 */
 const FLOW_FILTERS = [
@@ -276,11 +327,49 @@ async function toggleResolve(r: EmotionRecordItem) {
 }
 
 async function onShredded() {
-  await Promise.all([loadHistory(), refreshStats()])
+  await Promise.all([loadHistory(), refreshStats(), loadRhythm()])
 }
 
 async function refreshStats() {
   try { stats.value = await fetchEmotionStats(30) } catch { /* ignore */ }
+}
+
+/* ===== 情绪节律报告（阶段二：情绪 × 生活习性） ===== */
+async function loadRhythm() {
+  try {
+    rhythm.value = await fetchEmotionRhythm(14)
+  } catch { /* ignore */ }
+}
+
+/** 情绪分值 [-2, 2] → 柱高：无记录时留一个矮灰柱占位 */
+function moodBarHeight(score: number | null, count: number): string {
+  if (!count || score === null) return '6%'
+  return `${Math.round(((score + 2) / 4) * 84 + 14)}%`
+}
+
+function moodBarClass(score: number | null, count: number): string {
+  if (!count || score === null) return 'is-empty'
+  if (score >= 0.5) return 'is-pos'
+  if (score <= -0.5) return 'is-neg'
+  return 'is-mid'
+}
+
+/** 直连智能体对话：把当前情绪诉求作为预填问题带到对话页 */
+function goChat(prefill?: string) {
+  const q = prefill || '我最近有些情绪想聊聊，想请你听我说说。'
+  void router.push({ path: '/student/ai', query: { q, from: 'emotion' } })
+}
+
+function onSuggestion(s: EmotionSuggestion) {
+  if (s.action === 'chat') {
+    goChat(`我最近在情绪上有些困扰，想和你聊聊。${s.title}——${s.text}`)
+  } else if (s.action === 'plan') {
+    void router.push('/student/schedule?tab=plan')
+  } else if (s.action === 'study') {
+    void router.push('/student/schedule?tab=plan&study=1')
+  } else {
+    openHelp()
+  }
 }
 
 /* ===== 求助管理员：学生发起 → 管理员回复 ===== */
@@ -345,12 +434,6 @@ const breakdownDesc = computed(() =>
   [...(stats.value.breakdown ?? [])].filter((b) => b.count > 0).sort((a, b) => b.count - a.count),
 )
 
-const dominantEmotionLabel = computed(() => {
-  const arr = stats.value.breakdown ?? []
-  if (!arr.length) return ''
-  return arr.reduce((a, b) => (b.count > a.count ? b : a)).label
-})
-
 const positivePercent = computed(() => {
   const arr = stats.value.breakdown ?? []
   const pos = arr.filter((b) => POSITIVE.includes(b.emotion)).reduce((s, b) => s + b.count, 0)
@@ -375,12 +458,14 @@ function weekOf(w: string): string {
 
 async function loadAll() {
   try {
-    const [s, h] = await Promise.all([
+    const [s, h, r] = await Promise.all([
       fetchEmotionStats(30),
       fetchEmotionHistory(30, 100, flowStatus.value),
+      fetchEmotionRhythm(14).catch(() => null),
     ])
     stats.value = s
     history.value = h
+    if (r) rhythm.value = r
   } catch {
     /* ignore */
   }
@@ -405,69 +490,36 @@ defineExpose({ refresh: loadAll, openHelp })
 <style scoped>
 .em-panel { display: block; }
 
-/* ── 移动端主视觉 ── */
-.emotion-hero {
-  position: relative;
-  overflow: hidden;
-  color: #fff;
-  background: linear-gradient(140deg, #e57fe0 0%, #f472b6 40%, #f9709b 75%, #fb7d7d 100%);
-  padding: 20px 20px 20px;
-  border-radius: 0 0 28px 28px;
-  box-shadow: 0 10px 30px rgba(244, 114, 182, 0.25);
-}
-.hero-glow { position: absolute; border-radius: 50%; pointer-events: none; }
-.hero-glow.g1 {
-  width: 190px; height: 190px;
-  background: radial-gradient(circle, rgba(255, 255, 255, .2), transparent 62%);
-  top: -80px; right: -40px;
-}
-.hero-top { display: flex; align-items: center; gap: 12px; }
-.hero-title-wrap { text-align: left; }
-.hero-kicker { font-size: 11px; letter-spacing: 1px; opacity: .85; font-weight: 600; }
-.hero-title { margin: 4px 0 2px; font-size: 20px; font-weight: 700; }
-.hero-sub { font-size: 12px; opacity: .85; }
-
-.hero-stats {
-  display: flex; align-items: center;
-  margin-top: 16px;
-  background: rgba(255, 255, 255, .16);
-  border: 1px solid rgba(255, 255, 255, .24);
-  border-radius: 16px;
-  padding: 12px 8px;
-  backdrop-filter: blur(6px);
-}
-.hs-item { flex: 1; text-align: center; }
-.hs-num { display: block; font-size: 20px; font-weight: 700; line-height: 1.1; }
-.hs-label { display: block; font-size: 11px; opacity: .85; margin-top: 2px; }
-.hs-sep { width: 1px; height: 26px; background: rgba(255, 255, 255, .3); }
-
 /* ── 内容 ── */
-.content { padding: 16px 16px 28px; }
+/* 移动端与「材料档案 / 我的申请」等子页同一套：浅灰底 + 白卡 + 蓝色主色 */
+.content { padding: 12px 12px calc(24px + env(safe-area-inset-bottom, 0px)); }
 /* 移动端两列容器透明，卡片仍按原顺序流式排列 */
 .col-main, .col-side { display: contents; }
-/* 桌面把画像移到右栏后，移动端用 order 恢复「求助 → 画像 → 流水」的原顺序 */
+/* 桌面把画像移到右栏后，移动端用 order 恢复「求助 → 画像 → 流水 → 节律」的原顺序 */
 @media (max-width: 767px) {
-  .content { display: flex; flex-direction: column; padding: 16px 16px 28px; }
+  .content { display: flex; flex-direction: column; padding: 12px 12px calc(24px + env(safe-area-inset-bottom, 0px)); }
   .help-card { order: 1; }
   .profile-card { order: 2; }
   .flow-card { order: 3; }
+  .rhythm-card { order: 4; }
 }
 
 .card {
   background: #fff;
-  border-radius: 16px;
-  padding: 16px;
-  margin-bottom: 14px;
-  box-shadow: 0 2px 12px rgba(91, 120, 200, .06);
+  border: 1px solid rgba(0, 0, 0, .03);
+  border-radius: 14px;
+  padding: 14px;
+  margin-bottom: 12px;
+  box-shadow: 0 1px 5px rgba(0, 0, 0, .04);
 }
-.card-head { display: flex; align-items: center; margin-bottom: 14px; }
+.card-head { display: flex; align-items: center; margin-bottom: 12px; }
 .head-bar {
-  width: 4px; height: 16px; border-radius: 2px;
-  background: linear-gradient(180deg, #f472b6, #f9709b);
+  width: 4px; height: 15px; border-radius: 2px;
+  background: linear-gradient(180deg, #5b8def, #7c6cf0);
   margin-right: 8px;
 }
-.head-title { font-size: 15px; font-weight: 700; color: #303133; }
-.head-sub { font-size: 12px; color: #909399; margin-left: 8px; }
+.head-title { font-size: 15px; font-weight: 700; color: #1a1a2e; }
+.head-sub { font-size: 11.5px; color: #909399; margin-left: 8px; }
 
 /* 情绪条 */
 .emotion-bars { display: flex; flex-direction: column; gap: 10px; }
@@ -482,9 +534,9 @@ defineExpose({ refresh: loadAll, openHelp })
 .emotion-list { display: flex; flex-direction: column; gap: 8px; }
 .emo-item {
   display: flex; align-items: center; gap: 10px;
-  padding: 8px 10px;
+  padding: 10px 12px;
   border-radius: 12px;
-  background: #fafbfe;
+  background: #f7f8fa;
 }
 .emo-ico {
   width: 38px; height: 38px; border-radius: 12px;
@@ -492,9 +544,9 @@ defineExpose({ refresh: loadAll, openHelp })
   font-size: 20px; flex-shrink: 0;
 }
 .emo-info { flex: 1; min-width: 0; }
-.emo-name { font-size: 14px; font-weight: 600; color: #303133; }
+.emo-name { font-size: 14px; font-weight: 600; color: #1a1a2e; }
 .emo-conf { font-size: 11px; color: #909399; font-weight: 400; }
-.emo-time { font-size: 12px; color: #a5adbb; margin-top: 2px; }
+.emo-time { font-size: 12px; color: #909399; margin-top: 2px; }
 .emo-src {
   font-size: 11px; color: #7c5cff;
   background: #f1edff; border-radius: 8px;
@@ -527,15 +579,16 @@ defineExpose({ refresh: loadAll, openHelp })
 .empty-msg { font-size: 13px; color: #a5adbb; line-height: 1.7; }
 
 /* 求助 */
+.flow-card .card-head > .el-button { margin-left: auto; }
 .help-bar { background: linear-gradient(180deg, #5b8def, #7c5cff); }
 .help-add { margin-left: auto; font-weight: 600; }
 .help-tip { margin: 0 0 12px; font-size: 12px; color: #909399; line-height: 1.6; }
 .help-list { display: flex; flex-direction: column; gap: 10px; }
 .help-item {
-  border: 1px solid #eef1f6;
+  border: 1px solid #eef0f4;
   border-radius: 12px;
   padding: 10px 12px;
-  background: #fafbfe;
+  background: #f7f8fa;
 }
 .help-top { display: flex; align-items: center; gap: 8px; }
 .help-cat {
@@ -548,7 +601,7 @@ defineExpose({ refresh: loadAll, openHelp })
 .help-status.st-resolved { color: #34b37a; background: #e6f6ee; }
 .help-time { margin-left: auto; font-size: 11px; color: #a5adbb; }
 .help-content {
-  margin-top: 8px; font-size: 13px; color: #303133;
+  margin-top: 8px; font-size: 13px; color: #333;
   line-height: 1.6; white-space: pre-wrap; word-break: break-word;
 }
 .help-reply {
@@ -578,15 +631,15 @@ defineExpose({ refresh: loadAll, openHelp })
 
 /* 回收站：筛选 / 便签 / 消化状态 */
 .em-stats { display: none; }
-.flow-filter { display: flex; flex-wrap: wrap; gap: 6px; margin: -4px 0 10px; }
+.flow-filter { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 10px; }
 .flow-chip {
-  height: 28px; padding: 0 12px;
-  border: 1px solid #e9ebee; border-radius: 999px;
-  background: #fff; color: #6b7280;
+  height: 28px; padding: 0 14px;
+  border: 1px solid transparent; border-radius: 999px;
+  background: #f1f3f8; color: #5a6478;
   font-size: 12px; font-family: inherit; cursor: pointer;
   transition: background .15s, border-color .15s, color .15s;
 }
-.flow-chip.on { border-color: #303133; background: #303133; color: #fff; font-weight: 600; }
+.flow-chip.on { border-color: transparent; background: linear-gradient(135deg, #5b8def, #7c6cf0); color: #fff; font-weight: 600; }
 .emo-note {
   margin: 3px 0 0; font-size: 12px; line-height: 1.55; color: #606266;
   display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
@@ -609,7 +662,6 @@ defineExpose({ refresh: loadAll, openHelp })
 
 /* ── 网页端两栏（页面与弹窗共用） ── */
 @media (min-width: 768px) {
-  .emotion-hero { display: none; }
   .em-stats {
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -635,6 +687,13 @@ defineExpose({ refresh: loadAll, openHelp })
   }
 
   .head-bar { display: none; }
+  .flow-filter { gap: 6px; margin: -4px 0 10px; }
+  .flow-chip {
+    height: 28px; padding: 0 12px;
+    border: 1px solid #e9ebee; border-radius: 999px;
+    background: #fff; color: #6b7280;
+  }
+  .flow-chip.on { border-color: #303133; background: #303133; color: #fff; font-weight: 600; }
   .head-title { font-size: 15px; font-weight: 650; color: var(--stu-ink, #111318); }
   .head-sub { font-size: 11.5px; color: var(--stu-muted, #6b7280); }
   .emo-item { padding: 10px 12px; }
@@ -654,7 +713,6 @@ defineExpose({ refresh: loadAll, openHelp })
   .em-panel.is-compact .emotion-bars { gap: 7px; }
   .em-panel.is-compact .bar-track { height: 6px; }
   .em-panel.is-compact .empty-block { padding: 16px 0; }
-  .em-panel.is-compact .emotion-hero { display: none; }
 
   /* 深色 */
   html.dark .card {
@@ -688,5 +746,197 @@ defineExpose({ refresh: loadAll, openHelp })
   html.dark .flow-trend { border-top-color: #262b34; }
   html.dark .flow-trend-label { color: #727b87; }
   html.dark .flow-trend-pill { background: #22272f; color: #c6ccd5; }
+
+}
+
+/* ── 情绪节律报告 ── */
+.rhythm-curve {
+  display: flex;
+  align-items: stretch;
+  gap: 3px;
+  height: 96px;
+  padding: 4px 2px 0;
+}
+.rhythm-col {
+  flex: 1;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+.rhythm-bar-wrap {
+  flex: 1 1 auto;
+  min-height: 0;
+  width: 100%;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+.rhythm-bar {
+  width: 70%;
+  max-width: 14px;
+  border-radius: 4px 4px 2px 2px;
+  transition: height .3s ease;
+}
+.rhythm-bar.is-pos { background: #34b37a; }
+.rhythm-bar.is-mid { background: #9aa6b8; }
+.rhythm-bar.is-neg { background: #f472b6; }
+.rhythm-bar.is-empty { background: #e8ecf1; }
+.rhythm-x { font-size: 9.5px; color: #a5adba; white-space: nowrap; }
+.rhythm-legend {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 2px;
+  font-size: 10.5px;
+  color: #8a93a0;
+}
+.rhythm-legend .dot {
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  margin-right: 3px;
+}
+.rhythm-legend .dot.pos { background: #34b37a; }
+.rhythm-legend .dot.mid { background: #9aa6b8; }
+.rhythm-legend .dot.neg { background: #f472b6; }
+.rhythm-legend-tip { margin-left: auto; color: #b3bac5; }
+.rhythm-habits { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.rhythm-chip {
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: #f4f6f9;
+  color: #5b6472;
+  font-size: 11px;
+}
+.rhythm-chip.is-up { background: #e8f7ef; color: #15803d; }
+.rhythm-chip.is-down { background: #fdeef3; color: #be185d; }
+.rhythm-risks { display: flex; flex-direction: column; gap: 6px; margin-top: 10px; }
+.risk-row {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  padding: 7px 10px;
+  border-radius: 10px;
+  background: #fff8ec;
+  border-left: 3px solid #f59e0b;
+  font-size: 11.5px;
+  color: #7a5a1c;
+}
+.risk-row.is-high { background: #fff1f2; border-left-color: #e5484d; color: #9f1d24; }
+.risk-row b { font-size: 12px; }
+.risk-row span { opacity: .82; line-height: 1.45; }
+.rhythm-summary {
+  margin: 10px 0 0;
+  padding: 9px 11px;
+  border-radius: 10px;
+  background: #f7f8fb;
+  color: #4b5563;
+  font-size: 12px;
+  line-height: 1.65;
+}
+.rhythm-suggest { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.rhythm-sug {
+  padding: 6px 11px;
+  border: 1px solid #e5e8ee;
+  border-radius: 999px;
+  background: #fff;
+  color: #3c4657;
+  font-size: 11.5px;
+  font-family: inherit;
+  cursor: pointer;
+  transition: border-color .16s, background .16s;
+}
+.rhythm-sug:hover { border-color: #c9d3e6; background: #f6f8fd; }
+.trigger-stats { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 10px; }
+.trigger-stats-label { font-size: 11px; color: #8a93a0; }
+.trigger-pill {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #f3efff;
+  color: #6d4fd1;
+  font-size: 11px;
+}
+.emo-trigger {
+  margin-left: 5px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: #f3efff;
+  color: #6d4fd1;
+  font-size: 10px;
+  vertical-align: middle;
+}
+
+@media (min-width: 768px) {
+html.dark .rhythm-bar.is-empty { background: #2c323c; }
+html.dark .rhythm-x { color: #727b87; }
+html.dark .rhythm-legend { color: #8a93a0; }
+html.dark .rhythm-chip { background: #22272f; color: #b7bfca; }
+html.dark .rhythm-chip.is-up { background: rgba(22, 163, 74, .18); color: #7fd3a0; }
+html.dark .rhythm-chip.is-down { background: rgba(236, 72, 153, .18); color: #f9a8d4; }
+html.dark .risk-row { background: rgba(245, 158, 11, .12); color: #f3c77a; }
+html.dark .risk-row.is-high { background: rgba(229, 72, 77, .14); color: #f8a4a8; }
+html.dark .rhythm-summary { background: #22272f; color: #c6ccd5; }
+html.dark .rhythm-sug { background: #22272f; border-color: #2f3540; color: #c6ccd5; }
+html.dark .rhythm-sug:hover { border-color: #44506a; background: #272d37; }
+html.dark .trigger-pill { background: rgba(124, 58, 237, .22); color: #c4b5fd; }
+html.dark .emo-trigger { background: rgba(124, 58, 237, .22); color: #c4b5fd; }
+}
+
+/* 移动端：求助卡标题与副标题一行，操作按钮落到第二行靠右，避免标题被挤成竖排 */
+@media (max-width: 767px) {
+  .help-card .card-head { flex-wrap: wrap; row-gap: 8px; }
+  .help-card .head-title { white-space: nowrap; flex-shrink: 0; }
+  /* 副标题与下方说明重复，移动端直接收起，给两个操作入口让位 */
+  .help-card .head-sub { display: none; }
+  .help-card .help-add { order: 5; margin-left: 0; padding: 4px 6px; font-size: 12.5px; }
+  .help-card .help-add:first-of-type { margin-left: auto; }
+  /* 低落柱与全站危险色一致（桌面端保留节律报告的粉/绿/灰配色） */
+  .rhythm-bar.is-neg { background: #f56c6c; }
+  .rhythm-legend .dot.neg { background: #f56c6c; }
+}
+
+/* 移动端深色：与其它移动端子页一致，卡片 / 文字跟随主题 */
+@media (max-width: 767px) {
+  html.dark .card { background: #1a1d23; border-color: #2a2f39; box-shadow: none; }
+  html.dark .head-title { color: #e8eaee; }
+  html.dark .head-sub { color: #9aa3af; }
+  html.dark .emo-item,
+  html.dark .help-item { background: #1f232a; border-color: #2a2f39; }
+  html.dark .emo-name,
+  html.dark .help-content { color: #e8eaee; }
+  html.dark .emo-time,
+  html.dark .help-tip,
+  html.dark .help-empty,
+  html.dark .help-wait,
+  html.dark .empty-msg { color: #9aa3af; }
+  html.dark .flow-trend { border-top-color: #262b34; }
+  html.dark .flow-trend-pill,
+  html.dark .flow-chip { background: #22272f; color: #b7bfca; }
+  html.dark .flow-chip.on { background: #4d6bfe; color: #fff; }
+  html.dark .emo-resolve { background: #22272f; border-color: #2f3540; color: #9aa3af; }
+  html.dark .emo-resolve.is-on { background: rgba(22, 163, 74, .15); border-color: transparent; color: #7fd3a0; }
+  html.dark .bar-label { color: #9aa3af; }
+  html.dark .bar-track { background: #262b34; }
+  html.dark .rhythm-bar.is-empty { background: #2c323c; }
+  html.dark .rhythm-x { color: #727b87; }
+  html.dark .rhythm-legend { color: #8a93a0; }
+  html.dark .rhythm-chip { background: #22272f; color: #b7bfca; }
+  html.dark .rhythm-chip.is-up { background: rgba(22, 163, 74, .18); color: #7fd3a0; }
+  html.dark .rhythm-chip.is-down { background: rgba(236, 72, 153, .18); color: #f9a8d4; }
+  html.dark .risk-row { background: rgba(245, 158, 11, .12); color: #f3c77a; }
+  html.dark .risk-row.is-high { background: rgba(229, 72, 77, .14); color: #f8a4a8; }
+  html.dark .rhythm-summary { background: #22272f; color: #c6ccd5; }
+  html.dark .rhythm-sug { background: #22272f; border-color: #2f3540; color: #c6ccd5; }
+  html.dark .trigger-pill,
+  html.dark .emo-trigger { background: rgba(124, 58, 237, .22); color: #c4b5fd; }
+  html.dark .help-cat-btn { background: #22272f; border-color: #2f3540; color: #b7bfca; }
+  html.dark .help-cat-btn.on { background: rgba(77, 107, 254, .18); border-color: #4d6bfe; color: #aab9ff; }
+  html.dark .help-label { color: #e8eaee; }
+  html.dark .help-reply { background: rgba(77, 107, 254, .14); }
+  html.dark .help-reply-text { color: #c6ccd5; }
 }
 </style>

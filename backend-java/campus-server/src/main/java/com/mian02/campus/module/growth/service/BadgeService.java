@@ -25,8 +25,10 @@ import com.mian02.campus.module.message.entity.Message;
 import com.mian02.campus.module.message.mapper.GroupMemberMapper;
 import com.mian02.campus.module.message.mapper.GroupMessageMapper;
 import com.mian02.campus.module.message.mapper.MessageMapper;
+import com.mian02.campus.module.plan.entity.DailyAchievement;
 import com.mian02.campus.module.plan.entity.LearningEvent;
 import com.mian02.campus.module.plan.entity.PlanCheckin;
+import com.mian02.campus.module.plan.mapper.DailyAchievementMapper;
 import com.mian02.campus.module.plan.mapper.LearningEventMapper;
 import com.mian02.campus.module.plan.mapper.PlanCheckinMapper;
 import com.mian02.campus.module.plan.service.PlanStreakService;
@@ -78,6 +80,8 @@ public class BadgeService {
             def("skill", "技能收藏家", "点亮 5 个技能标签", "🧩", "silver", "成长", "student", "skills", 5, "5 个技能标签", false),
             def("maker", "项目达人", "沉淀 3 段项目经历", "🚀", "silver", "成长", "student", "projects", 3, "3 段项目经历", false),
             def("planner", "计划执行者", "完成 10 次计划打卡", "✅", "silver", "学习", "student", "plan_checkins", 10, "10 次计划打卡", false),
+            def("daily_achiever", "今日达标", "首次在今日工作台达成当日目标（综合得分≥60）", "🏆", "bronze", "学习", "student", "achievement_days", 1, "达标 1 天", false),
+            def("daily_achiever7", "日日达标", "累计 7 天达成当日目标", "👑", "gold", "学习", "student", "achievement_days", 7, "达标 7 天", false),
             def("streak7", "七日不辍", "连续打卡 7 天", "🔥", "silver", "学习", "student", "streak_best", 7, "连续 7 天", false),
             def("streak30", "月度恒心", "连续打卡 30 天", "🗓️", "diamond", "学习", "student", "streak_best", 30, "连续 30 天", false),
             def("scholar", "荣誉之星", "收获 1 项证书或荣誉", "🏅", "gold", "荣誉", "student", "certificates", 1, "1 项证书/荣誉", false),
@@ -105,7 +109,7 @@ public class BadgeService {
             Map.entry("messages", 1), Map.entry("group_messages", 1), Map.entry("contacts", 6),
             Map.entry("groups", 6), Map.entry("events", 4), Map.entry("active_days", 2),
             Map.entry("growth_records", 10), Map.entry("projects", 15), Map.entry("skills", 6),
-            Map.entry("posts", 8), Map.entry("plan_checkins", 6), Map.entry("certificates", 20),
+            Map.entry("posts", 8), Map.entry("plan_checkins", 6), Map.entry("certificates", 20), Map.entry("achievement_days", 8),
             Map.entry("praises_received", 12), Map.entry("care_records", 12), Map.entry("home_visits", 15),
             Map.entry("praises_given", 6), Map.entry("guardian_logs", 6), Map.entry("tasks_done", 4),
             Map.entry("portfolio_items", 12), Map.entry("students", 5), Map.entry("attendance_sessions", 2),
@@ -121,6 +125,7 @@ public class BadgeService {
     private final StudentProjectMapper projectMapper;
     private final CommunityPostMapper postMapper;
     private final PlanCheckinMapper planCheckinMapper;
+    private final DailyAchievementMapper achievementMapper;
     private final CertificateMapper certificateMapper;
     private final PraiseRecordMapper praiseMapper;
     private final FollowMapper followMapper;
@@ -183,6 +188,8 @@ public class BadgeService {
             m.put("skills", skillsCount(user));
             m.put("posts", count(postMapper, new LambdaQueryWrapper<CommunityPost>().eq(CommunityPost::getStudentId, uid)));
             m.put("plan_checkins", count(planCheckinMapper, new LambdaQueryWrapper<PlanCheckin>().eq(PlanCheckin::getStudentId, uid)));
+            m.put("achievement_days", count(achievementMapper, new LambdaQueryWrapper<DailyAchievement>()
+                    .eq(DailyAchievement::getUserId, uid).eq(DailyAchievement::getStatus, "achieved")));
             Object longest = streakService.computeStreak(uid).get("longest");
             m.put("streak_best", longest instanceof Number n ? n.intValue() : 0);
             m.put("certificates", count(certificateMapper, new LambdaQueryWrapper<Certificate>().eq(Certificate::getStudentId, uid)));

@@ -66,6 +66,14 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                 }
             }
         }
+        // SSE（EventSource 无法自定义请求头）：与 Python /api/realtime/stream 一致，
+        // 仅对 GET 请求允许 ?token= 查询参数作为最后兜底；写操作仍只认 Bearer / Cookie。
+        if ("GET".equalsIgnoreCase(request.getMethod())) {
+            String queryToken = request.getParameter("token");
+            if (queryToken != null && !queryToken.isBlank()) {
+                return queryToken;
+            }
+        }
         return null;
     }
 }

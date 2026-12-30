@@ -38,6 +38,10 @@ class ProactiveAction(BaseModel):
     title: str
     content: str
     target_role: str
+    # 阶段五：一键代办元数据（前端据此展示按钮；rule_code 与代办接口映射）
+    rule_code: str = ""
+    actionable: bool = False
+    cta_label: str = ""
 
 
 class BaseTrigger(ABC):
@@ -46,10 +50,12 @@ class BaseTrigger(ABC):
 
 
 def _action(trigger: str, student: User, priority: int, action_type: str,
-            title: str, content: str, target_role: str) -> ProactiveAction:
+            title: str, content: str, target_role: str,
+            rule_code: str = "", actionable: bool = False, cta_label: str = "") -> ProactiveAction:
     return ProactiveAction(
         trigger=trigger, student_id=student.id, priority=priority,
         action_type=action_type, title=title, content=content, target_role=target_role,
+        rule_code=rule_code or trigger, actionable=actionable, cta_label=cta_label,
     )
 
 
@@ -148,6 +154,7 @@ class ExamSoonTrigger(BaseTrigger):
             "临近考试提醒",
             f"{when}考《{nearest['course_name']}》{nearest['start_time']}{where}，记得提前复习{more}",
             "student",
+            rule_code="exam_soon", actionable=True, cta_label="安排复习任务",
         )
 
 
@@ -163,6 +170,7 @@ class GradeRiskTrigger(BaseTrigger):
                 "成绩需要关注",
                 f"{names}{extra}未及格，建议尽快联系老师了解补考/重修安排",
                 "student",
+                rule_code="grade_risk", actionable=True, cta_label="让 AI 分析",
             )
         if signals.grade_trajectory == "declining" and signals.latest_gpa is not None:
             return _action(
@@ -172,6 +180,7 @@ class GradeRiskTrigger(BaseTrigger):
                 + (f"（上一学期 {signals.prev_gpa}）" if signals.prev_gpa is not None else "")
                 + "，可以找我做一次学情分析",
                 "student",
+                rule_code="grade_risk", actionable=True, cta_label="让 AI 分析",
             )
         return None
 
@@ -191,6 +200,7 @@ class UpcomingCourseTrigger(BaseTrigger):
                 "下一节课快开始了",
                 f"还有 {minutes_left} 分钟上课：{course.start_time}《{course.name}》{place}",
                 "student",
+                rule_code="class_soon", actionable=True, cta_label="看课表",
             )
         remaining = len([c for c in signals.today_courses if c.start_minutes >= signals.now_minutes])
         return _action(
@@ -198,6 +208,7 @@ class UpcomingCourseTrigger(BaseTrigger):
             "今日课程安排",
             f"今天还有 {remaining} 节课，下一节 {course.start_time}《{course.name}》{place}",
             "student",
+            rule_code="class_soon", actionable=True, cta_label="看课表",
         )
 
 
@@ -215,6 +226,7 @@ class TodoOverdueTrigger(BaseTrigger):
             title,
             f"《{top['title']}》已逾期 {top['days_overdue']} 天（截止 {due}），建议今天先处理",
             "student",
+            rule_code="todo_overdue", actionable=True, cta_label="帮我排进今天",
         )
 
 
@@ -228,6 +240,7 @@ class LeaveStatusTrigger(BaseTrigger):
                 "请假申请审批中",
                 f"你有 {signals.pending_leaves} 条请假申请等待导师审批，结果出来我会第一时间告诉你",
                 "student",
+                rule_code="leave_pending", actionable=True, cta_label="查看请假",
             )
         if signals.recent_leave_results:
             latest = signals.recent_leave_results[0]
@@ -274,6 +287,7 @@ class GrowthRecordGapTrigger(BaseTrigger):
                 "完善你的成长档案",
                 "还没有成长记录，记录一条荣誉/竞赛/实践，AI 画像和成长指数会更准",
                 "student",
+                rule_code="growth_record_gap", actionable=True, cta_label="去记一条",
             )
         days = signals.days_since_record
         if days is not None and days > 30:
@@ -282,6 +296,7 @@ class GrowthRecordGapTrigger(BaseTrigger):
                 "好久没更新成长档案了",
                 f"上次记录已经是 {days} 天前，把最近的收获记下来吧",
                 "student",
+                rule_code="growth_record_gap", actionable=True, cta_label="去记一条",
             )
         return None
 
@@ -310,6 +325,7 @@ class MilestoneTrigger(BaseTrigger):
             "成长里程碑",
             f"恭喜！你的成长评分已经达到 {int(growth)} 分！继续保持，未来可期！",
             "student",
+            rule_code="milestone_reached", actionable=True, cta_label="看成长档案",
         )
 
 
@@ -337,6 +353,58 @@ class StreakBreakTrigger(BaseTrigger):
             "连续打卡中断",
             f"你的连续打卡已中断，中断前保持了 {broken} 天。今天挑一个小任务重新打卡，把连击接回来。",
             "student",
+            rule_code="streak_break", actionable=True, cta_label="重新打卡",
+        )
+
+
+class EmotionNegativeTrigger(BaseTrigger):
+    """情绪连续负向：近 3 天有 2 天及以上出现负向情绪，轻声提醒并可一键打开情绪回收站。"""
+
+    def evaluate(self, db, student, signals):
+        if signals.negative_emotion_days < 2:
+            return None
+        label = {"sad": "难过", "angry": "烦躁", "fearful": "焦虑", "disgusted": "抵触"}.get(
+            signals.latest_negative_emotion, "低落"
+        )
+        return _action(
+            "emotion_negative", student, 64, "system_message",
+            "最近心情有点沉",
+            f"近 3 天里有 {signals.negative_emotion_days} 天记录了{label}的情绪。要不要写下来放下它？",
+            "student",
+            rule_code="emotion_negative", actionable=True, cta_label="写下来放下",
+        )
+
+
+class PlanStallTrigger(BaseTrigger):
+    """计划停滞：有进行中计划与未完成任务，但连续 5 天以上没有打卡。"""
+
+    def evaluate(self, db, student, signals):
+        days = signals.plan_stalled_days
+        if days is None or days < 5:
+            return None
+        return _action(
+            "plan_stall", student, 58, "system_message",
+            "学习计划停下来了",
+            f"进行中的计划已经 {days} 天没有打卡，今天先安排一件 15 分钟的小事重新启动吧。",
+            "student",
+            rule_code="plan_stall", actionable=True, cta_label="排一个启动任务",
+        )
+
+
+class ApplicationStalledTrigger(BaseTrigger):
+    """投递无进展：停在「待投递」超过 5 天的岗位。"""
+
+    def evaluate(self, db, student, signals):
+        if not signals.stalled_applications:
+            return None
+        top = signals.stalled_applications[0]
+        more = f"等 {len(signals.stalled_applications)} 条" if len(signals.stalled_applications) > 1 else ""
+        return _action(
+            "application_stalled", student, 61, "system_message",
+            "投递停在待投递",
+            f"「{top['job_title']}」（{top['platform_name']}）{more}已停在待投递 {top['days']} 天，今天推进一条吧。",
+            "student",
+            rule_code="application_stalled", actionable=True, cta_label="查看投递",
         )
 
 
@@ -352,6 +420,9 @@ TRIGGERS: list[BaseTrigger] = [
     MilestoneTrigger(),
     StreakBreakTrigger(),
     GrowthRecordGapTrigger(),
+    EmotionNegativeTrigger(),
+    PlanStallTrigger(),
+    ApplicationStalledTrigger(),
 ]
 
 # ============ S6 幂等控制 ============
@@ -457,7 +528,7 @@ def execute_action(db: Session, action: ProactiveAction) -> bool:
 
         db.add(ProactiveAction(
             student_id=action.student_id,
-            rule_code=action.trigger,
+            rule_code=action.rule_code or action.trigger,
             title=action.title,
             content=action.content,
             notification_id=notif.id,

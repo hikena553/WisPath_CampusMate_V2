@@ -45,7 +45,8 @@ const pull = usePullRefresh(async () => { await panelRef.value?.refresh() }, { e
   height: 100%;
   overflow-y: auto;
   -webkit-overflow-scrolling: touch;
-  background: #ffffff;
+  /* 与「材料档案 / 我的申请」等移动端子页同一套浅灰底 */
+  background: #f5f7fb;
   /* 下拉刷新接管顶部下拉手势，需屏蔽浏览器原生下拉刷新 */
   overscroll-behavior-y: contain;
 }
@@ -69,6 +70,7 @@ const pull = usePullRefresh(async () => { await panelRef.value?.refresh() }, { e
     inset: 0;
     z-index: 1500;
   }
+  html.dark .emotion-page { background: #14171c; }
   .emotion-page > .tui-appbar {
     position: sticky;
     top: 0;

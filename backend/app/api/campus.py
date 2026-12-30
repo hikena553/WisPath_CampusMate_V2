@@ -18,9 +18,11 @@ from app.models.campus_social import (
     CampusArticleSocial,
 )
 from app.models.user import User
+from app.models.school import School
 from app.services.article_reader import read_url, is_allowed_url, requires_js
 from app.services.campus_embed import build_embed_html, build_embed_error_html
 from app.services.impression_crawler import get_impression_cache, refresh_impression_data
+from app.services.generic_site_parser import parse as generic_parse
 from app.schemas.campus import (
     AnnouncementOut,
     CampusArticleCommentCreate,
@@ -35,6 +37,9 @@ from app.schemas.campus import (
     CampusArticleOut,
     CampusArticleRepostIn,
     CampusArticleRepostOut,
+    CampusArticleSummaryOut,
+    CampusArticleTranslateIn,
+    CampusArticleTranslateOut,
     CampusSceneryOut,
     GalleryImageOut,
     OkOut,
@@ -101,7 +106,14 @@ async def list_gallery():
 
 
 @router.get("/announcements", response_model=list[AnnouncementOut])
-async def list_announcements():
+async def list_announcements(current_user: User = Depends(get_current_user)):
+    """校园公告：按单位开放；未绑定单位不予开放。仅内置绵城院有现成公告爬虫。"""
+    scope = _resolve_owner_scope(current_user)
+    if scope is None:
+        raise HTTPException(status_code=403, detail="未绑定单位，暂不开放资讯中心")
+    owner_type, owner_id = scope
+    if not (owner_type == "school" and owner_id == 1):
+        return []
     """校园公告（教务处通知公告）：抓取整页列表，按时间降序取前若干条。
 
     前端「校园公告」卡片在固定高度内滚动展示，因此这里多返回一些（十余条），
@@ -126,26 +138,110 @@ async def list_announcements():
         return []
 
 
+def _resolve_owner_scope(user: User) -> tuple[str, int] | None:
+    """解析当前用户的资讯归属单位。
+
+    - 企业账号：绑定企业官网后归属企业（owner_type=enterprise, owner_id=user.id）
+    - 学生账号：绑定学校后归属学校（owner_type=school, owner_id=school_id）
+    - 校外人员 / 未绑定单位：返回 None，资讯中心不予开放
+    """
+    role = user.role.value if hasattr(user.role, "value") else str(user.role or "")
+    role = role.upper()
+    if role == "ENTERPRISE":
+        if user.website_url and (user.company_name or "").strip():
+            return ("enterprise", user.id)
+        return None
+    if role == "STUDENT":
+        if user.school_id:
+            return ("school", user.school_id)
+        return None
+    return None
+
+
+def _filter_by_scope(data: list[dict], owner_type: str, owner_id: int) -> list[dict]:
+    """按归属单位过滤资讯条目；缓存/历史数据缺失归属字段时，仅兼容内置绵城院(school/1)。"""
+    out = []
+    for item in data:
+        ot = item.get("owner_type")
+        oid = item.get("owner_id")
+        if ot is None and oid is None:
+            # 旧数据：默认归属内置绵城院
+            if owner_type == "school" and owner_id == 1:
+                out.append(item)
+            continue
+        if ot == owner_type and oid == owner_id:
+            out.append(item)
+    return out
+
+
 @router.get("/impression")
-def get_impression(db: Session = Depends(get_db)):
-    """绵城印象聚合数据：缓存 → 数据库 → 实时爬取兜底"""
+def get_impression(db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
+    """资讯聚合数据：按当前用户单位过滤；未绑定单位不予开放。缓存 → 数据库 → 实时爬取兜底。"""
+    scope = _resolve_owner_scope(current_user)
+    if scope is None:
+        raise HTTPException(status_code=403, detail="未绑定单位，暂不开放资讯中心")
+    owner_type, owner_id = scope
+
     cached = get_impression_cache()
     if cached is not None:
-        return cached
-    rows = db.query(CampusImpressionItem).order_by(
-        CampusImpressionItem.date.is_(None),
-        CampusImpressionItem.date.desc(),
-        CampusImpressionItem.id.desc(),
-    ).all()
+        return _filter_by_scope(cached, owner_type, owner_id)
+
+    rows = (
+        db.query(CampusImpressionItem)
+        .filter(
+            (CampusImpressionItem.owner_type == owner_type)
+            & (CampusImpressionItem.owner_id == owner_id)
+        )
+        .order_by(
+            CampusImpressionItem.date.is_(None),
+            CampusImpressionItem.date.desc(),
+            CampusImpressionItem.id.desc(),
+        )
+        .all()
+    )
     if rows:
         data = [
             {"source": r.source, "college_key": r.college_key, "title": r.title,
-             "image_url": r.image_url, "url": r.url, "date": r.date, "fetched_at": r.fetched_at}
+             "image_url": r.image_url, "url": r.url, "date": r.date, "fetched_at": r.fetched_at,
+             "owner_type": r.owner_type, "owner_id": r.owner_id}
             for r in rows
         ]
         return data
-    # 数据库为空 → 实时爬取兜底
-    return refresh_impression_data()
+    # 数据库为空 → 实时兜底：内置绵城院走专用爬虫，其余单位按官网源通用解析
+    if owner_type == "school" and owner_id == 1:
+        return _filter_by_scope(refresh_impression_data(), owner_type, owner_id)
+    return _generic_fallback(owner_type, owner_id, db)
+
+
+def _source_url(owner_type: str, owner_id: int, db: Session) -> str | None:
+    if owner_type == "enterprise":
+        ent = db.query(User).filter(User.id == owner_id).first()
+        return ent.website_url if ent else None
+    if owner_type == "school":
+        sc = db.query(School).filter(School.id == owner_id).first()
+        if sc is None:
+            return None
+        return sc.news_url or sc.website_url
+    return None
+
+
+def _generic_fallback(owner_type: str, owner_id: int, db: Session) -> list[dict]:
+    """通用官网兜底：库内无条目时按单位官网直抓解析；无 URL 或失败返回空。"""
+    url = _source_url(owner_type, owner_id, db)
+    if not url:
+        return []
+    try:
+        with httpx.Client(timeout=10, follow_redirects=True) as client:
+            resp = client.get(url)
+            resp.encoding = "utf-8"
+        parsed = generic_parse(resp.text, url)
+        for item in parsed:
+            item["owner_type"] = owner_type
+            item["owner_id"] = owner_id
+        return parsed
+    except Exception as exc:
+        logger.warning("generic website fallback failed [%s]: %s", url, exc)
+        return []
 
 
 @router.get("/reader", response_model=CampusArticleOut)
@@ -175,6 +271,42 @@ def read_campus_article(
     # 在接口层附加而非写进 read_url 的缓存：缓存值保持纯解析结果，
     # 该标记始终按「本次请求的地址」计算，不会因缓存命中而串站。
     return {**data, "supports_original": not requires_js(url)}
+
+
+@router.get("/reader/summary", response_model=CampusArticleSummaryOut)
+async def campus_reader_summary(
+    url: str = Query(..., min_length=8, max_length=700),
+    current_user: User = Depends(get_current_user),
+):
+    """正文底部 AI 摘要卡：LLM 摘要优先，失败降级本地抽取摘要。"""
+    from app.services.campus_assist import build_summary
+
+    try:
+        return await build_summary(url)
+    except PermissionError as e:
+        raise HTTPException(400, str(e))
+    except ValueError as e:
+        raise HTTPException(400, str(e))
+    except RuntimeError as e:
+        raise HTTPException(502, str(e))
+
+
+@router.post("/reader/translate", response_model=CampusArticleTranslateOut)
+async def campus_reader_translate(
+    req: CampusArticleTranslateIn,
+    current_user: User = Depends(get_current_user),
+):
+    """正文底部全文译文卡：逐段中英对照，自动识别源语言，可指定 target_lang(zh/en)。"""
+    from app.services.campus_assist import translate_article
+
+    try:
+        return await translate_article(req.url, req.target_lang)
+    except PermissionError as e:
+        raise HTTPException(400, str(e))
+    except ValueError as e:
+        raise HTTPException(400, str(e))
+    except RuntimeError as e:
+        raise HTTPException(502, str(e))
 
 
 @router.get("/embed", response_class=HTMLResponse)

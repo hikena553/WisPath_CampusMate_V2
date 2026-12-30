@@ -32,6 +32,7 @@
       >
         <div class="cfeed-body">
           <h3 class="cfeed-title">{{ row.title }}</h3>
+          <p v-if="row.summary" class="cfeed-summary">{{ row.summary }}</p>
           <div class="cfeed-meta">
             <span class="cfeed-time">{{ row.time }}</span>
             <template v-for="(seg, i) in row.segments" :key="i">
@@ -138,6 +139,7 @@ interface FeedRow {
   commentCount: number | null
   viewCount: number | null
   thumb: string | null
+  summary?: string | null
   post?: CommunityPost
   lostId?: number
 }
@@ -169,6 +171,7 @@ const rows = computed<FeedRow[]>(() => {
     commentCount: p.comment_count,
     viewCount: p.view_count,
     thumb: p.images?.[0] || null,
+    summary: p.summary || null,
     post: p,
   }))
 })
@@ -395,6 +398,16 @@ defineExpose({ refresh, openCreate, setMode, mode: category })
   margin: 0;
   font-size: 15px; font-weight: 700; line-height: 1.45; color: #1a1a2e;
   display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+}
+.cfeed-summary {
+  margin: 4px 0 0;
+  color: #667085;
+  font-size: 12.5px;
+  line-height: 1.5;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
 }
 .cfeed-meta {
   display: flex; align-items: center; gap: 6px;

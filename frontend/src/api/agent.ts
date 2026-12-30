@@ -1,4 +1,5 @@
 import { getToken } from '@/utils/token'
+import type { UiAction } from '@/utils/uiAction'
 
 /** SSE 末尾回传的会话元信息（见后端 agent_service.chat 的 meta 事件） */
 export interface ChatMeta {
@@ -27,6 +28,7 @@ export async function sendChatMessage(
   onMeta?: (meta: ChatMeta) => void,
   scene?: string,
   onAgent?: (agent: { code: string; name: string }) => void,
+  onUiAction?: (action: UiAction) => void,
 ) {
   const headers: Record<string, string> = { 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest' }
   const token = getToken()
@@ -88,6 +90,9 @@ export async function sendChatMessage(
           case 'agent':
             onAgent?.(parsed)
             break
+          case 'ui_action':
+            onUiAction?.(parsed as UiAction)
+            break
           default:  // 'content' 或 'message'
             onChunk(parsed)
             full += parsed
@@ -133,6 +138,9 @@ export async function sendChatMessage(
           case 'meta':
             onMeta?.(parsed as ChatMeta)
             break
+          case 'ui_action':
+            onUiAction?.(parsed as UiAction)
+            break
           default:
             onChunk(parsed)
             full += parsed
@@ -162,6 +170,54 @@ export interface ProactiveAction {
   title: string
   content: string
   target_role: string
+  /** 阶段五：规则编码（与 proactive_actions.rule_code 对齐，供一键代办回执） */
+  rule_code?: string
+  /** 是否支持一键代办（后端按规则给出） */
+  actionable?: boolean
+  /** 一键代办按钮文案，如「去处理」「记一笔」 */
+  cta_label?: string
+}
+
+export interface ProactiveActResult {
+  success: boolean
+  message: string
+  receipt_id?: number | null
+  status?: string
+  ui_action?: UiAction | null
+}
+
+/**
+ * 阶段五：主动提醒「一键代办 / 忽略」。
+ * 后端按 rule_code 执行对应代办（创建补救任务 / 打开相应页面或弹窗），
+ * 并写入 proactive_actions 回执行，返回回执文案与可选的 ui_action。
+ */
+export async function actProactiveAction(payload: {
+  rule_code: string
+  title: string
+  content?: string
+  trigger?: string
+  decision?: 'act' | 'dismiss'
+}): Promise<ProactiveActResult> {
+  const headers: Record<string, string> = {
+    'Content-Type': 'application/json',
+    'X-Requested-With': 'XMLHttpRequest',
+  }
+  const token = getToken()
+  if (token) headers['Authorization'] = `Bearer ${token}`
+  try {
+    const resp = await fetch('/api/agent-actions/proactive/act', {
+      method: 'POST',
+      headers,
+      body: JSON.stringify(payload),
+    })
+    if (resp.ok) {
+      return (await resp.json()) as ProactiveActResult
+    }
+    return { success: false, message: `操作失败（HTTP ${resp.status}）` }
+  } catch (e) {
+    console.error('主动提醒代办失败', e)
+    return { success: false, message: '网络异常，请稍后再试' }
+  }
 }
 
 /** 主动发现完整载荷：动作列表 + （服务端命中缓存时的）LLM 洞察 */

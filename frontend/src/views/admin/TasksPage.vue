@@ -1,6 +1,6 @@
 <template>
   <div class="admin-service-page tasks-page">
-    <header class="page-head">
+    <header v-if="!props.embedded" class="page-head">
       <div class="head-left">
         <h1>跟进任务</h1>
         <p>请假、学业预警等业务会自动生成待办；在这里跟进、办结，形成处理闭环。</p>
@@ -37,6 +37,8 @@
         <el-option label="低" value="low" />
       </el-select>
       <el-button type="primary" @click="openCreate">新建任务</el-button>
+      <el-button v-if="props.embedded" :loading="autoLoading" @click="autoGenerate">智能生成</el-button>
+      <el-button v-if="props.embedded" :loading="loading" @click="load">刷新</el-button>
     </div>
 
     <el-table :data="tasks" v-loading="loading" stripe empty-text="暂无跟进任务">
@@ -110,6 +112,8 @@ import {
   autoGenerateTasks, createTask, deleteTask, getTaskSummary, getTasks, updateTask,
   type TeacherTask, type TeacherTaskSummary,
 } from '@/api/teacherTasks'
+
+const props = withDefaults(defineProps<{ embedded?: boolean }>(), { embedded: false })
 
 const tasks = ref<TeacherTask[]>([])
 const summary = ref<TeacherTaskSummary>({ pending: 0, overdue: 0, today: 0, done_this_week: 0, total: 0, high: 0, remind_today: 0 })
@@ -221,7 +225,7 @@ onMounted(load)
 .page-head p { margin: 0; font-size: 12.5px; color: #6b7280; }
 .tp-head-actions { display: flex; gap: 8px; }
 .tp-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin-bottom: 14px; }
-.tp-stat { padding: 14px 16px; border-radius: 12px; background: #f7f8fa; }
+.tp-stat { padding: 14px 16px; border-radius: 12px; background: #eef1f5; border: 1px solid #e5e9ef; }
 .tp-stat b { display: block; font-size: 22px; color: #111318; }
 .tp-stat span { font-size: 12px; color: #6b7280; }
 .tp-stat.is-warn b { color: #dc2626; }

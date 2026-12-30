@@ -104,7 +104,8 @@ public class KnowledgeService {
     // ==================== 分词 ====================
 
     public String getSegmenterName() {
-        return "jieba";
+        // 与 Python get_segmenter_name()（jieba.__version__）保持一致
+        return "jieba 0.42.1";
     }
 
     public List<String> segmentQuery(String text) {

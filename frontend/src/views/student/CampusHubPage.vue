@@ -50,7 +50,7 @@
         <section class="hub-surface">
       <!-- 资讯页签的工具栏；独立社区页不用这一行 -->
       <div v-if="!communityOnly" class="hub-toolbar">
-        <div class="hub-tabs" role="tablist" aria-label="校园资讯分类">
+        <div class="hub-tabs" role="tablist" aria-label="资讯中心分类">
           <button
             v-for="t in tabs"
             :key="t.key"
@@ -126,12 +126,18 @@
         class="hub-subbar community-subbar"
         :class="{ 'is-stuck': communitySubbarStuck }"
       >
-        <div class="community-cats">
+        <div
+          class="community-cats"
+          @pointerdown="onCatsDragDown"
+          @pointermove="onCatsDragMove"
+          @pointerup="onCatsDragEnd"
+          @pointerleave="onCatsDragEnd"
+        >
           <button
             type="button"
             class="hub-chip"
             :class="{ 'is-active': activeCircleId === null }"
-            @click="onCircleChip(null)"
+            @click="onCatsClick($event, null)"
           >全部</button>
           <button
             v-for="c in studentCircles"
@@ -139,7 +145,7 @@
             type="button"
             class="hub-chip"
             :class="{ 'is-active': activeCircleId === c.id }"
-            @click="onCircleChip(c)"
+            @click="onCatsClick($event, c)"
           >{{ c.name }}</button>
         </div>
         <div class="community-right">
@@ -227,9 +233,11 @@
               </div>
               <div class="wf-body">
                 <h3 class="wf-title">{{ p.title }}</h3>
+                <p v-if="p.summary" class="wf-summary">{{ p.summary }}</p>
                 <div class="wf-foot">
                   <span class="wf-author">
-                    <el-avatar :size="20" :src="p.author_avatar || ''">{{ p.author_name?.[0] }}</el-avatar>
+                    <el-avatar v-if="p.author_avatar" :size="20" :src="p.author_avatar">{{ p.author_name?.[0] }}</el-avatar>
+                    <img v-else class="wf-mascot-avatar" :src="siteMascot" :alt="p.author_name || '匿名同学'" />
                     <b>{{ p.author_name || '匿名同学' }}</b>
                   </span>
                   <div class="wf-stats">
@@ -341,7 +349,7 @@
         </template>
         <StuEmpty v-else :title="emptyTitle" :description="emptyDesc">
           <template #action>
-            <StuButton variant="soft" size="sm" @click="switchTab('recommend')">看看校园资讯</StuButton>
+            <StuButton variant="soft" size="sm" @click="switchTab('recommend')">看看资讯中心</StuButton>
           </template>
         </StuEmpty>
       </template>
@@ -659,11 +667,13 @@ import {
 } from '@/api/community'
 import { isGuestMode } from '@/utils/guest'
 import { promptLogin } from '@/utils/loginGate'
+import { useAuthStore } from '@/stores/auth'
 import {
   communityCoverImage, communityCoverText, communityCoverTone,
 } from '@/utils/communityCover'
 import { uploadFile } from '@/api/upload'
 import { useResponsive } from '@/composables/useResponsive'
+import { useSiteConfig } from '@/composables/useSiteConfig'
 import { useUnreadSummary } from '@/composables/useUnreadSummary'
 import StuButton from '@/components/student/ui/StuButton.vue'
 import StuEmpty from '@/components/student/ui/StuEmpty.vue'
@@ -722,6 +732,16 @@ const NEWS_SOURCE: Record<string, { label: string; short: string; tone: number }
 const router = useRouter()
 const route = useRoute()
 const { isMobile } = useResponsive()
+const { siteMascot } = useSiteConfig()
+
+/** 资讯开放口径：学生须已绑定学校，企业须已有企业名 + 官网；其余（校外人员/未绑单位）不开放资讯 */
+const authStore = useAuthStore()
+const hasUnit = computed(() => {
+  const u = authStore.user
+  if (!u) return false
+  if (u.role === 'enterprise') return !!(u.company_name && u.website_url)
+  return !!u.school_id
+})
 
 /** /student/community 独立页：只渲染社区视图，不展示校园资讯页签 */
 const props = withDefaults(defineProps<{ communityOnly?: boolean }>(), { communityOnly: false })
@@ -747,7 +767,7 @@ const hubSearchRecommendations = computed(() => {
   const rows = news.value.slice(0, 4).map((n, i) => ({
     id: `news-${i}`,
     title: n.title,
-    subtitle: '校园资讯',
+    subtitle: '资讯中心',
     icon: '讯',
   }))
   if (rows.length) return rows
@@ -848,7 +868,7 @@ const tabLoading = computed(() => {
 const searchPlaceholder = computed(() => {
   if (tab.value === 'resources') return '搜索课程、资料或时政资讯'
   if (tab.value === 'community') return '搜索社区动态'
-  return '搜索校园资讯'
+  return '搜索资讯中心'
 })
 
 function formatDate(t?: string | null) { return t ? String(t).slice(0, 10) : '' }
@@ -865,7 +885,7 @@ function markImageFailed(url: string) {
   failedImages.value = next
 }
 function sourceMeta(source: string) {
-  return NEWS_SOURCE[source] || { label: '校园资讯', short: '讯', tone: 1 }
+  return NEWS_SOURCE[source] || { label: '资讯中心', short: '讯', tone: 1 }
 }
 const newsDedup = computed(() => {
   const seen = new Set<string>()
@@ -1123,8 +1143,8 @@ watch(feedPageCount, (n) => {
 })
 // 社区焦点稿点击后会滚动到信息流里的原帖，因此列表不能把焦点稿剔除
 const displayCommunityRows = computed(() => communityRows.value)
-/** 瀑布流分批渲染：每批 12 条，点「加载更多」继续追加 */
-const COMMUNITY_PAGE_SIZE = 12
+/** 瀑布流分批渲染：首屏铺出已加载的全部动态（5 列整数倍），点「加载更多」再向后端要下一页 */
+const COMMUNITY_PAGE_SIZE = 30
 const communityShown = ref(COMMUNITY_PAGE_SIZE)
 const visibleCommunityRows = computed(() =>
   displayCommunityRows.value.slice(0, communityShown.value)
@@ -1168,14 +1188,8 @@ watch(tab, () => {
 const communityColumns = computed(() => {
   const n = waterfallCols.value
   const cols = Array.from({ length: n }, () => [] as CommunityPost[])
-  const heights = new Array(n).fill(0)
-  for (const p of visibleCommunityRows.value) {
-    let target = 0
-    for (let i = 1; i < n; i++) if (heights[i] < heights[target]) target = i
-    cols[target].push(p)
-    const titleLines = (p.title?.length || 0) > 18 ? 2 : 1
-    heights[target] += 380 + titleLines * 22
-  }
+  // 轮转分配：按顺序逐列轮流放入，保证每列卡片数相差不超过 1，每行铺满、末行左对齐规整
+  visibleCommunityRows.value.forEach((p, i) => cols[i % n].push(p))
   return cols
 })
 
@@ -1225,12 +1239,14 @@ onUnmounted(() => {
 })
 
 const emptyTitle = computed(() => {
+  if (!hasUnit.value) return '暂未开放资讯'
   if (tab.value === 'resources') return resourceFilter.value === 'fav' ? '还没有收藏' : '暂时没有内容'
   if (tab.value === 'notice') return '暂无通知公告'
   if (tab.value === 'teaching') return '暂无教学动态'
   return '暂时没有更新'
 })
 const emptyDesc = computed(() => {
+  if (!hasUnit.value) return '完善所属单位信息后，即可查看对应单位的资讯。'
   if (tab.value === 'resources') return '收藏一些学习内容，或换个分类看看。'
   if (tab.value === 'notice') return '教务处发布通知后会显示在这里。'
   if (tab.value === 'teaching') return '教务处发布教学动态后会显示在这里。'
@@ -1289,6 +1305,7 @@ async function unfav(f: Favorite) {
 
 async function loadNews() {
   loadingNews.value = true
+  if (!hasUnit.value) { news.value = []; loadingNews.value = false; return }
   try {
     news.value = await getImpression()
     newsLoadedAt.value = new Date()
@@ -1296,6 +1313,11 @@ async function loadNews() {
 }
 async function loadResources() {
   loadingResources.value = true
+  if (!hasUnit.value) {
+    recommendations.value = []; studyResources.value = []; feeds.value = []; platforms.value = []
+    loadingResources.value = false; resourcesLoaded.value = true
+    return
+  }
   try {
     const [recs, study, feedList, platformList] = await Promise.all([
       getRecommend(12).catch(() => [] as RecommendItem[]),
@@ -1437,6 +1459,29 @@ async function onCircleCommand(cmd: number | string) {
 }
 
 /** 顶部圈子胶囊：全部 = 广场；学生圈直接进入（未加入先自动加入） */
+/** 分类胶囊区内鼠标拖拽横滑 */
+const catsDrag = { down: false, startX: 0, startScroll: 0, moved: false }
+function onCatsDragDown(e: PointerEvent) {
+  const el = e.currentTarget as HTMLElement
+  catsDrag.down = true
+  catsDrag.startX = e.pageX
+  catsDrag.startScroll = el.scrollLeft
+  catsDrag.moved = false
+}
+function onCatsDragMove(e: PointerEvent) {
+  if (!catsDrag.down) return
+  const el = e.currentTarget as HTMLElement
+  const dx = e.pageX - catsDrag.startX
+  if (Math.abs(dx) > 4) catsDrag.moved = true
+  el.scrollLeft = catsDrag.startScroll - dx
+}
+function onCatsDragEnd() { catsDrag.down = false }
+/** 拖拽后抑制误触点击分类 */
+function onCatsClick(e: MouseEvent, circle: CommunityCircle | null) {
+  if (catsDrag.moved) { e.preventDefault(); e.stopPropagation(); catsDrag.moved = false; return }
+  onCircleChip(circle)
+}
+
 async function onCircleChip(circle: CommunityCircle | null) {
   if (!circle) {
     await chooseCircle(null)
@@ -1860,37 +1905,79 @@ onMounted(async () => {
   position: sticky;
   top: 0;
   z-index: 30;
-  gap: 10px 18px;
+  gap: 6px;
+  /* 整行不换行：分类区可横向滚动，右侧工具/搜索/按钮按剩余空间弹性伸缩 */
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  scrollbar-width: none;
 }
-.community-cats { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-/* 社区分类胶囊比资源页的默认 chip 大一号，胶囊更好点按 */
+.community-subbar::-webkit-scrollbar { display: none; }
+.community-cats {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: nowrap;
+  flex: 0 1 auto;
+  /* 限制分类区宽度：一次只展示 6 个完整胶囊，其余在区内横向滚动 */
+  max-width: 350px;
+  min-width: 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: none;
+  cursor: grab;
+}
+.community-cats:active { cursor: grabbing; }
+.community-cats::-webkit-scrollbar { display: none; }
 .community-cats .hub-chip {
-  height: 32px;
-  padding: 0 14px;
-  font-size: 13px;
+  flex: 0 0 auto;
+  height: 26px;
+  padding: 0 7px;
+  font-size: 11px;
+  white-space: nowrap;
 }
 /* 分类右侧的一整组：圈子 + 搜索 + 刷新/发帖 */
 .community-right {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 6px;
   margin-left: auto;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
+  /* 按内容宽度紧凑排布，整组由 margin-left:auto 推到最右；空间不足时再收缩 */
+  flex: 0 1 auto;
+  min-width: 0;
 }
-.community-tools { display: flex; align-items: center; gap: 10px; }
+.community-tools { display: flex; align-items: center; gap: 6px; flex-wrap: nowrap; flex-shrink: 0; }
+.community-subbar .hub-toolbar-actions { gap: 6px; flex-shrink: 0; }
+/* 社区顶栏操作按钮比全局 sm 再缩一档 */
+.community-subbar .stu-btn.is-sm { height: 26px; padding: 0 10px; font-size: 11.5px; }
+
+/* 宽度收窄时逐级压缩：先缩间距/内边距/字号，再收窄搜索框，最窄时隐藏次要文字只留图标 */
+@media (max-width: 1180px) {
+  .community-cats { gap: 8px; }
+  .community-cats .hub-chip { height: 26px; padding: 0 7px; font-size: 11px; }
+  .community-tools { gap: 6px; }
+  .community-subbar .community-search { flex: 1 1 auto; min-width: 100px; }
+}
+@media (max-width: 920px) {
+  .community-cats { gap: 8px; }
+  .community-cats .hub-chip { height: 26px; padding: 0 7px; font-size: 11px; }
+  .community-interact-btn span,
+  .manage-link { display: none; }
+  .community-subbar .community-search { flex: 1 1 auto; min-width: 90px; }
+}
 .community-interact-btn {
   position: relative;
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  height: 32px;
-  padding: 0 11px;
+  height: 26px;
+  padding: 0 8px;
   border: 1px solid #e5e7eb;
   border-radius: 999px;
   background: #fff;
   color: #4b5563;
   font-family: inherit;
-  font-size: 12.5px;
+  font-size: 11.5px;
   font-weight: 550;
   cursor: pointer;
   transition: background .16s ease, border-color .16s ease;
@@ -1912,19 +1999,20 @@ onMounted(async () => {
   line-height: 16px;
   text-align: center;
 }
-.community-search { flex: 0 0 210px; height: 32px; }
+.community-search { flex: 1 1 auto; min-width: 100px; max-width: 180px; height: 26px; }
+.community-search input { font-size: 12px; }
 .circle-switch-btn {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  height: 28px;
-  padding: 0 10px;
+  height: 26px;
+  padding: 0 7px;
   border: 1px solid var(--stu-border, #e9ebee);
   border-radius: var(--stu-radius-pill, 999px);
   background: #fff;
   color: var(--stu-ink-2, #374151);
   font-family: inherit;
-  font-size: 11.5px;
+  font-size: 11px;
   cursor: pointer;
   transition: border-color .18s ease, color .18s ease;
 }
@@ -1935,7 +2023,7 @@ onMounted(async () => {
   padding: 0;
   color: var(--stu-muted, #6b7280);
   font-family: inherit;
-  font-size: 11.5px;
+  font-size: 11px;
   cursor: pointer;
 }
 .manage-link:hover { color: var(--stu-primary, #4d6bfe); }
@@ -2452,9 +2540,28 @@ onMounted(async () => {
   -webkit-box-orient: vertical;
   overflow: hidden;
 }
+.wf-summary {
+  margin: 6px 0 0;
+  color: var(--stu-muted, #6b7280);
+  font-size: 12.5px;
+  line-height: 1.55;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
 .wf-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 11px; }
 .wf-author { display: inline-flex; align-items: center; gap: 6px; min-width: 0; color: var(--stu-muted, #6b7280); }
 .wf-author b { font-size: 12px; font-weight: 550; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wf-mascot-avatar {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  object-fit: contain;
+  filter: grayscale(1);
+  flex-shrink: 0;
+  background: var(--stu-bg, #f5f6f8);
+}
 .wf-stats { display: inline-flex; align-items: center; gap: 10px; flex-shrink: 0; color: var(--stu-subtle, #9aa0a6); font-size: 12px; }
 .wf-like {
   display: inline-flex;

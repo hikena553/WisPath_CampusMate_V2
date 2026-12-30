@@ -39,4 +39,13 @@ public class UserInfo {
     private String signature;
     private Boolean isActive;
     private LocalDateTime lastActiveAt;
+    /** 所属学校（阶段三）：空 = 校外人员 / 企业 */
+    private Integer schoolId;
+    private String schoolName;
+    /** 企业名称（企业账号） */
+    private String companyName;
+    /** 企业官网（企业账号，后台维护） */
+    private String websiteUrl;
+    /** 身份标签：student（在校学生）/ external（校外人员）/ enterprise（企业）/ admin / media */
+    private String identity;
 }

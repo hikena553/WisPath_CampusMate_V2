@@ -200,6 +200,10 @@ def create_log(
         channel=payload.channel,
         send_sms_flag=payload.send_sms,
     )
+    # 沟通台账同步写入学生成长档案（care 记录），旁路失败不影响登记
+    from app.services.growth_sync import sync_contact_log
+    sync_contact_log(db, log)
+    db.commit()
     return guardian_service.serialize_log(log, guardian_service.name_of(db, payload.student_id))
 
 

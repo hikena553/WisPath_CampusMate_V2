@@ -31,5 +31,11 @@ class Certificate(Base):
     date: Mapped[str | None] = mapped_column(Date)
     description: Mapped[str | None] = mapped_column(Text)
     image_url: Mapped[str | None] = mapped_column(String(255))
+    # AI 预审结果（JSON 字符串）：结论 / 理由 / 风险点等；decision=approve 时 AI 直接通过
+    ai_review: Mapped[str | None] = mapped_column(Text)
     status: Mapped[CertStatus] = mapped_column(SAEnum(CertStatus), default=CertStatus.PENDING)
+    # 审核理由（通过必填；AI 直接通过时由 AI 生成，人工审核时由管理员填写）
+    review_note: Mapped[str | None] = mapped_column(Text)
+    reviewed_by: Mapped[str | None] = mapped_column(String(80))  # 管理员用户名 / "AI"
+    reviewed_at: Mapped[datetime | None] = mapped_column(DateTime)
     created_at: Mapped[datetime] = mapped_column(DateTime, default=lambda: datetime.now(timezone.utc))

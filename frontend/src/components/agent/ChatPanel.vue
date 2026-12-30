@@ -132,8 +132,8 @@
           </div>
           <div class="welcome-greeting">
             <template v-if="isMobile">
-              <h1>你好，我是<span class="gradient-text">{{ agentName }}</span></h1>
-              <p>你的校园智能管家，所有事情直接跟我聊，一站式办结</p>
+              <h1>{{ t('chat.hello') }}<span class="gradient-text">{{ agentName }}</span></h1>
+              <p>{{ t('chat.helloSub') }}</p>
             </template>
             <h1 v-else>{{ welcomeGreeting }}</h1>
           </div>
@@ -155,7 +155,7 @@
                 <div class="msg-text-body" v-html="renderMessageContent(msg)"></div>
               </div>
               <div v-else class="thinking-bubble">
-                <span class="typing-dot" v-for="d in 3" :key="d" :style="{ animationDelay: (d * 0.15) + 's' }"></span>
+                <span :key="tipIndex" class="thinking-tip">{{ THINK_TIPS[tipIndex] }}</span>
               </div>
               <div v-if="msg.suggestions?.length" class="suggestions">
                 <el-tag
@@ -262,6 +262,23 @@
     <!-- 多 Agent：显示本次实际处理问题的子 Agent -->
     <div v-if="activeAgent" class="agent-active-tip">由 {{ activeAgent }} 处理</div>
 
+    <!-- 阶段五：智能体接管 UI 确认条（只提议，不自动执行；学生点「允许」才跳转 / 打开弹窗） -->
+    <Transition name="ui-action">
+      <div v-if="pendingUiAction" class="ui-action-bar" role="alertdialog" aria-live="polite">
+        <div class="ui-action-main">
+          <span class="ui-action-badge">AI 接管</span>
+          <div class="ui-action-copy">
+            <b>{{ pendingUiAction.label || '执行界面操作' }}</b>
+            <p v-if="pendingUiAction.reason">{{ pendingUiAction.reason }}</p>
+          </div>
+        </div>
+        <div class="ui-action-btns">
+          <button type="button" class="ui-action-allow" @click="allowUiAction">允许</button>
+          <button type="button" class="ui-action-deny" @click="dismissUiAction">忽略</button>
+        </div>
+      </div>
+    </Transition>
+
     <!-- Input Bar -->
     <div class="input-bar">
       <div class="input-container" ref="inputContainerRef">
@@ -352,6 +369,18 @@
           <input ref="fileInputRef" type="file" multiple accept=".jpg,.jpeg,.png,.gif,.bmp,.pdf,.doc,.docx,.zip,.rar" style="display:none" @change="onFileSelected" />
           <input ref="imageInputRef" type="file" multiple accept=".jpg,.jpeg,.png,.gif,.bmp,.webp,.svg" style="display:none" @change="onImageSelected" />
 
+          <!-- 我的文件：跳转跨会话文档汇总页 -->
+          <el-tooltip content="我的文件" placement="top" :disabled="isMobile">
+            <button
+              type="button"
+              class="action-icon-btn"
+              aria-label="我的文件"
+              @click="goMyFiles"
+            >
+              <el-icon :size="18"><FolderOpened /></el-icon>
+            </button>
+          </el-tooltip>
+
           <!-- Microphone -->
           <el-tooltip :content="micTooltip" placement="top">
             <button
@@ -405,11 +434,12 @@ import { sendChatMessage, fetchRecommendations } from '@/api/agent'
 // 场景卡已按用户要求删除；场景 key 仍可通过 sendText(text, scene) 注入。
 import { getToken } from '@/utils/token'
 import { emitAgentDataChange } from '@/utils/dataSync'
+import { executeUiAction, pendingChatPrefill, type UiAction } from '@/utils/uiAction'
 import { useSpeechRecognition } from '@/composables/useSpeechRecognition'
 import { useMediaRecorder } from '@/composables/useMediaRecorder'
 import type { ChatMessage, Suggestion } from '@/types'
 import {
-  Promotion, Paperclip, Picture, Document, Microphone, CopyDocument, EditPen, ArrowDown, Close, Delete,
+  Promotion, Paperclip, Picture, Document, Microphone, CopyDocument, EditPen, ArrowDown, Close, Delete, FolderOpened,
 } from '@element-plus/icons-vue'
 import { Phone as PhoneIcon } from 'lucide-vue-next'
 import { ElMessage } from 'element-plus'
@@ -417,6 +447,7 @@ import { useResponsive } from '@/composables/useResponsive'
 import { useBackLayer } from '@/composables/useBackLayer'
 import { useVisualViewport } from '@/composables/useVisualViewport'
 import { useSiteConfig } from '@/composables/useSiteConfig'
+import { useLocale } from '@/composables/useLocale'
 import { usePullRefresh } from '@/composables/usePullRefresh'
 import PullRefreshIndicator from '@/components/common/PullRefreshIndicator.vue'
 import MianCharacter from './MianCharacter.vue'
@@ -429,6 +460,8 @@ const { keyboardOpen } = useVisualViewport()
 
 // AI 助手称谓取自站点配置（管理端「自我称谓」）：各端对话界面同步显示
 const { agentName } = useSiteConfig()
+const { locale, t } = useLocale()
+const isEn = computed(() => locale.value === 'en')
 
 const charState = ref<'idle' | 'thinking' | 'speaking'>('idle')
 const charBubble = ref('')
@@ -500,6 +533,12 @@ const store = useAgentStore()
 const convStore = useConversationStore()
 const pendingScene = ref<string | null>(null)
 const activeAgent = ref('')
+// 等待回复时的调侃文案轮播（替代三点跳动）
+const THINK_TIPS = computed(() => isEn.value
+  ? ['Thinking hard...', 'Digging up the best answer...', 'Sorting out the details...', 'Almost there, hang on...']
+  : ['小城正在很努力地寻找答案~', '脑子转得飞快，马上就好~', '正在翻找最合适的资料~', '稍等一下，答案正在路上~', '小城把知识点捋一捋~'])
+const tipIndex = ref(0)
+let tipTimer: ReturnType<typeof setInterval> | null = null
 const router = useRouter()
 const route = useRoute()
 const input = ref('')
@@ -509,18 +548,24 @@ const input = ref('')
 const isWelcomeDesktop = computed(() => !isMobile.value && store.messages.length === 0)
 const welcomeGreeting = computed(() => {
   const h = new Date().getHours()
-  const part = h < 5 ? '夜深了' : h < 11 ? '早上好' : h < 14 ? '中午好' : h < 18 ? '下午好' : '晚上好'
-  return `${part}，想探索些什么？`
+  const key = h < 5 ? 'today.greetingEarly'
+    : h < 11 ? 'today.greetingMorning'
+      : h < 14 ? 'today.greetingNoon'
+        : h < 18 ? 'today.greetingAfternoon'
+          : 'today.greetingEvening'
+  return t(key) + (isEn.value ? ', ' : '，') + t('chat.greetingTail')
 })
 const inputPlaceholder = computed(() =>
-  isWelcomeDesktop.value ? '输入问题' : `给${agentName.value}发消息...`,
+  isWelcomeDesktop.value
+    ? t('chat.placeholderAsk')
+    : t('chat.placeholderSendPrefix') + agentName.value + t('chat.placeholderSendSuffix'),
 )
 
 // 当前对话标题
 const currentTitle = computed(() => {
-  if (!convStore.activeId) return '新对话'
+  if (!convStore.activeId) return t('chat.newChat')
   const conv = convStore.list.find(c => c.id === convStore.activeId)
-  return conv?.title || '新对话'
+  return conv?.title || t('chat.newChat')
 })
 
 const msgRef = ref<HTMLElement>()
@@ -530,6 +575,8 @@ const rootRef = ref<HTMLElement | null>(null)
 const textareaRef = ref<HTMLTextAreaElement>()
 const loading = ref(false)
 const previewImage = ref('')
+/** 阶段五：待学生确认的 ui_action（同一时刻只展示一条，新的覆盖旧的） */
+const pendingUiAction = ref<UiAction | null>(null)
 
 /**
  * 大图预览是一层页内浮层：系统返回先收它，而不是直接离开智能体页（见 useBackLayer）。
@@ -840,6 +887,10 @@ function isDuplicate(file: File): boolean {
 function triggerUpload() { fileInputRef.value?.click() }
 function triggerImageUpload() { imageInputRef.value?.click() }
 /* 图片 / 文件各由一个按钮触发，原先的「附件下拉」已移除 */
+/** 我的文件：跳转跨会话文档汇总页（返回时走浏览器历史回到本对话） */
+function goMyFiles() {
+  router.push('/student/files')
+}
 
 function toggleMic() {
   if (!speech.isSupported.value && recorder.isSupported.value) {
@@ -1019,9 +1070,10 @@ async function send() {
   }
 
   const fileNames = pendingFiles.value.map(f => f.name).join(', ')
-  const text = input.value || (uploadedFileUrl ? '请帮我看看这个物品，是不是有人捡到了' : '')
+  const fallbackText = uploadedFileUrl ? '请帮我看看这些文件' : ''
+  const text = input.value || fallbackText
   const userContent = pendingFiles.value.length > 0
-    ? `[上传文件: ${fileNames}]\n${input.value || (uploadedFileUrl ? '请帮我看看这个物品' : '请帮我看看')}`
+    ? `[上传文件: ${fileNames}]\n${input.value || '请帮我看看这些文件'}`
     : input.value
 
   const userMsg: ChatMessage = {
@@ -1138,6 +1190,10 @@ async function send() {
       },
       pendingScene.value || undefined,
       (agent) => { activeAgent.value = agent?.name || '' },
+      (action) => {
+        // 阶段五：后端工具 / 本地规则提议接管 UI，先弹确认条由学生决定是否执行
+        if (action && action.type && action.target) pendingUiAction.value = action
+      },
     )
     pendingScene.value = null
 
@@ -1342,7 +1398,43 @@ function openConvFromQuery() {
   })
 }
 
+/** 从情绪树洞等入口带来的预填问题：/student/ai?q=...（不自动发送，用户可改后再发） */
+function prefillFromQuery() {
+  const q = route.query.q
+  if (typeof q === 'string' && q.trim()) {
+    input.value = q.trim().slice(0, MAX_INPUT_CHARS)
+  }
+  // 阶段五：智能体 prefill_form(ai-chat) 跨页面预填的问题
+  if (pendingChatPrefill.value) {
+    input.value = pendingChatPrefill.value.slice(0, MAX_INPUT_CHARS)
+    pendingChatPrefill.value = ''
+    nextTick(() => { autoResize(); textareaRef.value?.focus() })
+  }
+  // 小城老师首页：auto=1 表示进入后把 q 自动发送出去
+  if (route.query.auto === '1') {
+    router.replace({ query: { ...route.query, auto: undefined } })
+    nextTick(() => {
+      autoResize()
+      if (input.value.trim() && !loading.value) void send()
+    })
+  }
+}
+
+function allowUiAction() {
+  const action = pendingUiAction.value
+  pendingUiAction.value = null
+  if (!action) return
+  const ok = executeUiAction(router, action)
+  if (!ok) ElMessage.warning('这个操作暂时不支持，请手动前往')
+  else ElMessage.success('已按你的确认执行')
+}
+
+function dismissUiAction() {
+  pendingUiAction.value = null
+}
+
 onMounted(() => {
+  prefillFromQuery()
   openConvFromQuery()
   scrollToBottom(true)
   // 记录单行状态下的基准几何（此时输入框尚未被内容撑高）
@@ -1383,10 +1475,13 @@ onMounted(() => {
   window.addEventListener('resize', handleViewportResize)
   // 动态获取推荐（缓存新鲜则直接复用，否则后台静默刷新）
   loadRecommendations()
+  // 等待回复文案轮播
+  tipTimer = setInterval(() => { tipIndex.value = (tipIndex.value + 1) % THINK_TIPS.value.length }, 1800)
 })
 
 // 同路由 push（/student/agent?conv=）不会重挂载本组件，query 变化必须靠 watch 兜住
 watch(() => route.query.conv, openConvFromQuery)
+watch(() => route.query.q, prefillFromQuery)
 
 onUnmounted(() => {
   closePreview()
@@ -1404,21 +1499,30 @@ onUnmounted(() => {
   }
   stopStickLoop()
   window.removeEventListener('resize', handleViewportResize)
+  if (tipTimer) { clearInterval(tipTimer); tipTimer = null }
 })
 
 /**
- * 供外部入口（教师端桌面桌宠的快捷指令）直接发一条消息。
+ * 供外部入口（小城老师引导页、教师端桌面桌宠快捷指令）直接发一条消息。
  * 复用面板内同一套发送链路，保证流式回包、自动滚动、落库行为完全一致。
+ * files / deepThink 由引导页的输入卡片透传：带附件时允许正文为空。
  */
-async function sendText(text: string, scene?: string) {
+async function sendText(text: string, scene?: string, files?: File[], deepThink?: boolean) {
   const t = text.trim()
-  if (!t || loading.value) return
+  if ((!t && !(files && files.length)) || loading.value) return
+  if (files?.length) pendingFiles.value = [...files]
+  if (deepThink !== undefined) deepThinkEnabled.value = deepThink
   if (scene !== undefined) pendingScene.value = scene
   input.value = t
   await send()
 }
 
-defineExpose({ sendText })
+/** 供引导页语音通话按钮调用：切入对话视图后由面板内同一套通话链路接起 */
+async function startVoiceCall() {
+  await handlePhoneCall()
+}
+
+defineExpose({ sendText, startVoiceCall })
 </script>
 
 <style scoped>
@@ -1770,12 +1874,12 @@ defineExpose({ sendText })
 }
 
 /* ── Message Bubbles ── */
-.msg-row { 
-  display: flex; gap: 8px; padding: 0 20px; margin-bottom: 10px; margin-top: 0; 
-  max-width: 760px; margin-left: 140px; margin-right: auto; width: 100%; box-sizing: border-box;
+.msg-row {
+  display: flex; gap: 8px; padding: 0 16px; margin-bottom: 10px; margin-top: 0;
+  max-width: 720px; margin-left: 32px; margin-right: auto; width: 100%; box-sizing: border-box;
 }
 .msg-row:first-child { margin-top: 10px; }
-.msg-row.user { flex-direction: row-reverse; margin-left: auto; margin-right: 140px; }
+.msg-row.user { flex-direction: row-reverse; margin-left: auto; margin-right: 32px; }
 
 .msg-avatar-col { flex-shrink: 0; }
 .msg-avatar-col { flex-shrink: 0; margin-right: 8px; }
@@ -1790,8 +1894,7 @@ defineExpose({ sendText })
   font-size: 14px; word-break: break-word;
 }
 .bubble.assistant {
-  background: #f0f4f9; color: #1a1a1a; border-bottom-left-radius: 4px;
-  box-shadow: 0 1px 4px rgba(0,0,0,.04);
+  background: transparent; color: var(--text-primary); border-bottom-left-radius: 4px;
   width: 100%;
 }
 .bubble.user {
@@ -1895,7 +1998,7 @@ defineExpose({ sendText })
 .msg-time { font-size: 11px; color: #bbb; margin-top: 4px; padding-left: 4px; }
 .msg-row.user .msg-time { padding-right: 4px; }
 
-.msg-footer { display: flex; align-items: center; justify-content: space-between; margin-top: 4px; }
+.msg-footer { display: flex; align-items: center; gap: 8px; margin-top: 4px; }
 .msg-row.user .msg-footer { flex-direction: row-reverse; }
 .msg-actions { display: flex; gap: 2px; opacity: 0; transition: opacity .2s; }
 .msg-row:hover .msg-actions { opacity: 1; }
@@ -1904,19 +2007,17 @@ defineExpose({ sendText })
 
 /* 输入动画 */
 .thinking-bubble {
-  display: inline-flex; align-items: center; gap: 6px;
-  padding: 10px 16px; border-radius: 16px 16px 16px 4px;
-  background: #f0f2f5; box-shadow: 0 1px 4px rgba(0,0,0,.04);
+  display: inline-flex; align-items: center;
+  padding: 6px 2px; background: transparent;
 }
-.typing-dot { 
-  width: 6px; height: 6px; border-radius: 50%; background: #c0c4cc; 
-  animation: typingPulse 1.2s ease-in-out infinite; 
+.thinking-tip {
+  font-size: 13.5px; color: var(--text-secondary);
+  overflow: hidden; white-space: nowrap;
+  animation: tipRise .36s ease;
 }
-.typing-dot:nth-child(2) { animation-delay: 0.15s; }
-.typing-dot:nth-child(3) { animation-delay: 0.3s; }
-@keyframes typingPulse { 
-  0%, 100% { opacity: .3; transform: scale(.8); } 
-  50% { opacity: 1; transform: scale(1.2); } 
+@keyframes tipRise {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
 }
 
 /* 建议标签 */
@@ -2000,8 +2101,8 @@ defineExpose({ sendText })
   flex-shrink: 0;
   padding: 4px 16px 0;
   font-size: 12px;
-  color: #6b7280;
-  background: #fff;
+  color: var(--text-secondary);
+  background: transparent;
 }
 
 .input-bar {
@@ -2383,5 +2484,56 @@ defineExpose({ sendText })
   .deep-think-icon { width: 14px; height: 14px; }
   .send-btn { width: 30px; height: 30px; }
   .msg-actions { opacity: 1; }
+}
+
+/* ── 阶段五：智能体接管 UI 确认条 ── */
+.ui-action-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin: 0 12px 8px;
+  padding: 10px 12px;
+  border: 1px solid #cfe0ff;
+  border-radius: 14px;
+  background: linear-gradient(135deg, #f5f9ff 0%, #f7f5ff 100%);
+  box-shadow: 0 6px 18px rgba(64, 120, 255, .10);
+}
+.ui-action-main { display: flex; align-items: flex-start; gap: 8px; min-width: 0; }
+.ui-action-badge {
+  flex-shrink: 0;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #5b8def, #7c6cf0);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.5;
+}
+.ui-action-copy { min-width: 0; }
+.ui-action-copy b { display: block; font-size: 13px; color: #1f2a44; line-height: 1.4; }
+.ui-action-copy p { margin: 2px 0 0; font-size: 12px; color: #667085; line-height: 1.45; word-break: break-word; }
+.ui-action-btns { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+.ui-action-allow,
+.ui-action-deny {
+  height: 30px;
+  padding: 0 12px;
+  border-radius: 999px;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: opacity .16s, background .16s, border-color .16s;
+}
+.ui-action-allow { border: none; background: linear-gradient(135deg, #5b8def, #7c6cf0); color: #fff; }
+.ui-action-allow:hover { opacity: .9; }
+.ui-action-deny { border: 1px solid #d9dee8; background: #fff; color: #667085; }
+.ui-action-deny:hover { border-color: #b8c2d6; color: #475467; }
+.ui-action-enter-active,
+.ui-action-leave-active { transition: opacity .18s ease, transform .18s ease; }
+.ui-action-enter-from,
+.ui-action-leave-to { opacity: 0; transform: translateY(6px); }
+@media (max-width: 767px) {
+  .ui-action-bar { margin: 0 10px 6px; padding: 9px 10px; align-items: flex-start; flex-direction: column; gap: 8px; }
+  .ui-action-btns { align-self: flex-end; }
 }
 </style>

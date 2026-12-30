@@ -63,6 +63,10 @@ public class SecurityConfig {
                 .addFilterBefore(csrfFilter, UsernamePasswordAuthenticationFilter.class)
                 .addFilterBefore(jwtFilter, UsernamePasswordAuthenticationFilter.class)
                 .authorizeHttpRequests(reg -> {
+                    // 流式响应（StreamingResponseBody）会在 ASYNC 分派时再次经过 Security 过滤器；
+                    // 原始 REQUEST 分派已完成鉴权，这里放行 ASYNC/ERROR，避免异步分派被误判 403。
+                    reg.dispatcherTypeMatchers(jakarta.servlet.DispatcherType.ASYNC,
+                            jakarta.servlet.DispatcherType.ERROR).permitAll();
                     reg.requestMatchers(HttpMethod.OPTIONS, "/**").permitAll();
                     reg.requestMatchers("/error").permitAll();
                     reg.requestMatchers("/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html",

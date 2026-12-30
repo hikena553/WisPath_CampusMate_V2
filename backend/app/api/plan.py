@@ -9,7 +9,7 @@ from datetime import date, timedelta, datetime, timezone
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, Field
-from sqlalchemy import func
+from sqlalchemy import func, text
 from sqlalchemy.orm import Session
 
 from app.core.database import get_db
@@ -1402,3 +1402,236 @@ def rebalance_plan(
     if changes and not req.apply:
         summary = f"建议调整 {len(changes)} 个任务，确认后才会写入计划。"
     return RebalanceOut(plan_id=plan.id, applied=req.apply, summary=summary, changes=changes)
+
+
+# ==================== 工作流画布（与 Java PlanWorkflowController 同构） ====================
+def _wf_tables_exist(db: Session) -> bool:
+    try:
+        db.execute(text("SELECT 1 FROM plan_workflow_nodes LIMIT 0"))
+        return True
+    except Exception:
+        db.rollback()
+        return False
+
+
+@router.get("/workflow")
+def get_workflow(
+    plan_id: int = Query(...),
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """画布数据：最终工作节点（计划）+ 子任务节点 + 依赖边 + 统计 + 推荐平台。"""
+    plan = db.query(StudyPlan).filter(
+        StudyPlan.id == plan_id, StudyPlan.student_id == current_user.id
+    ).first()
+    if not plan:
+        raise HTTPException(404, "计划不存在")
+    tasks = (
+        db.query(PlanTask).filter(PlanTask.plan_id == plan_id)
+        .order_by(PlanTask.order_index.asc(), PlanTask.created_at.asc()).all()
+    )
+    enriched = plan_progress.attach_task_progress(db, tasks)
+    platforms = (
+        db.query(ExternalPlatform).filter(
+            ExternalPlatform.enabled.is_(True),
+            (ExternalPlatform.owner_id.is_(None)) | (ExternalPlatform.owner_id == current_user.id),
+        ).order_by(ExternalPlatform.sort_order.asc()).all()
+    )
+    platform_by_id = {p.id: p for p in platforms}
+    saved_nodes = {}
+    saved_edges = []
+    if _wf_tables_exist(db):
+        for row in db.execute(text(
+            "SELECT task_id, pos_x, pos_y, parent_id FROM plan_workflow_nodes "
+            "WHERE student_id=:uid AND plan_id=:pid"
+        ), {"uid": current_user.id, "pid": plan_id}).mappings():
+            saved_nodes[row["task_id"]] = row
+        saved_edges = [
+            {"from_task_id": r["from_task_id"], "to_task_id": r["to_task_id"]}
+            for r in db.execute(text(
+                "SELECT from_task_id, to_task_id FROM plan_workflow_edges "
+                "WHERE student_id=:uid AND plan_id=:pid"
+            ), {"uid": current_user.id, "pid": plan_id}).mappings()
+        ]
+
+    def _recommend(t):
+        hay = " ".join([t.title or "", t.tags or "", t.description or ""]).lower()
+        out = []
+        if t.platform_id and t.platform_id in platform_by_id:
+            p = platform_by_id[t.platform_id]
+            out.append({"id": p.id, "name": p.name, "category": p.category,
+                        "deep_link": p.deep_link, "reason": "已绑定"})
+        scored = []
+        for p in platforms:
+            score = 0
+            cat = (p.category or "").lower()
+            name = (p.name or "").lower()
+            if any(k in hay for k in ("算法", "刷题", "leetcode", "代码")) and (cat == "coding"): score += 3
+            if any(k in hay for k in ("英语", "单词", "口语", "四六级")) and cat in ("english", "exam"): score += 3
+            if any(k in hay for k in ("考研", "考试", "模考")) and cat == "exam": score += 3
+            if any(k in hay for k in ("课程", "慕课", "视频", "网课")) and cat == "mooc": score += 3
+            if any(k in hay for k in ("阅读", "读书")) and "阅读" in name: score += 3
+            if any(k in hay for k in ("专注", "番茄", "待办")) and cat == "task": score += 3
+            for tok in (p.name or "").split():
+                if len(tok) >= 2 and tok.lower() in hay: score += 2
+            if score: scored.append((score, p))
+        scored.sort(key=lambda x: -x[0])
+        for _, p in scored[:3]:
+            if all(p.id != o["id"] for o in out):
+                out.append({"id": p.id, "name": p.name, "category": p.category,
+                            "deep_link": p.deep_link, "reason": "推荐"})
+        if len(out) < 2:
+            for p in platforms:
+                if len(out) >= 2: break
+                if all(p.id != o["id"] for o in out):
+                    out.append({"id": p.id, "name": p.name, "category": p.category,
+                                "deep_link": p.deep_link, "reason": "常用"})
+        return out
+
+    n = len(tasks)
+    cols = min(3, max(1, (n + 2) // 3))
+    nodes = []
+    done = doing = todo = 0
+    for i, t in enumerate(tasks):
+        status = (t.status or "todo").lower()
+        if status == "done": done += 1
+        elif status == "doing": doing += 1
+        else: todo += 1
+        saved = saved_nodes.get(t.id)
+        pos_x = int(saved["pos_x"]) if saved else 260 + (i // cols) * 230
+        pos_y = int(saved["pos_y"]) if saved else 80 + (i % cols) * 120
+        nodes.append({
+            "task_id": t.id, "plan_id": plan_id, "stage_id": t.stage_id,
+            "title": t.title, "description": t.description, "status": status,
+            "priority": (t.priority or "medium").lower(), "order_index": t.order_index or 0,
+            "estimated_minutes": t.estimated_minutes or 0, "tags": t.tags,
+            "kind": t.kind or "study", "platform_id": t.platform_id,
+            "platform_name": getattr(t, "platform_name", None) or (platform_by_id[t.platform_id].name if t.platform_id in platform_by_id else None),
+            "metric": t.metric or "minutes", "target_value": t.target_value,
+            "current_value": getattr(t, "current_value", 0), "progress_pct": getattr(t, "progress_pct", 0),
+            "checked_today": False, "pos_x": pos_x, "pos_y": pos_y,
+            "parent_id": saved["parent_id"] if saved else None,
+            "recommended_platforms": _recommend(t),
+        })
+    edges = saved_edges or [
+        {"from_task_id": tasks[i].id, "to_task_id": tasks[i + 1].id}
+        for i in range(n - 1)
+    ]
+    root = {
+        "plan_id": plan_id, "title": plan.title, "objective": plan.objective,
+        "done_rate": round(done * 100 / n) if n else 0, "task_total": n, "task_done": done,
+        "pos_x": 40, "pos_y": 180,
+    }
+    stats = {"node_count": n + 1, "edge_count": len(edges) + (1 if n else 0),
+             "done": done, "doing": doing, "todo": todo, "pending": n - done}
+    return {"plan": root, "root": root, "nodes": nodes, "edges": edges, "stats": stats}
+
+
+class _WorkflowNodesIn(BaseModel):
+    plan_id: int
+    nodes: list[dict] = []
+
+
+@router.post("/workflow/nodes")
+def save_workflow_nodes(
+    req: _WorkflowNodesIn,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    plan = db.query(StudyPlan).filter(
+        StudyPlan.id == req.plan_id, StudyPlan.student_id == current_user.id
+    ).first()
+    if not plan:
+        raise HTTPException(404, "计划不存在")
+    valid = {t.id for t in db.query(PlanTask).filter(PlanTask.plan_id == req.plan_id).all()}
+    saved = 0
+    for item in req.nodes:
+        tid = item.get("task_id")
+        if tid not in valid:
+            continue
+        row = db.execute(text(
+            "SELECT id FROM plan_workflow_nodes WHERE student_id=:uid AND plan_id=:pid AND task_id=:tid"
+        ), {"uid": current_user.id, "pid": req.plan_id, "tid": tid}).first()
+        if row:
+            db.execute(text(
+                "UPDATE plan_workflow_nodes SET pos_x=:x, pos_y=:y, parent_id=:par WHERE id=:id"
+            ), {"x": int(item.get("pos_x", 0)), "y": int(item.get("pos_y", 0)),
+                "par": item.get("parent_id"), "id": row[0]})
+        else:
+            db.execute(text(
+                "INSERT INTO plan_workflow_nodes (student_id, plan_id, task_id, pos_x, pos_y, parent_id) "
+                "VALUES (:uid, :pid, :tid, :x, :y, :par)"
+            ), {"uid": current_user.id, "pid": req.plan_id, "tid": tid,
+                "x": int(item.get("pos_x", 0)), "y": int(item.get("pos_y", 0)),
+                "par": item.get("parent_id")})
+        saved += 1
+    db.commit()
+    return {"saved": saved, "plan_id": req.plan_id}
+
+
+class _WorkflowEdgesIn(BaseModel):
+    plan_id: int
+    edges: list[dict] = []
+
+
+@router.post("/workflow/edges")
+def save_workflow_edges(
+    req: _WorkflowEdgesIn,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    plan = db.query(StudyPlan).filter(
+        StudyPlan.id == req.plan_id, StudyPlan.student_id == current_user.id
+    ).first()
+    if not plan:
+        raise HTTPException(404, "计划不存在")
+    valid = {t.id for t in db.query(PlanTask).filter(PlanTask.plan_id == req.plan_id).all()}
+    db.execute(text(
+        "DELETE FROM plan_workflow_edges WHERE student_id=:uid AND plan_id=:pid"
+    ), {"uid": current_user.id, "pid": req.plan_id})
+    seen = set()
+    saved = 0
+    for e in req.edges:
+        a, b = e.get("from_task_id"), e.get("to_task_id")
+        if a not in valid or b not in valid or a == b or (a, b) in seen:
+            continue
+        seen.add((a, b))
+        db.execute(text(
+            "INSERT INTO plan_workflow_edges (student_id, plan_id, from_task_id, to_task_id) "
+            "VALUES (:uid, :pid, :a, :b)"
+        ), {"uid": current_user.id, "pid": req.plan_id, "a": a, "b": b})
+        saved += 1
+    db.commit()
+    return {"saved": saved, "plan_id": req.plan_id}
+
+
+class _WorkflowProgressIn(BaseModel):
+    plan_id: int
+    progress_pct: int = 0
+
+
+@router.post("/workflow/progress")
+def adjust_workflow_progress(
+    req: _WorkflowProgressIn,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    plan = db.query(StudyPlan).filter(
+        StudyPlan.id == req.plan_id, StudyPlan.student_id == current_user.id
+    ).first()
+    if not plan:
+        raise HTTPException(404, "计划不存在")
+    tasks = (
+        db.query(PlanTask).filter(PlanTask.plan_id == req.plan_id)
+        .order_by(PlanTask.order_index.asc(), PlanTask.created_at.asc()).all()
+    )
+    target = max(0, min(100, req.progress_pct))
+    target_done = round(len(tasks) * target / 100)
+    for i, t in enumerate(tasks):
+        want = TaskStatus.DONE if i < target_done else TaskStatus.TODO
+        if t.status != want:
+            t.status = want
+    db.commit()
+    final_done = sum(1 for t in tasks if t.status == TaskStatus.DONE)
+    rate = round(final_done * 100 / len(tasks)) if tasks else 0
+    return {"plan_id": req.plan_id, "task_total": len(tasks), "task_done": final_done, "done_rate": rate}

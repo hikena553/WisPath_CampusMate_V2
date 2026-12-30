@@ -44,4 +44,16 @@ public class Certificate {
 
     @TableField(value = "created_at", fill = FieldFill.INSERT)
     private LocalDateTime createdAt;
+
+    @TableField("ai_review")
+    private String aiReview;
+
+    @TableField("review_note")
+    private String reviewNote;
+
+    @TableField("reviewed_by")
+    private String reviewedBy;
+
+    @TableField("reviewed_at")
+    private LocalDateTime reviewedAt;
 }

@@ -1,6 +1,6 @@
 <template>
   <div class="admin-service-page curriculum-page">
-    <header class="page-head">
+    <header v-if="!props.embedded" class="page-head">
       <div class="head-left">
         <h1>培养方案</h1>
         <p>按「专业 + 入学年级」维护毕业学分要求与课程条目；学生端据此计算毕业进度。</p>
@@ -10,6 +10,11 @@
         <el-button type="primary" @click="openCreatePlan">新建方案</el-button>
       </div>
     </header>
+
+    <div v-if="props.embedded" class="cur-embedded-bar">
+      <el-button :loading="loading" @click="load">刷新</el-button>
+      <el-button type="primary" @click="openCreatePlan">新建方案</el-button>
+    </div>
 
     <div class="cur-filter">
       <el-select v-model="filterCollegeId" clearable placeholder="全部学院" style="width: 180px" @change="onCollegeChange">
@@ -181,6 +186,8 @@ import {
   adminUpdateCurriculumPlan,
   type CurriculumItem, type CurriculumPlan,
 } from '@/api/curriculum'
+
+const props = withDefaults(defineProps<{ embedded?: boolean }>(), { embedded: false })
 
 const loading = ref(false)
 const detailLoading = ref(false)
@@ -493,6 +500,7 @@ onMounted(async () => {
 <style scoped>
 .curriculum-page { padding: 20px 24px; }
 .page-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; margin-bottom: 16px; }
+.cur-embedded-bar { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; }
 .head-left h1 { margin: 6px 0 4px; font-size: 22px; color: #111318; }
 .head-left p { margin: 0; color: #6b7280; font-size: 13px; }
 .head-actions { display: flex; gap: 8px; }
@@ -505,7 +513,7 @@ onMounted(async () => {
 .cur-detail-head p { margin: 4px 0 0; font-size: 12px; color: #6b7280; }
 .cur-detail-actions { display: flex; gap: 8px; }
 .cur-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
-.cur-stats > div { background: #f7f8fa; border-radius: 10px; padding: 12px 14px; display: flex; flex-direction: column; gap: 4px; }
+.cur-stats > div { background: #eef1f5; border: 1px solid #e5e9ef; border-radius: 10px; padding: 12px 14px; display: flex; flex-direction: column; gap: 4px; }
 .cur-stats span { font-size: 11px; color: #9ca3af; }
 .cur-stats b { font-size: 22px; color: #111318; }
 .cur-items-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }

@@ -4,11 +4,16 @@ import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.mian02.campus.common.exception.BizException;
 import com.mian02.campus.module.campus.util.AnnouncementParser;
 import com.mian02.campus.module.campus.util.AnnouncementParser.AnnouncementItem;
+import com.mian02.campus.module.campus.util.GenericSiteParser;
 import com.mian02.campus.module.content.entity.CampusArticleSocial;
 import com.mian02.campus.module.content.entity.CampusImpressionItem;
 import com.mian02.campus.module.content.entity.CampusScenery;
 import com.mian02.campus.module.content.mapper.CampusImpressionItemMapper;
 import com.mian02.campus.module.content.mapper.CampusSceneryMapper;
+import com.mian02.campus.module.user.entity.User;
+import com.mian02.campus.module.user.mapper.UserMapper;
+import com.mian02.campus.module.school.entity.School;
+import com.mian02.campus.module.school.mapper.SchoolMapper;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.jsoup.Jsoup;
@@ -50,6 +55,8 @@ public class CampusService {
 
     private final CampusSceneryMapper sceneryMapper;
     private final CampusImpressionItemMapper impressionMapper;
+    private final UserMapper userMapper;
+    private final SchoolMapper schoolMapper;
     private final ArticleReaderService readerService;
     private final CampusSocialService socialService;
     private final ImpressionCrawlerService impressionCrawlerService;
@@ -114,8 +121,12 @@ public class CampusService {
 
     // ==================== 校园公告 ====================
 
-    /** 教务处通知公告：抓整页列表，按日期降序取前 20 条（无日期排末尾）。 */
-    public List<Map<String, Object>> listAnnouncements() {
+    /** 教务处通知公告：抓整页列表，按日期降序取前 20 条（无日期排末尾）。按单位开放，仅内置绵城院有现成公告爬虫。 */
+    public List<Map<String, Object>> listAnnouncements(long userId) {
+        OwnerScope scope = requireScope(userId);
+        if (!"school".equals(scope.ownerType()) || scope.ownerId() != ImpressionCrawlerService.BUILTIN_SCHOOL_ID) {
+            return List.of();
+        }
         List<Map<String, Object>> cached = readCache("announcements");
         if (cached != null) {
             return cached;
@@ -143,14 +154,17 @@ public class CampusService {
 
     // ==================== 绵城印象 ====================
 
-    /** 缓存 → 数据库 → 实时爬取兜底（与 Python 同序）。 */
-    public List<Map<String, Object>> listImpression() {
+    /** 缓存 → 数据库 → 实时爬取兜底（与 Python 同序）；按当前用户单位过滤。 */
+    public List<Map<String, Object>> listImpression(long userId) {
+        OwnerScope scope = requireScope(userId);
         List<Map<String, Object>> cached = impressionCrawlerService.getImpressionCache();
         if (cached != null) {
-            return cached;
+            return filterByScope(cached, scope);
         }
         List<CampusImpressionItem> rows = impressionMapper.selectList(
                 new com.baomidou.mybatisplus.core.conditions.query.QueryWrapper<CampusImpressionItem>()
+                        .eq("owner_type", scope.ownerType())
+                        .eq("owner_id", scope.ownerId())
                         .orderByAsc("date IS NULL")
                         .orderByDesc("date")
                         .orderByDesc("id"));
@@ -165,11 +179,112 @@ public class CampusService {
                 m.put("url", r.getUrl());
                 m.put("date", r.getDate());
                 m.put("fetched_at", r.getFetchedAt());
+                m.put("owner_type", r.getOwnerType());
+                m.put("owner_id", r.getOwnerId());
                 data.add(m);
             }
             return data;
         }
-        return impressionCrawlerService.refreshImpressionData();
+        if ("school".equals(scope.ownerType())
+                && scope.ownerId() == ImpressionCrawlerService.BUILTIN_SCHOOL_ID) {
+            return filterByScope(impressionCrawlerService.refreshImpressionData(), scope);
+        }
+        return genericFallback(scope);
+    }
+
+    /** 通用官网兜底：库内无条目时，按单位官网直抓首页/列表页宽松解析；无 URL 或失败返回空。 */
+    private List<Map<String, Object>> genericFallback(OwnerScope scope) {
+        String url = resolveSourceUrl(scope);
+        if (!isNotBlank(url)) {
+            return List.of();
+        }
+        try {
+            String html = fetchText(url);
+            List<Map<String, Object>> parsed = GenericSiteParser.parse(html, url);
+            List<Map<String, Object>> out = new ArrayList<>();
+            for (Map<String, Object> p : parsed) {
+                p.put("owner_type", scope.ownerType());
+                p.put("owner_id", scope.ownerId());
+                out.add(p);
+            }
+            return out;
+        } catch (Exception e) {
+            log.warn("generic website fallback failed [{}]: {}", url, e.getMessage());
+            return List.of();
+        }
+    }
+
+    private String resolveSourceUrl(OwnerScope scope) {
+        if ("enterprise".equals(scope.ownerType())) {
+            User enterprise = userMapper.selectById(scope.ownerId());
+            return enterprise == null ? null : enterprise.getWebsiteUrl();
+        }
+        if ("school".equals(scope.ownerType())) {
+            School school = schoolMapper.selectById(scope.ownerId());
+            if (school == null) {
+                return null;
+            }
+            return isNotBlank(school.getNewsUrl()) ? school.getNewsUrl() : school.getWebsiteUrl();
+        }
+        return null;
+    }
+
+    // ==================== 单位归属解析 ====================
+
+    /** 资讯归属单位：学生 → 学校，企业 → 本企业；未绑定单位为 null。 */
+    private record OwnerScope(String ownerType, int ownerId) {
+    }
+
+    private OwnerScope requireScope(long userId) {
+        OwnerScope scope = resolveScope(userId);
+        if (scope == null) {
+            throw BizException.forbidden("未绑定单位，暂不开放资讯中心");
+        }
+        return scope;
+    }
+
+    private OwnerScope resolveScope(long userId) {
+        User user = userMapper.selectById(userId);
+        if (user == null) {
+            return null;
+        }
+        String role = user.getRole() == null ? "" : user.getRole().toUpperCase();
+        if ("ENTERPRISE".equals(role)) {
+            if (isNotBlank(user.getWebsiteUrl()) && isNotBlank(user.getCompanyName())) {
+                return new OwnerScope("enterprise", (int) user.getId());
+            }
+            return null;
+        }
+        if ("STUDENT".equals(role)) {
+            if (user.getSchoolId() != null) {
+                return new OwnerScope("school", user.getSchoolId());
+            }
+            return null;
+        }
+        return null;
+    }
+
+    /** 按归属过滤；缓存/历史条目缺归属字段时，仅兼容内置绵城院（school/1）。 */
+    private List<Map<String, Object>> filterByScope(List<Map<String, Object>> data, OwnerScope scope) {
+        List<Map<String, Object>> out = new ArrayList<>();
+        for (Map<String, Object> item : data) {
+            Object ownerType = item.get("owner_type");
+            Object ownerId = item.get("owner_id");
+            if (ownerType == null && ownerId == null) {
+                if ("school".equals(scope.ownerType()) && scope.ownerId() == ImpressionCrawlerService.BUILTIN_SCHOOL_ID) {
+                    out.add(item);
+                }
+                continue;
+            }
+            if (scope.ownerType().equals(ownerType) && Integer.valueOf(scope.ownerId()).equals(ownerId)) {
+                out.add(item);
+            }
+        }
+        return out;
+    }
+
+    private static boolean isNotBlank(String value) {
+        return value != null && !value.trim().isEmpty();
     }
 
     // ==================== 站内阅读 ====================

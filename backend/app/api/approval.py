@@ -45,7 +45,7 @@ class FlowIn(BaseModel):
     nodes: list[FlowNodeIn]
 
 
-FLOW_KINDS = {"leave", "ticket", "material"}
+FLOW_KINDS = {"leave", "ticket", "material", "schedule"}
 
 
 # 数据级可见性收敛（本人所带学生）统一由 service 实现，api 层只做装配。

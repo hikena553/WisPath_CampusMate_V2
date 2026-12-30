@@ -53,6 +53,37 @@ class CampusArticleOut(BaseModel):
     supports_original: bool = True
 
 
+class CampusArticleSummaryOut(BaseModel):
+    """正文底部 AI 摘要卡数据"""
+    url: str
+    title: str = ""
+    summary: str
+    ai_generated: bool = False
+
+
+class CampusArticlePair(BaseModel):
+    source: str
+    translated: str
+
+
+class CampusArticleTranslateIn(BaseModel):
+    url: str = Field(..., min_length=8, max_length=700)
+    target_lang: str | None = Field(default=None, max_length=10)
+
+
+class CampusArticleTranslateOut(BaseModel):
+    """正文底部全文译文卡数据（逐段中英对照）"""
+    url: str
+    title: str = ""
+    title_translated: str = ""
+    source_lang: str
+    target_lang: str
+    provider: str = ""
+    ai_generated: bool = False
+    pairs: list[CampusArticlePair] = []
+    translation_text: str = ""
+
+
 # ==================== 校园资讯互动（评论 / 点赞 / 转发） ====================
 
 class CampusArticleInteractOut(BaseModel):

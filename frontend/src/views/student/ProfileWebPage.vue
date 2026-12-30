@@ -20,7 +20,6 @@
         </div>
       </div>
       <div class="pf-actions">
-        <StuButton variant="ghost" size="sm" @click="go('/student/files')">我的文件</StuButton>
         <StuButton variant="ghost" size="sm" @click="go('/change-password')">账号安全</StuButton>
         <StuButton variant="primary" size="sm" @click="openEdit">编辑资料</StuButton>
       </div>
@@ -188,6 +187,18 @@
 
     <el-dialog v-model="editOpen" title="编辑资料" width="460px" align-center>
       <el-form label-width="76px">
+        <el-form-item label="头像">
+          <div class="pf-ava-edit">
+            <div class="pf-ava-row">
+              <el-avatar :size="64" :src="form.avatar || ''" class="pf-ava-preview" @click="triggerAvatarPick">
+                {{ form.name?.[0] }}
+              </el-avatar>
+              <el-button size="small" :loading="avatarUploading" @click="triggerAvatarPick">更换头像</el-button>
+            </div>
+            <span class="pf-ava-hint">点击头像或按钮选择，JPG / PNG，5MB 以内</span>
+          </div>
+          <input ref="avatarInputRef" type="file" accept="image/*" style="display:none" @change="onAvatarPick" />
+        </el-form-item>
         <el-form-item label="姓名">
           <el-input v-model="form.name" maxlength="30" />
         </el-form-item>
@@ -238,6 +249,7 @@ import BadgeMedal from '@/components/profile/BadgeMedal.vue'
 import BadgeWall from '@/components/profile/BadgeWall.vue'
 import { useAuthStore } from '@/stores/auth'
 import { updateProfile } from '@/api/user'
+import { uploadFile } from '@/api/upload'
 import { getGrowthProfile, getProjects, type GrowthProfile } from '@/api/growth'
 import { getMyBadgeWall, type BadgeWall as BadgeWallData } from '@/api/badge'
 import { getResumes, type Resume } from '@/api/portfolio'
@@ -254,7 +266,9 @@ const projectCount = ref(0)
 const editOpen = ref(false)
 const badgeOpen = ref(false)
 const saving = ref(false)
-const form = reactive({ name: '', signature: '', phone: '', qq: '', grade: '', education: '' })
+const avatarInputRef = ref<HTMLInputElement>()
+const avatarUploading = ref(false)
+const form = reactive({ name: '', avatar: '', signature: '', phone: '', qq: '', grade: '', education: '' })
 
 const roleLabel = computed(() => ({ student: '学生', teacher: '教师', admin: '管理员' } as Record<string, string>)[user.value?.role || ''] || '用户')
 const badgeLevel = computed(() => badgeWall.value?.level?.level || 0)
@@ -265,7 +279,7 @@ const maskedPhone = computed(() => {
 
 const quickLinks = [
   { label: '成长档案', path: '/student/growth', icon: TrendCharts },
-  { label: '学习计划', path: '/student/plan', icon: Calendar },
+  { label: '个人计划', path: '/student/plan', icon: Calendar },
   { label: '学习资源', path: '/student/resources', icon: FolderOpened },
   { label: '问卷评价', path: '/student/surveys', icon: Tickets },
   { label: '学生求助', path: '/student/emotion', icon: Service },
@@ -276,6 +290,7 @@ function go(path: string) { void router.push(path) }
 
 function openEdit() {
   form.name = user.value?.name || ''
+  form.avatar = user.value?.avatar || ''
   form.signature = user.value?.signature || ''
   form.phone = user.value?.phone || ''
   form.qq = user.value?.qq || ''
@@ -293,6 +308,7 @@ async function save() {
   try {
     const updated = await updateProfile({
       name: form.name.trim(),
+      avatar: form.avatar || null,
       signature: form.signature.trim(),
       phone: form.phone.trim() || null,
       qq: form.qq.trim() || null,
@@ -306,6 +322,35 @@ async function save() {
     ElMessage.error(e?.response?.data?.detail || '保存失败')
   } finally {
     saving.value = false
+  }
+}
+
+function triggerAvatarPick() {
+  avatarInputRef.value?.click()
+}
+
+async function onAvatarPick(e: Event) {
+  const input = e.target as HTMLInputElement
+  const file = input.files?.[0]
+  input.value = ''
+  if (!file) return
+  if (!/^image\//.test(file.type)) {
+    ElMessage.warning('请选择图片文件（JPG / PNG）')
+    return
+  }
+  if (file.size > 5 * 1024 * 1024) {
+    ElMessage.warning('图片不能超过 5MB')
+    return
+  }
+  avatarUploading.value = true
+  try {
+    const { url } = await uploadFile(file)
+    form.avatar = url
+    ElMessage.success('头像已更新，保存后生效')
+  } catch (err: any) {
+    ElMessage.error(err?.message || '头像上传失败')
+  } finally {
+    avatarUploading.value = false
   }
 }
 
@@ -369,6 +414,10 @@ onMounted(load)
   font-size: 30px;
   font-weight: 600;
 }
+.pf-ava-edit { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
+.pf-ava-preview { background: var(--pf-blue-weak); color: var(--pf-blue); cursor: pointer; }
+.pf-ava-row { display: flex; align-items: center; gap: 14px; }
+.pf-ava-hint { font-size: 10px; color: var(--pf-3); line-height: 1.4; }
 .pf-copy { min-width: 0; }
 .pf-name-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .pf-name-row h1 {

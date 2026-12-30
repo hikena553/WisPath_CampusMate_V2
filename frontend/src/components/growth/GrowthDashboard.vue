@@ -64,7 +64,7 @@
         </svg>
         <b class="gd-tc-guide-bubble-text">{{ todayBrief }}</b>
       </span>
-      <button type="button" class="gd-tc-cta" @click="emit('open', 'study')">开始今天的学习</button>
+      <button type="button" class="gd-tc-cta" @click="go('/student/schedule?tab=plan&study=1')">开始今天的学习</button>
     </section>
 
     <!-- 速览条：把今天/本周最关心的四个数字摊在同一行，避免首页只有一张卡显得空 -->
@@ -187,11 +187,11 @@
           </button>
           <button type="button" class="gd-tile" @click="emit('open', 'plan')">
             <span class="gd-tile-chip" style="background:#e2f1fa"><el-icon :size="20" color="#0369a1"><Notebook /></el-icon></span>
-            <span class="gd-tile-label">学习计划</span>
+            <span class="gd-tile-label">个人计划</span>
           </button>
           <button type="button" class="gd-tile" @click="emit('open', 'service')">
             <span class="gd-tile-chip" style="background:#f0e8fc"><el-icon :size="20" color="#6d28d9"><Tickets /></el-icon></span>
-            <span class="gd-tile-label">请假服务</span>
+            <span class="gd-tile-label">OA审批</span>
           </button>
           <button type="button" class="gd-tile" @click="go('/student/portfolio')">
             <span class="gd-tile-chip" style="background:#fdf1e3"><el-icon :size="20" color="#b45309"><Collection /></el-icon></span>

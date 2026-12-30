@@ -30,6 +30,15 @@ EMOTION_LABELS = {
     "negative": "低落",
 }
 
+# 情绪触发事件标签（与 Java EmotionService.TRIGGER_LABELS 对齐）
+TRIGGER_LABELS = {
+    "study": "学习压力",
+    "relation": "人际",
+    "sleep": "睡眠",
+    "family": "家庭",
+    "other": "其他",
+}
+
 
 @router.post("/record")
 def record_emotion(
@@ -108,6 +117,10 @@ def emotion_history(
             "confidence": r.confidence,
             "source": r.source,
             "note": r.note,
+            "trigger_tag": r.trigger_tag if r.trigger_tag in TRIGGER_LABELS else None,
+            "trigger_label": (
+                TRIGGER_LABELS.get(r.trigger_tag) if r.trigger_tag in TRIGGER_LABELS else None
+            ),
             "resolved_at": r.resolved_at,
             "conversation_id": r.conversation_id,
             "created_at": r.created_at,
@@ -159,12 +172,24 @@ def emotion_stats(
                 "label": EMOTION_LABELS.get(top, top),
             })
     resolved = sum(1 for r in rows if r.resolved_at is not None)
+    # 触发事件分布（阶段五）：只统计有 trigger_tag 的记录，按次数倒序
+    trigger_counts: dict[str, int] = {k: 0 for k in TRIGGER_LABELS}
+    for r in rows:
+        if r.trigger_tag in trigger_counts:
+            trigger_counts[r.trigger_tag] += 1
+    triggers = [
+        {"tag": tag, "label": TRIGGER_LABELS[tag], "count": count}
+        for tag, count in trigger_counts.items()
+        if count > 0
+    ]
+    triggers.sort(key=lambda x: x["count"], reverse=True)
     return {
         "total": total,
         "pending": len(rows) - resolved,
         "resolved": resolved,
         "breakdown": breakdown,
         "trending": trending,
+        "triggers": triggers,
     }
 
 

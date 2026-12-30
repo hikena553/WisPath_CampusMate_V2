@@ -185,8 +185,16 @@ def main() -> int:
         java_probe = insert_feed(f"P5F抓取条目J{stamp}", "NULL", PROBE_URL + f"?p5f=j{stamp}")
         py_probe = insert_feed(f"P5F抓取条目P{stamp}", "NULL", PROBE_URL + f"?p5f=p{stamp}")
         feed_ids += [java_probe, py_probe]
-        jr = req("POST", JAVA, f"/api/admin/contents/feed/{java_probe}/summary", admin)
-        pr = req("POST", PY, f"/api/admin/contents/feed/{py_probe}/summary", admin)
+        jr = pr = None
+        for attempt in range(2):
+            jr = req("POST", JAVA, f"/api/admin/contents/feed/{java_probe}/summary", admin)
+            pr = req("POST", PY, f"/api/admin/contents/feed/{py_probe}/summary", admin)
+            if jr.status_code == pr.status_code == 200:
+                break
+            if attempt == 0:
+                # 外网抓取偶发抖动：清空回写摘要后重试一次
+                mysql(f"UPDATE external_feed_items SET summary=NULL "
+                      f"WHERE id IN ({java_probe},{py_probe})")
         check("真实抓取状态一致", jr.status_code == pr.status_code == 200,
               f"java={jr.status_code} py={pr.status_code} java_body={jr.text[:120]} py_body={pr.text[:120]}")
         if jr.status_code == 200 and pr.status_code == 200:

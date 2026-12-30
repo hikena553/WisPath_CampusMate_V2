@@ -195,7 +195,7 @@
 
     <div class="app-body">
       <StudentSideNav
-        v-if="!isMobile"
+        v-if="!isMobile && !isTeacherShell"
         data-no-translate
         :active-key="navActiveKey"
         :academic-active="academicParentActive"
@@ -220,7 +220,7 @@
         </router-view>
 
         <!-- 绵小城 AI 悬浮助手：全局挂载，切页不重载；完整对话页有独立面板，隐藏它 -->
-        <StudentAiFab v-if="!isMobile && !route.path.startsWith('/student/ai')" />
+        <StudentAiFab v-if="!isMobile && !route.path.startsWith('/student/ai') && !route.path.startsWith('/student/teacher')" />
       </main>
 
       <!-- 个人主页浮层：挂在内容区里，桌面端只盖住主内容，左侧导航保持可见（抖音式）。
@@ -456,7 +456,9 @@ const academicTab = computed(() => {
   if (path.startsWith('/student/portfolio')) return 'portfolio'
   if (path.startsWith('/student/plan')) return 'plan'
   if (path.startsWith('/student/schedule')) {
-    return typeof route.query.tab === 'string' ? route.query.tab : 'schedule'
+    const tab = typeof route.query.tab === 'string' ? route.query.tab : 'schedule'
+    // 成绩分析已并入课程表：下钻到成绩视图时侧边仍高亮「课程表」
+    return tab === 'grades' ? 'schedule' : tab
   }
   return ''
 })
@@ -477,6 +479,9 @@ const communityActive = computed(() =>
   route.path.startsWith('/student/community') ||
   route.path.startsWith('/student/circles'),
 )
+
+/** 小城老师对话壳：左侧使用对话会话侧边栏，隐藏全局学生导航 */
+const isTeacherShell = computed(() => route.path.startsWith('/student/teacher'))
 
 /** 主导航当前选中的 key；AI 导师由侧栏主按钮承接，不参与主分组 */
 const navActiveKey = computed(() => {
@@ -513,7 +518,7 @@ const searchPlaceholder = computed(() => {
   if (locale.value === 'en') return t('topbar.search')
   if (route.path.startsWith('/student/messages/add')) return '搜索 学号 / 姓名'
   if (route.path.startsWith('/student/messages')) return '搜索消息 / 联系人'
-  return '搜索校园资讯、社区动态'
+  return t('topbar.search')
 })
 
 function submitGlobalSearch() {
@@ -708,16 +713,16 @@ const transitionDuration = computed(() => {
 // 办事入口（请假 / 证明 / 项目）已并入学业中心 · 请假服务子页，旧工作台整页下线，
 // /student/workbench 只保留重定向，不再渲染任何页面。
 const mobileNavItems = [
-  { key: 'campus', label: '校园资讯', icon: Memo, route: '/student/campus' },
-  { key: 'schedule', label: '学业中心', icon: Odometer, route: '/student/schedule' },
-  { key: 'agent', label: '绵小城', iconImg: '/images/校徽_圆形.png', center: true, route: '/student' },
+  { key: 'campus', label: t('nav.campus'), icon: Memo, route: '/student/campus' },
+  { key: 'schedule', label: t('nav.academic'), icon: Odometer, route: '/student/schedule' },
+  { key: 'agent', label: '绵小城', iconImg: '/images/校徽_圆形.png', center: true, route: '/student/teacher' },
   { key: 'messages', label: '消息', icon: Message, route: '/student/messages', badge: true },
   { key: 'profile', label: '个人中心', icon: User, route: '/student/profile' },
 ]
 
 const activeNavKey = computed(() => {
   const path = route.path
-  if (path === '/student' || path.startsWith('/student/agent') || path.startsWith('/student/ai')) return 'agent'
+  if (path === '/student' || path.startsWith('/student/agent') || path.startsWith('/student/ai') || path.startsWith('/student/teacher')) return 'agent'
   if (path.startsWith('/student/campus')) return 'campus'
   if (path.startsWith('/student/schedule') || path.startsWith('/student/growth') || path.startsWith('/student/grade') || path.startsWith('/student/plan') || path.startsWith('/student/portfolio')) return 'schedule'
   if (path.startsWith('/student/profile')) return 'profile'
@@ -736,6 +741,7 @@ const activeNavKey = computed(() => {
 const TAB_BAR_ROUTES = new Set([
   '/student',
   '/student/agent',
+  '/student/teacher',
   '/student/campus',
   '/student/schedule',
   '/student/messages',

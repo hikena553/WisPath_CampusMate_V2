@@ -379,6 +379,24 @@ async def _build_file_context(file_url: str, message: str) -> str:
 
 
 async def chat(message: str, history: list[dict], user: User, conv_id: int | None = None, file_url: str | None = None, deep_think: bool = False, answer_mode: str = "normal", history_limit: int = 10):
+    # 阶段五：明确的「打开 / 帮我填…」接管指令走本地规则，不依赖 LLM 可用性
+    if user.role == UserRole.STUDENT and not file_url:
+        from app.services.ui_actions import match_local_ui_intent
+
+        local_action, local_reply = match_local_ui_intent(message)
+        if local_action:
+            yield {"type": "content", "content": local_reply}
+            yield {"type": "ui_action", "content": local_action}
+            saved_title = _save_assistant_response(conv_id, local_reply, message, user, "", [])
+            yield {
+                "type": "meta",
+                "conversation_id": conv_id,
+                "title": saved_title,
+                "saved": saved_title is not None,
+                "citations": [],
+            }
+            return
+
     system_prompt = build_system_prompt(user)
 
     from app.services.student_profile_engine import get_latest_profile
@@ -427,6 +445,7 @@ async def chat(message: str, history: list[dict], user: User, conv_id: int | Non
         tools = TOOL_DEFINITIONS if user.role == UserRole.STUDENT else TEACHER_TOOL_DEFINITIONS
         full_reply = ""
         full_thinking = ""
+        emitted_ui_actions: set[str] = set()
         # 允许多轮工具调用，支持"先检索失物招领、没有再登记"这类多步流程
         MAX_TOOL_ROUNDS = 3
 
@@ -494,6 +513,13 @@ async def chat(message: str, history: list[dict], user: User, conv_id: int | Non
                         success,
                         int((time.perf_counter() - started) * 1000),
                     )
+                # 阶段五：工具返回的 ui_action 以 SSE 事件下发，前端弹确认条由学生决定是否执行
+                if isinstance(result, dict) and isinstance(result.get("ui_action"), dict):
+                    action = result["ui_action"]
+                    action_id = str(action.get("id") or "")
+                    if action_id not in emitted_ui_actions:
+                        emitted_ui_actions.add(action_id)
+                        yield {"type": "ui_action", "content": action}
                 messages.append({
                     "role": "tool",
                     "tool_call_id": tc.id,

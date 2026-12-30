@@ -60,7 +60,9 @@ public class AdminContentService {
             "news", "时政要闻",
             "ai_news", "AI 行业",
             "rankings", "权威排行榜",
-            "cn_ai", "国产模型");
+            "cn_ai", "国产模型",
+            "career", "招考公告",
+            "gig", "兼职接单");
 
     private static final int SUMMARY_LIMIT = 300;
     private static final int MIN_SUMMARY_CHARS = 40;
@@ -69,7 +71,7 @@ public class AdminContentService {
     private static final String UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
             + "(KHTML, like Gecko) Chrome/124.0 Safari/537.36";
     private static final Pattern TAG_PATTERN = Pattern.compile("<[^>]+>");
-    private static final Pattern SPACE_PATTERN = Pattern.compile("\\s+");
+    private static final Pattern SPACE_PATTERN = Pattern.compile("\\s+", Pattern.UNICODE_CHARACTER_CLASS);
     private static final Pattern CHARSET_PATTERN =
             Pattern.compile("charset=([\\w-]+)", Pattern.CASE_INSENSITIVE);
     private static final Pattern DATE_LINE_PATTERN =

@@ -26,7 +26,8 @@ req = base.req
 mysql = base.mysql
 
 SOURCE_KEYS = {"id", "name", "kind", "source_type", "url", "query", "base_url", "filter_kw",
-               "date_only", "per_page", "is_builtin", "enabled", "sort_order"}
+               "date_only", "per_page", "is_builtin", "enabled", "sort_order",
+               "feed_key", "school_id", "school_name"}
 ADMIN_SOURCE_KEYS = SOURCE_KEYS | {"item_count", "last_ingested_at"}
 ITEM_KEYS = {"id", "source_type", "feed_key", "title", "summary", "link", "author",
              "source_name", "is_highlight", "meta", "published_at"}
@@ -147,7 +148,8 @@ def main() -> int:
                 f"IFNULL(feed_key,'-'),'|',JSON_LENGTH(filter_kw),'|',"
                 f"IF(ABS(TIMESTAMPDIFF(SECOND, created_at, UTC_TIMESTAMP()))<120,'utc','bad')) "
                 f"FROM feed_sources WHERE id={src_id}")
-    check("资讯源落库（UTC 创建时间 + JSON 过滤词）", row == "1|0|10|0|-|0|utc", row)
+    check("资讯源落库（UTC 创建时间 + JSON 过滤词）",
+          row == f"1|0|10|0|example_com_{src_id}|0|utc", row)
 
     parity_status("重复源 409", "POST", "/api/feeds/sources", admin, 409, json=body)
     bad = dict(body, url=f"ftp://example.com/p5d/{stamp}")

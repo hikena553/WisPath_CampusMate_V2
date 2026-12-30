@@ -9,7 +9,9 @@ import java.util.Locale;
 public enum UserRole {
     STUDENT("student"),
     ADMIN("admin"),
-    MEDIA("media");
+    MEDIA("media"),
+    /** 企业账号（阶段三）：查看投递 / 发布外派任务的用人单位 */
+    ENTERPRISE("enterprise");
 
     private final String value;
 

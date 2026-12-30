@@ -73,7 +73,7 @@ public class MediaAdminService {
     private static final String MEDIA_CATEGORY = "资讯";
     private static final Set<String> PUBLISH_MODES = Set.of("auto", "digest", "manual");
     private static final Set<String> FEED_SOURCE_TYPES = Set.of(
-            "papers", "agents", "opensource", "news", "ai_news", "rankings", "cn_ai");
+            "papers", "agents", "opensource", "news", "ai_news", "rankings", "cn_ai", "career", "gig");
     private static final Set<Integer> RELAY_INTERVAL_OPTIONS =
             Set.of(0, 30, 60, 180, 360, 720, 1440);
     private static final int DEFAULT_RELAY_INTERVAL = 30;
@@ -86,7 +86,9 @@ public class MediaAdminService {
             "news", "时政要闻",
             "ai_news", "AI 行业",
             "rankings", "权威排行榜",
-            "cn_ai", "国产模型");
+            "cn_ai", "国产模型",
+            "career", "招考公告",
+            "gig", "兼职接单");
 
     /** content_scope 首个分类 → 圈子分类 / 简介频道名 */
     private static final Map<String, String[]> SCOPE_LABEL = Map.of(
@@ -96,7 +98,9 @@ public class MediaAdminService {
             "opensource", new String[]{"开源", "开源项目"},
             "agents", new String[]{"智能体", "智能体观察"},
             "rankings", new String[]{"榜单", "权威榜单"},
-            "cn_ai", new String[]{"国产模型", "国产模型"});
+            "cn_ai", new String[]{"国产模型", "国产模型"},
+            "career", new String[]{"招考", "招考公告"},
+            "gig", new String[]{"兼职", "兼职接单"});
 
     /** 内置预设资讯源（与 Python feed_ingest._BUILTIN_SOURCES 一致） */
     private record BuiltinSource(String name, String kind, String sourceType, String url,

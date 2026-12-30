@@ -6,7 +6,7 @@
     @touchcancel="pull.onCancel"
   >
     <!-- embedded 模式（v4 收编为学业中心第 5 个 tab）：隐藏自带顶栏，由父级子页 Head 接管 -->
-    <SubPageHeader v-if="!embedded" title="学习计划" fallback="/student" />
+    <SubPageHeader v-if="!embedded" title="个人计划" fallback="/student" />
     <!-- 移动端下拉刷新：吉祥物指示器（与学业中心 / 工作台共用同一模块） -->
     <PullRefreshIndicator :indicator-style="pull.indicatorStyle" :active="pull.active" />
     <!-- 顶部品牌主视觉（桌面） -->
@@ -17,8 +17,8 @@
       <div class="hero-top">
         <div class="hero-heading">
           <div class="hero-title-row">
-            <span class="hero-kicker">MY PLAN · 学习计划</span>
-            <el-tag class="hero-tag" effect="dark" round>学业中心</el-tag>
+            <span class="hero-kicker">MY PLAN · 个人计划</span>
+            <el-tag class="hero-tag" effect="dark" round>CAP管理</el-tag>
           </div>
           <h2 class="hero-title">把大目标，拆成一个个小关卡</h2>
           <p class="hero-sub">逐关消除、提交成果、AI 评估，稳步达成总目标</p>
@@ -29,6 +29,7 @@
         <el-button class="hero-add" round @click="openPlanDialog()">
           <el-icon style="margin-right:4px"><Plus /></el-icon>新建计划
         </el-button>
+        <el-button class="hero-add" round @click="openStudyRoom">自习室</el-button>
       </div>
       <div class="hero-stats">
         <div class="hero-stat">
@@ -121,6 +122,10 @@
             </div>
             <div class="pm-load-bar"><i :style="{ width: pmLoadPct + '%' }"></i></div>
           </div>
+          <button type="button" class="pm-study-entry" @click="openStudyRoom">
+            <span class="pm-study-main"><b>专注自习室</b><em>番茄钟 · 白噪音 · 严格模式</em></span>
+            <span class="pm-study-go">进入 →</span>
+          </button>
         </section>
 
         <!-- ---------- 本周学习 ---------- -->
@@ -388,7 +393,7 @@
     <!-- 学业中心内嵌版专属页头：以「今天」为核心，替代统一学业标题栏与四张统计卡 -->
     <div v-if="embedded && !isMobile" ref="focusEl" class="plan-focus" :class="{ 'is-stuck': focusStuck }" :style="{ '--pf-pct': `${pmTodayPct}%` }">
       <div class="pf-focus-copy">
-        <p class="pf-kicker">学习计划 · {{ pmDateText }}</p>
+        <p class="pf-kicker">个人计划 · {{ pmDateText }}</p>
         <h2 class="pf-title">{{ pmGreeting }}</h2>
         <p class="pf-sub">
           {{ pmTodayTotal ? `${pmTodayTotal} 项任务 · 预计投入 ${pmTodayMinutes} 分钟` : '今天没有到期任务，按自己的节奏来' }}
@@ -406,6 +411,9 @@
           <span class="pf-fact-sep"></span>
           <span class="pf-fact"><b>{{ plans.length }}</b> 个计划</span>
         </div>
+        <button type="button" class="pf-study-btn" @click="openStudyRoom">
+          <span class="pf-study-dot" aria-hidden="true"></span>进入自习室 →
+        </button>
       </div>
 
       <div class="pf-ring-wrap" :aria-label="`今日完成 ${pmTodayDone} / ${pmTodayTotal}`">
@@ -425,7 +433,15 @@
       </div>
     </div>
     <WeeklyReportCard :report="weeklyReport" :loading="weeklyLoading" class="plan-weekly" />
-    <div class="content">
+    <!-- 一级视图切换：首屏可见，工作流画布为独立全宽视图 -->
+    <div class="plan-view-bar">
+      <div class="plan-view-switch">
+        <button type="button" :class="{ on: planViewMode === 'list' }" @click="planViewMode = 'list'">计划概览</button>
+        <button type="button" :class="{ on: planViewMode === 'workflow' }" @click="switchWorkflowView">工作流画布</button>
+      </div>
+      <span class="pvb-hint">🧭 最终工作节点 → 子任务拆解 · 悬停点亮链路 · 点击看任务与推荐平台 · 一键打卡</span>
+    </div>
+    <div class="content" v-if="planViewMode === 'list'">
     <!-- 桌面端左列容器；移动端 display:contents，子卡片的流式布局完全不变 -->
     <div class="plan-main-col">
     <!-- 今日打卡（独立路由页保留；学业中心内嵌版已并入顶部「今天」页头） -->
@@ -454,15 +470,6 @@
     </div>
 
     <!-- 今日任务 -->
-        <PlatformQuickCard
-          variant="grid"
-          :platforms="platforms"
-          :minutes-by-id="platformMinutesById"
-          :limit="12"
-          @open="openPlatform"
-          @record="openPlatformRecord"
-          @add="addPlatformVisible = true"
-        />
     <div class="card">
       <div class="card-head">
         <span class="head-bar"></span>
@@ -500,9 +507,8 @@
         <el-button size="small" text type="primary" @click="startFocus(t)">开始专注</el-button>
       </div>
     </div>
-    </div>
 
-    <!-- 计划列表 -->
+    <!-- 计划列表 / 工作流画布 -->
     <div class="card">
       <div class="card-head">
         <span class="head-bar"></span>
@@ -761,6 +767,22 @@
         </div>
       </div>
     </div>
+    </div><!-- /plan-main-col -->
+
+
+    <div class="plan-side-col">
+    <!-- 外部学习平台（桌面端独立侧栏卡片，移动端见 .pm 内嵌 strip） -->
+    <div class="card plan-platform-card">
+      <PlatformQuickCard
+        variant="grid"
+        :platforms="platforms"
+        :minutes-by-id="platformMinutesById"
+        :limit="6"
+        @open="openPlatform"
+        @record="openPlatformRecord"
+        @add="addPlatformVisible = true"
+      />
+    </div>
 
     <!-- 长期目标 -->
     <div class="card goal-section">
@@ -823,6 +845,32 @@
         </div>
       </div>
     </div>
+    </div><!-- /plan-side-col -->
+    </div><!-- /content -->
+
+    <!-- 工作流画布全宽视图（首屏一级切换进入） -->
+    <div v-else class="wf-stage">
+      <div v-if="workflowPlans.length > 1" class="wf-plan-pick">
+        <el-select v-model="workflowPlanId" size="small" placeholder="选择计划" style="width:100%">
+          <el-option v-for="p in workflowPlans" :key="p.id" :label="p.title" :value="p.id" />
+        </el-select>
+      </div>
+      <WorkflowCanvas
+        v-if="activeWorkflowPlanId"
+        :key="activeWorkflowPlanId"
+        :plan-id="activeWorkflowPlanId"
+        @open-node="openWorkflowNode"
+        @open-root="openWorkflowRoot"
+        @changed="refreshAfterTaskProgress"
+      >
+        <template #empty-action>
+          <el-button size="small" type="primary" @click="planViewMode = 'list'">回到计划概览添加任务</el-button>
+        </template>
+      </WorkflowCanvas>
+      <div v-else class="empty-block">
+        <div class="empty-ico">🧭</div>
+        <div class="empty-msg">还没有计划，先建一个计划再拆解工作流吧</div>
+      </div>
     </div>
     </div>
 
@@ -1026,6 +1074,13 @@
       </template>
     </ActionSheet>
 
+    <WorkflowNodeDialog
+      v-model="workflowNodeDialogVisible"
+      :node="workflowNode"
+      @open-platform="onWorkflowPlatform"
+      @changed="refreshAfterTaskProgress"
+    />
+
     <PlatformRecordSheet
       v-model="platformRecordVisible"
       :platforms="platforms"
@@ -1050,11 +1105,24 @@
       :tasks="allTasks"
       @saved="refreshAfterTaskProgress"
     />
+
+    <!-- 自习室并入学习计划：页内弹窗承载，不再单开「自习室」页签 -->
+    <el-dialog
+      v-model="studyRoomOpen"
+      class="plan-study-dialog"
+      title="专注自习室"
+      :width="isMobile ? '96%' : '980px'"
+      top="4vh"
+      append-to-body
+      @closed="onStudyDialogClosed"
+    >
+      <StudyRoomPanel v-if="studyRoomOpen" />
+    </el-dialog>
   </div>
 </template>
 
 <script setup lang="ts">
-import { ref, reactive, computed, onMounted, onBeforeUnmount, nextTick } from 'vue'
+import { ref, reactive, computed, onMounted, onBeforeUnmount, nextTick, watch } from 'vue'
 
 /** embedded：作为学业中心「学习计划」tab 的内嵌内容渲染（v4）。
     隐藏自带 SubPageHeader；.plan-page 在 embedded 下由父级样式接管（透明背景、无独立滚动）。 */
@@ -1065,13 +1133,17 @@ import AiMascotMark from '@/components/common/AiMascotMark.vue'
 import SubPageHeader from '@/components/common/SubPageHeader.vue'
 import PullRefreshIndicator from '@/components/common/PullRefreshIndicator.vue'
 import { useResponsive } from '@/composables/useResponsive'
-import { useRouter } from 'vue-router'
+import { useRouter, useRoute } from 'vue-router'
 import WeeklyReportCard from '@/components/plan/WeeklyReportCard.vue'
 import PlatformQuickCard from '@/components/plan/PlatformQuickCard.vue'
+import WorkflowCanvas from '@/components/plan/WorkflowCanvas.vue'
+import WorkflowNodeDialog from '@/components/plan/WorkflowNodeDialog.vue'
+import type { WorkflowNode } from '@/api/workflow'
 import PlatformRecordSheet from '@/components/plan/PlatformRecordSheet.vue'
 import AddPlatformDialog from '@/components/plan/AddPlatformDialog.vue'
 import TaskRecordDialog from '@/components/plan/TaskRecordDialog.vue'
 import PlanPracticeDialog from '@/components/plan/PlanPracticeDialog.vue'
+import StudyRoomPanel from '@/components/growth/StudyRoomPanel.vue'
 import { getPlatforms, type ExternalPlatform } from '@/api/platform'
 import { useStudyTimerStore } from '@/stores/studyTimer'
 // v6.1 弹窗减负：小内容/小表单走底部动作面板，重表单走全屏子页，确认类用 actionConfirm
@@ -1092,6 +1164,7 @@ import {
 
 // ---------- 状态 ----------
 const plans = ref<StudyPlan[]>([])
+const workflowPlans = ref<StudyPlan[]>([])
 const goals = ref<GrowthGoal[]>([])
 const tasksByPlan = ref<Record<number, PlanTask[]>>({})
 const todayTasks = ref<TodayTask[]>([])
@@ -1104,6 +1177,12 @@ const weeklyLoading = ref(false)
 const platforms = ref<ExternalPlatform[]>([])
 const platformRecordVisible = ref(false)
 const platformRecordDefaultId = ref<number | null>(null)
+// 工作流画布：视图切换在「我的计划」卡片内，默认聚焦当前展开或第一个进行中的计划
+const planViewMode = ref<'list' | 'workflow'>('list')
+const workflowPlanId = ref<number | null>(null)
+const workflowNodeDialogVisible = ref(false)
+const workflowNode = ref<WorkflowNode | null>(null)
+const activeWorkflowPlanId = computed(() => workflowPlanId.value || expandedPlan.value || workflowPlans.value.find(p => p.status === 'active')?.id || workflowPlans.value[0]?.id || plans.value[0]?.id || 0)
 const platformMinutesById = computed<Record<number, number>>(() => {
   const map: Record<number, number> = {}
   for (const row of weeklyReport.value?.platforms || []) {
@@ -1112,7 +1191,26 @@ const platformMinutesById = computed<Record<number, number>>(() => {
   return map
 })
 const router = useRouter()
+const route = useRoute()
 const timerStore = useStudyTimerStore()
+const studyRoomOpen = ref(false)
+function openStudyRoom() { studyRoomOpen.value = true }
+function onStudyDialogClosed() {
+  if (typeof route.query.study === 'string') {
+    const q: Record<string, string> = {}
+    for (const [k, v] of Object.entries(route.query)) {
+      if (typeof v === 'string' && k !== 'study') q[k] = v
+    }
+    void router.replace({ path: route.path, query: q })
+  }
+}
+function applyStudyQuery() {
+  const v = route.query.study
+  if (v === '1' || v === 'true') studyRoomOpen.value = true
+}
+watch(() => route.query.study, (v) => {
+  if (v === '1' || v === 'true') studyRoomOpen.value = true
+})
 
 const planStatus = ref('active')
 const planFilters = [
@@ -1192,7 +1290,7 @@ async function aiGeneratePlan() {
   try {
     const { value: input } = await ElMessageBox.prompt(
       '描述你想达成的目标，AI 会生成 8 周计划并拆成阶段任务。',
-      'AI 生成学习计划',
+      'AI 生成个人计划',
       { inputPlaceholder: '例如：4 周完成 Java 后端入门，每周 6 小时', confirmButtonText: '生成' },
     )
     value = (input || '').trim()
@@ -1225,6 +1323,8 @@ async function loadGoals() {
 
 async function loadPlans() {
   plans.value = await getPlans(planStatus.value === 'all' ? undefined : planStatus.value)
+  // 工作流计划选择器用全部计划（不受「进行中」筛选影响，便于切换到任意计划看分页画布）
+  workflowPlans.value = await getPlans()
   // 移动端默认展开第一个计划；桌面端先显示紧凑列表，点开再看详情
   if (isMobile.value && !expandedPlan.value && plans.value.length) {
     expandedPlan.value = plans.value[0].id
@@ -1272,12 +1372,47 @@ async function loadPlatforms() {
 }
 
 function openPlatform(platform: ExternalPlatform) {
-  window.open(platform.deep_link, '_blank', 'noopener,noreferrer')
+  const url = platform.deep_link || (platform.domain ? `https://${platform.domain}` : '')
+  if (url) window.open(url, '_blank', 'noopener,noreferrer')
+}
+
+/** 工作流节点弹窗请求打开指定平台：新标签页直接跳转 */
+function openPlatformById(platformId?: number | null) {
+  const found = platforms.value.find(p => p.id === platformId)
+  if (found) openPlatform(found)
 }
 
 function openPlatformRecord(platform?: ExternalPlatform) {
   platformRecordDefaultId.value = platform?.id ?? null
   platformRecordVisible.value = true
+}
+
+// 工作流画布：视图切换在「我的计划」卡片内，默认聚焦当前展开或第一个进行中的计划
+function switchWorkflowView() {
+  workflowPlanId.value = expandedPlan.value || workflowPlans.value.find(p => p.status === 'active')?.id || workflowPlans.value[0]?.id || plans.value[0]?.id || null
+  planViewMode.value = 'workflow'
+  // 切换后自动滚动到画布区域，让点击即聚焦（适配 embedded 父级滚动容器）
+  nextTick(() => {
+    const el = document.querySelector('.plan-page .wf-stage') as HTMLElement | null
+    el?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  })
+}
+function openWorkflowNode(node: WorkflowNode) {
+  workflowNode.value = node
+  workflowNodeDialogVisible.value = true
+}
+function openWorkflowRoot() {
+  // 点击最终工作节点：切回计划列表并展开对应计划详情
+  const id = activeWorkflowPlanId.value
+  if (id) {
+    expandedPlan.value = id
+    planViewMode.value = 'list'
+    nextTick(() => loadStages(id))
+  }
+}
+function onWorkflowPlatform(platformId: number) {
+  workflowNodeDialogVisible.value = false
+  openPlatformById(platformId)
 }
 
 function startFocus(t: TodayTask) {
@@ -1293,7 +1428,7 @@ function startFocus(t: TodayTask) {
     planId: t.plan_id,
     tag: t.tags || '',
   })
-  void router.push('/student/schedule?tab=study')
+  studyRoomOpen.value = true
 }
 
 async function getCheckins() {
@@ -1320,6 +1455,7 @@ async function refreshAll() {
 }
 
 onMounted(refreshAll)
+onMounted(applyStudyQuery)
 async function refreshToday() {
   streak.value = await getStreak()
   todayTasks.value = await getToday()
@@ -2863,12 +2999,9 @@ defineExpose({ refreshAll })
    仅作用于 <=767px，桌面端仍用上面的糖果网格。
    ============================================================ */
 @media (max-width: 767px) {
-  /* ── 区块重排：进入计划页先看到「关卡地图」，打卡/今日任务退到其后 ── */
+  /* 移动端 v8 由 .pm 承载，.content 不渲染；两列容器在窄屏退回流式堆叠 */
   .content { display: flex; flex-direction: column; }
-  .content > * { order: 5; }
-  .content > .card:nth-child(3) { order: 1; }   /* 我的计划（含关卡路径） */
-  .content > .card:nth-child(1) { order: 2; }   /* 今日打卡 */
-  .content > .card:nth-child(2) { order: 3; }   /* 今日任务 */
+  .plan-main-col, .plan-side-col { display: contents; }
 
   /* ── 路径容器 ── */
   .candy-grid {
@@ -3000,7 +3133,33 @@ html.dark .pm {
 .plan-weekly { margin: 0 0 14px; }
 .pm-weekly { margin: 0; }
 .plan-field-hint { margin-left: 8px; font-size: 11px; color: #98a29c; }
-.plan-main-col :deep(.pc.is-grid) { margin-top: 14px; }
+/* 外部学习平台卡片：内层 PlatformQuickCard 自带 padding，外层不再叠加，避免双层内边距 */
+.plan-platform-card { padding: 0 !important; overflow: hidden; }
+.plan-platform-card :deep(.pc.is-grid) { border-radius: 18px; }
+/* 一级视图切换：首屏可见，计划概览 / 工作流画布 */
+.plan-view-bar {
+  display: flex; align-items: center; gap: 14px; flex-wrap: wrap;
+  margin: 0 0 14px; padding: 10px 14px;
+  border-radius: 16px;
+  background: var(--stu-surface, #fff);
+  border: 1px solid var(--stu-border, #e9ebee);
+  box-shadow: var(--stu-shadow-sm, 0 1px 2px rgba(17, 19, 24, .04));
+}
+.plan-view-switch { display: inline-flex; align-items: center; gap: 3px; padding: 3px; border-radius: 999px; background: var(--stu-surface-soft, #f2f4f8); border: 1px solid var(--stu-border, #e9ebee); }
+.plan-view-switch button { border: 0; background: transparent; border-radius: 999px; padding: 7px 18px; font-size: 13px; font-weight: 600; color: var(--stu-muted, #8b939e); cursor: pointer; white-space: nowrap; transition: background .18s, color .18s; }
+.plan-view-switch button:hover { color: var(--stu-primary, #4d6bfe); }
+.plan-view-switch button.on { background: var(--stu-primary, #4d6bfe); color: #fff; box-shadow: 0 2px 8px rgba(77, 107, 254, .28); }
+.pvb-hint { font-size: 12px; color: var(--stu-muted, #8b939e); line-height: 1.5; }
+.wf-stage {
+  padding: 16px 18px;
+  border-radius: var(--stu-radius-lg, 20px);
+  background: var(--stu-surface, #fff);
+  border: 1px solid var(--stu-border, #e9ebee);
+  box-shadow: var(--stu-shadow-sm, 0 1px 2px rgba(17, 19, 24, .04));
+}
+html.dark .plan-view-bar,
+html.dark .wf-stage { background: var(--stu-surface, #1a1d23); border-color: var(--stu-border, #2a2f39); }
+.wf-plan-pick { margin-bottom: 10px; }
 
 /* ── ① 今日 hero ── */
 .pm-hero {
@@ -3048,6 +3207,24 @@ html.dark .pm {
 .pm-load-line { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; font-size: 10.5px; color: var(--pm-ink3); }
 .pm-load-t { color: var(--pm-ink2); font-weight: 600; }
 .pm-load-bar { margin-top: 7px; height: 6px; border-radius: 3px; background: #eef3f0; overflow: hidden; }
+.pm-study-entry {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 12px;
+  padding: 10px 12px;
+  border: 1px solid #dfe9e4;
+  border-radius: 12px;
+  background: #f6fbf8;
+  text-align: left;
+  cursor: pointer;
+}
+.pm-study-main { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.pm-study-main b { font-size: 13px; font-weight: 650; color: #145c3b; }
+.pm-study-main em { font-style: normal; font-size: 10.5px; color: #6b8c7b; }
+.pm-study-go { font-size: 11.5px; font-weight: 600; color: #16794c; white-space: nowrap; }
 .pm-load-bar i { display: block; height: 100%; border-radius: 3px; background: linear-gradient(90deg, #9ae066, #43a300); transition: width .5s ease; }
 
 /* ── 通用卡片 / 区块头 ── */
@@ -3346,22 +3523,19 @@ html.dark .pm {
     padding: 20px 0 0;
     align-items: start;
   }
-  .plan-page:not(.is-embedded) .plan-main-col {
+  .plan-page:not(.is-embedded) .plan-main-col,
+  .plan-page:not(.is-embedded) .plan-side-col {
     display: flex;
     flex-direction: column;
     gap: 18px;
     min-width: 0;
   }
   .plan-page:not(.is-embedded) .plan-main-col .card,
-  .plan-page:not(.is-embedded) .content > .card {
+  .plan-page:not(.is-embedded) .plan-side-col .card {
     margin-bottom: 0;
     border-radius: var(--stu-radius-lg, 20px);
     border-color: var(--stu-border, #e9ebee);
     box-shadow: var(--stu-shadow-sm, 0 1px 2px rgba(17, 19, 24, .04));
-  }
-  .plan-page:not(.is-embedded) .content > .card {
-    grid-column: 2;
-    grid-row: 1;
   }
   .plan-page:not(.is-embedded) .head-bar {
     background: linear-gradient(180deg, var(--stu-primary, #4d6bfe), var(--stu-accent, #7c5cff));
@@ -3371,7 +3545,6 @@ html.dark .pm {
 
 /* ===== 学业中心内嵌版：侧栏驱动后的紧凑布局 ===== */
 @media (min-width: 768px) {
-  .plan-page.is-embedded { padding: 0; }
   .plan-page.is-embedded { padding: 0; overflow-anchor: none; }
   .plan-page.is-embedded .plan-hero { display: none; }
   /* 内嵌专属页头：以「今天」为核心，替代统一学业标题栏 + 四张统计卡 */
@@ -3386,11 +3559,11 @@ html.dark .pm {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 24px;
-    margin-bottom: 16px;
-    padding: 26px 28px;
+    gap: 18px;
+    margin-bottom: 14px;
+    padding: 18px 22px;
     border: 1px solid var(--stu-border, #e9ebee);
-    border-radius: 20px;
+    border-radius: 18px;
     background:
       radial-gradient(120% 160% at 100% 0%, #eef3ff 0%, rgba(255, 255, 255, 0) 55%),
       #fff;
@@ -3446,25 +3619,42 @@ html.dark .pm {
     background: var(--stu-bg, #f7f8fa);
     pointer-events: none;
   }
-  .pf-kicker { margin: 0; color: var(--stu-subtle, #9aa0a6); font-size: 12px; letter-spacing: .02em; }
-  .pf-title { margin: 8px 0 0; color: var(--stu-ink, #111318); font-size: 30px; line-height: 1.15; font-weight: 750; letter-spacing: -.03em; }
-  .pf-sub { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin: 8px 0 0; color: var(--stu-muted, #6b7280); font-size: 13px; }
+  .pf-kicker { margin: 0; color: var(--stu-subtle, #9aa0a6); font-size: 11.5px; letter-spacing: .02em; }
+  .pf-title { margin: 5px 0 0; color: var(--stu-ink, #111318); font-size: 22px; line-height: 1.15; font-weight: 750; letter-spacing: -.03em; }
+  .pf-sub { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin: 6px 0 0; color: var(--stu-muted, #6b7280); font-size: 12.5px; }
   .pf-state { display: inline-flex; align-items: center; gap: 5px; padding: 2px 8px; border-radius: 999px; background: #fff7e8; color: #b26a00; font-size: 11px; font-weight: 600; }
   .pf-state i { width: 6px; height: 6px; border-radius: 50%; background: #f59e0b; }
   .pf-state.is-on { background: #ecfdf3; color: #15803d; }
   .pf-state.is-on i { background: #22c55e; }
   .pf-note { display: flex; align-items: center; gap: 6px; margin: 8px 0 0; color: #b26a00; font-size: 12px; }
-  .pf-facts { display: flex; align-items: center; gap: 14px; margin-top: 16px; padding-top: 14px; border-top: 1px solid #eef0f4; }
+  .pf-facts { display: flex; align-items: center; gap: 12px; margin-top: 10px; padding-top: 10px; border-top: 1px solid #eef0f4; }
+  .pf-study-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: 8px;
+    padding: 6px 11px;
+    border: 1px solid #d7e6ff;
+    border-radius: 999px;
+    background: #f2f7ff;
+    color: #0b63d8;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background .16s, border-color .16s, box-shadow .16s;
+  }
+  .pf-study-btn:hover { background: #e8f2ff; border-color: #b9d4fb; box-shadow: 0 3px 10px rgba(0, 113, 227, .10); }
+  .pf-study-dot { width: 6px; height: 6px; border-radius: 50%; background: #16a34a; box-shadow: 0 0 0 3px rgba(22, 163, 74, .12); }
   .pf-fact { color: var(--stu-subtle, #9aa0a6); font-size: 11.5px; }
-  .pf-fact b { margin-right: 3px; color: var(--stu-ink, #111318); font-size: 15px; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .pf-fact b { margin-right: 3px; color: var(--stu-ink, #111318); font-size: 13.5px; font-weight: 700; font-variant-numeric: tabular-nums; }
   .pf-fact-sep { width: 1px; height: 12px; background: #e8eaf0; }
-  .pf-ring-wrap { position: relative; flex: 0 0 auto; width: 96px; height: 96px; display: grid; place-items: center; }
+  .pf-ring-wrap { position: relative; flex: 0 0 auto; width: 72px; height: 72px; display: grid; place-items: center; }
   .pf-ring { position: absolute; inset: 0; width: 100%; height: 100%; transform: rotate(-90deg); }
   .pf-ring-bg { fill: none; stroke: #eef1f7; stroke-width: 7; }
   .pf-ring-fg { fill: none; stroke: var(--stu-primary, #4d6bfe); stroke-width: 7; stroke-linecap: round; transition: stroke-dasharray .6s ease; }
   .pf-ring-txt { position: relative; text-align: center; }
-  .pf-ring-txt b { display: block; color: var(--stu-ink, #111318); font-size: 22px; font-weight: 750; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
-  .pf-ring-txt b i { margin-left: 1px; color: var(--stu-subtle, #9aa0a6); font-size: 12px; font-style: normal; font-weight: 600; }
+  .pf-ring-txt b { display: block; color: var(--stu-ink, #111318); font-size: 17px; font-weight: 750; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+  .pf-ring-txt b i { margin-left: 1px; color: var(--stu-subtle, #9aa0a6); font-size: 11px; font-style: normal; font-weight: 600; }
   .pf-ring-txt span { display: block; margin-top: 2px; color: var(--stu-subtle, #9aa0a6); font-size: 10.5px; }
   .plan-page.is-embedded .content {
     display: grid;
@@ -3473,27 +3663,22 @@ html.dark .pm {
     padding: 0;
     align-items: start;
   }
-  .plan-page.is-embedded .plan-main-col {
+  .plan-page.is-embedded .plan-main-col,
+  .plan-page.is-embedded .plan-side-col {
     display: flex;
     flex-direction: column;
     gap: 16px;
     min-width: 0;
-    grid-column: 1;
-    grid-row: 1 / span 2;
   }
+  .plan-page.is-embedded .plan-main-col { grid-column: 1; grid-row: 1; }
+  .plan-page.is-embedded .plan-side-col { grid-column: 2; grid-row: 1; }
   .plan-page.is-embedded .plan-main-col .card,
-  .plan-page.is-embedded .content > .card {
+  .plan-page.is-embedded .plan-side-col .card {
     margin-bottom: 0;
     border-radius: 18px;
     border-color: #ececf0;
     box-shadow: none;
   }
-  .plan-page.is-embedded .content > .card {
-    grid-column: 2;
-    padding: 18px;
-  }
-  .plan-page.is-embedded .content > .card:nth-of-type(2) { grid-row: 1; }
-  .plan-page.is-embedded .content > .card:nth-of-type(3) { grid-row: 2; }
   .plan-page.is-embedded .head-bar { display: none; }
   .plan-page.is-embedded .head-title { color: var(--stu-ink, #111318); font-size: 15px; font-weight: 650; letter-spacing: -.01em; }
   .plan-page.is-embedded .card { padding: 18px; }
@@ -3580,8 +3765,8 @@ html.dark .plan-page.is-embedded .pf-fact-sep { background: #2a2f39; }
 html.dark .plan-page.is-embedded .pf-ring-bg { stroke: #262b34; }
 html.dark .plan-page.is-embedded .pf-state { background: rgba(217, 119, 6, .16); color: #f3c77a; }
 html.dark .plan-page.is-embedded .pf-state.is-on { background: rgba(22, 163, 74, .15); color: #7fd3a0; }
-html.dark .plan-page.is-embedded .content > .card,
-html.dark .plan-page.is-embedded .plan-main-col .card {
+html.dark .plan-page.is-embedded .plan-main-col .card,
+html.dark .plan-page.is-embedded .plan-side-col .card {
   background: var(--stu-surface, #1a1d23);
   border-color: var(--stu-border, #2a2f39);
 }

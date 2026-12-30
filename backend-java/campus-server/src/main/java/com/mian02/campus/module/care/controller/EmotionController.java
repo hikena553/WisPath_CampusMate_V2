@@ -3,6 +3,7 @@ package com.mian02.campus.module.care.controller;
 import com.mian02.campus.common.exception.BizException;
 import com.mian02.campus.infra.security.AuthenticatedUser;
 import com.mian02.campus.module.care.service.EmotionService;
+import com.mian02.campus.module.care.service.HabitProfileService;
 import com.mian02.campus.module.user.entity.User;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.core.Authentication;
@@ -32,6 +33,7 @@ public class EmotionController {
     private static final Set<String> HISTORY_STATUS = Set.of("all", "pending", "resolved");
 
     private final EmotionService emotionService;
+    private final HabitProfileService habitProfileService;
 
     @PostMapping("/record")
     public Map<String, Object> record(
@@ -40,9 +42,10 @@ public class EmotionController {
             @RequestParam(value = "source", required = false) String source,
             @RequestParam(value = "conversation_id", required = false) Integer conversationId,
             @RequestParam(value = "note", required = false) String note,
+            @RequestParam(value = "trigger_tag", required = false) String triggerTag,
             Authentication authentication) {
         User user = emotionService.requireCurrentUser(currentUserId(authentication));
-        return emotionService.record(user.getId(), emotion, confidence, source, conversationId, note);
+        return emotionService.record(user.getId(), emotion, confidence, source, conversationId, note, triggerTag);
     }
 
     @PostMapping("/record/batch")
@@ -83,6 +86,17 @@ public class EmotionController {
         }
         User user = emotionService.requireCurrentUser(currentUserId(authentication));
         return emotionService.stats(user.getId(), days);
+    }
+
+    /** 情绪节律报告：近 N 天情绪曲线 × 生活习性画像 × 高危时段 × 周环比（阶段二）。 */
+    @GetMapping("/rhythm")
+    public Map<String, Object> rhythm(@RequestParam(value = "days", defaultValue = "14") int days,
+                                      Authentication authentication) {
+        if (days < 7 || days > 30) {
+            throw BizException.unprocessable("days 需在 7 到 30 之间");
+        }
+        User user = emotionService.requireCurrentUser(currentUserId(authentication));
+        return habitProfileService.rhythm(user.getId(), days);
     }
 
     @PutMapping("/{record_id}/resolve")

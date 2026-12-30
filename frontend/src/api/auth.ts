@@ -91,22 +91,32 @@ export function unbindQqApi() {
   return request.post<UserInfo>('/auth/qq/unbind')
 }
 
-// ─── 学生自助注册 ───────────────────────────────────────
+// ─── 自助注册 ───────────────────────────────────────
 export interface RegisterOptions {
   colleges: { id: number; name: string }[]
   majors: { id: number; college_id: number; name: string }[]
   classes?: { id: number; major_id: number; name: string; grade: number }[]
   tutors: { id: number; name: string; college: string | null; title: string | null }[]
+  /** 阶段三：可选学校与学历枚举 */
+  schools?: { id: number; name: string; code: string; province?: string | null; city?: string | null; has_org?: boolean }[]
+  educations?: string[]
+  roles?: { value: string; label: string }[]
 }
 
 export function getRegisterOptions() {
   return request.get<RegisterOptions>('/auth/register/options')
 }
 
+export type RegisterRole = 'student' | 'external' | 'enterprise'
+
 export interface RegisterPayload {
-  /** 注册身份：教师端已下线，仅支持 student */
-  role: 'student'
-  student_no: string
+  /** 注册身份：学生 / 校外人员（手机号账号、仅通用资讯）/ 企业 */
+  role: RegisterRole
+  student_no?: string
+  /** 阶段三：所属学校（学生） */
+  school_id?: number | null
+  /** 阶段三：企业名称（企业身份） */
+  company_name?: string
   password: string
   name: string
   college_id: number

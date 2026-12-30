@@ -314,7 +314,7 @@
             <div v-for="(hit, i) in ragHits" :key="i" class="rag-item">
               <div class="rag-item-head">
                 <el-tag :type="hit.type === 'qa' ? 'success' : hit.type === 'document' ? 'warning' : 'info'" size="small" effect="dark">
-                  {{ hit.type === 'qa' ? '智能问答' : hit.type === 'document' ? '文档分块' : hit.type === 'feed' ? '校园资讯' : '学习资源' }}
+                  {{ hit.type === 'qa' ? '智能问答' : hit.type === 'document' ? '文档分块' : hit.type === 'feed' ? '资讯中心' : '学习资源' }}
                 </el-tag>
                 <template v-if="hit.type === 'qa'">
                   <span class="rag-cat" v-if="hit.category">{{ hit.category }}</span>

@@ -406,7 +406,7 @@ defineExpose({ refresh: load })
 <style scoped>
 .aw-panel { display: flex; flex-direction: column; gap: 14px; }
 .aw-kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
-.aw-kpi { background: #f7f8fa; border-radius: 12px; padding: 14px 16px; display: flex; flex-direction: column; gap: 6px; }
+.aw-kpi { background: #eef1f5; border: 1px solid #e5e9ef; border-radius: 12px; padding: 14px 16px; display: flex; flex-direction: column; gap: 6px; }
 .aw-kpi span { font-size: 12px; color: #6b7280; }
 .aw-kpi b { font-size: 26px; line-height: 1; color: #111318; }
 .aw-kpi.is-pending b { color: #d97706; }
@@ -432,7 +432,7 @@ defineExpose({ refresh: load })
 .aw-detail-block p { margin: 0; font-size: 13px; color: #111318; }
 .aw-detail-text { margin-top: 6px !important; line-height: 1.7; color: #4b5563 !important; }
 .aw-metric-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
-.aw-metric-grid > div { background: #f7f8fa; border-radius: 10px; padding: 10px 12px; display: flex; flex-direction: column; gap: 4px; }
+.aw-metric-grid > div { background: #eef1f5; border: 1px solid #e5e9ef; border-radius: 10px; padding: 10px 12px; display: flex; flex-direction: column; gap: 4px; }
 .aw-metric-grid span { font-size: 11px; color: #9ca3af; }
 .aw-metric-grid b { font-size: 18px; color: #111318; }
 .aw-status-actions { display: flex; gap: 8px; flex-wrap: wrap; }

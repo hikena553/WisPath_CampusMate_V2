@@ -34,6 +34,8 @@ public class EmotionService {
     /** 与 Python EMOTION_LABELS 的插入顺序一致（breakdown 顺序依赖它）。 */
     private static final Map<String, String> EMOTION_LABELS = new LinkedHashMap<>();
     private static final Map<String, String> WEEK_LABELS = new LinkedHashMap<>();
+    /** 情绪触发事件：与前端 EmotionShredder 的快捷标签保持一致。 */
+    public static final Map<String, String> TRIGGER_LABELS = new LinkedHashMap<>();
 
     static {
         EMOTION_LABELS.put("neutral", "平静");
@@ -52,6 +54,11 @@ public class EmotionService {
         WEEK_LABELS.put("disgusted", "厌恶");
         WEEK_LABELS.put("surprised", "惊讶");
         WEEK_LABELS.put("negative", "低落");
+        TRIGGER_LABELS.put("study", "学习压力");
+        TRIGGER_LABELS.put("relation", "人际");
+        TRIGGER_LABELS.put("sleep", "睡眠");
+        TRIGGER_LABELS.put("family", "家庭");
+        TRIGGER_LABELS.put("other", "其他");
     }
 
     private final EmotionRecordMapper emotionMapper;
@@ -101,9 +108,18 @@ public class EmotionService {
 
     // ==================== 写入 ====================
 
+    /** 校验触发事件标签：非法值按未选择处理（返回 null），不阻断情绪记录。 */
+    public static String normalizeTrigger(String raw) {
+        if (raw == null) {
+            return null;
+        }
+        String key = raw.trim();
+        return TRIGGER_LABELS.containsKey(key) ? key : null;
+    }
+
     @Transactional
     public Map<String, Object> record(int userId, String emotion, String rawConfidence, String source,
-                                      Integer conversationId, String note) {
+                                      Integer conversationId, String note, String triggerTag) {
         if (emotion == null) {
             throw BizException.unprocessable("emotion 不能为空");
         }
@@ -120,7 +136,9 @@ public class EmotionService {
         record.setConversationId(conversationId);
         String trimmed = note == null ? "" : note.strip();
         record.setNote(trimmed.isEmpty() ? null : (trimmed.length() > 200 ? trimmed.substring(0, 200) : trimmed));
-        record.setCreatedAt(LocalDateTime.now());
+        record.setTriggerTag(normalizeTrigger(triggerTag));
+        // 与 Python 侧一致：created_at 为 naive UTC（前端按 UTC 解析）
+        record.setCreatedAt(utcNow());
         emotionMapper.insert(record);
 
         Map<String, Object> out = new LinkedHashMap<>();
@@ -153,7 +171,8 @@ public class EmotionService {
             record.setSource(source.isEmpty() ? "voice_call" : source);
             Object conversationId = row.get("conversation_id");
             record.setConversationId(conversationId instanceof Number n ? n.intValue() : null);
-            record.setCreatedAt(LocalDateTime.now());
+            record.setTriggerTag(normalizeTrigger(text(row.get("trigger_tag"))));
+            record.setCreatedAt(utcNow());
             emotionMapper.insert(record);
         }
         Map<String, Object> out = new LinkedHashMap<>();
@@ -192,6 +211,9 @@ public class EmotionService {
             item.put("confidence", record.getConfidence());
             item.put("source", record.getSource());
             item.put("note", record.getNote());
+            String trigger = record.getTriggerTag();
+            item.put("trigger_tag", trigger);
+            item.put("trigger_label", trigger == null ? null : TRIGGER_LABELS.getOrDefault(trigger, trigger));
             item.put("resolved_at", iso(record.getResolvedAt()));
             item.put("conversation_id", record.getConversationId());
             item.put("created_at", iso(record.getCreatedAt()));
@@ -260,6 +282,29 @@ public class EmotionService {
             trending.add(item);
         }
 
+        // 触发事件分布：只统计有 trigger_tag 的记录，供情绪节律报告与画像卡展示
+        Map<String, Integer> triggerMap = new LinkedHashMap<>();
+        for (String key : TRIGGER_LABELS.keySet()) {
+            triggerMap.put(key, 0);
+        }
+        for (EmotionRecord row : rows) {
+            if (row.getTriggerTag() != null && triggerMap.containsKey(row.getTriggerTag())) {
+                triggerMap.merge(row.getTriggerTag(), 1, Integer::sum);
+            }
+        }
+        List<Map<String, Object>> triggers = new ArrayList<>();
+        for (Map.Entry<String, Integer> entry : triggerMap.entrySet()) {
+            if (entry.getValue() == 0) {
+                continue;
+            }
+            Map<String, Object> item = new LinkedHashMap<>();
+            item.put("tag", entry.getKey());
+            item.put("label", TRIGGER_LABELS.get(entry.getKey()));
+            item.put("count", entry.getValue());
+            triggers.add(item);
+        }
+        triggers.sort((a, b) -> Integer.compare((Integer) b.get("count"), (Integer) a.get("count")));
+
         int resolved = 0;
         for (EmotionRecord row : rows) {
             if (row.getResolvedAt() != null) {
@@ -272,6 +317,7 @@ public class EmotionService {
         out.put("resolved", resolved);
         out.put("breakdown", breakdown);
         out.put("trending", trending);
+        out.put("triggers", triggers);
         return out;
     }
 

@@ -18,7 +18,7 @@
          保证「学业中心」标题始终在视口顶部；滚动区由 .dashboard-home 让出高度 -->
     <div v-if="isMobile && activeTab === 'home'" class="home-bar">
       <div class="sp-title-wrap">
-        <span class="sp-title">学业中心</span>
+        <span class="sp-title">CAP管理</span>
       </div>
     </div>
     <div v-if="isMobile && activeTab === 'home'" class="dashboard-home">
@@ -70,7 +70,7 @@
             <p>{{ academicSubtitle }}</p>
           </div>
         </header>
-        <Transition name="tab-fade" mode="out-in">
+        <Transition :css="false">
         <div v-if="activeTab === 'schedule'" key="schedule" class="schedule-view">
           <div v-if="!scheduleReady" class="loading-box">
             <el-icon class="is-loading" :size="20"><Loading /></el-icon>
@@ -118,6 +118,7 @@
                 </div>
                 <Transition v-else :name="'slide-' + slideDir" mode="out-in">
                   <div :key="currentWeek">
+                    <div class="schedule-scroll">
                     <table class="schedule-table">
                       <thead>
                         <tr>
@@ -145,6 +146,7 @@
                         </tr>
                       </tbody>
                     </table>
+                    </div>
                   </div>
                 </Transition>
               </div>
@@ -168,6 +170,20 @@
                 </div>
               </Transition>
             </Teleport>
+
+            <!-- ===== 学习情况：成绩概览并入课程表视图，完整明细下钻「成绩分析」 ===== -->
+            <div class="study-overview">
+              <div class="content-card study-ov-card">
+                <div class="analytics-head">
+                  <span class="head-bar"></span>
+                  <span class="head-title">学习情况</span>
+                  <span class="head-sub">近期成绩与学期表现</span>
+                  <el-button type="primary" size="small" class="head-more" @click="openSubPage('grades')">
+                    完整成绩分析<el-icon :size="12" class="el-icon--right"><ArrowRight /></el-icon>
+                  </el-button>
+                </div>
+              </div>
+            </div>
           </template>
         </div>
 
@@ -197,6 +213,16 @@
               </div>
             </div>
             <p class="gr-hero-sub">均分 {{ gradeAnalysis.stats.avg_score || '--' }} · 总学分 {{ gradeAnalysis.stats.total_credits || '--' }} · 数据详见下方明细</p>
+            <div class="gr-hero-actions">
+              <button type="button" class="grade-ai-entry-btn" @click="mascotDialogVisible = true">
+                <AiMascotMark :size="14" />
+                <span>{{ isEn ? 'AI Analysis' : 'AI 学情分析' }}</span>
+              </button>
+              <button type="button" class="grade-export-btn m-only" :disabled="!grades.length" @click="exportGrades">
+                <el-icon :size="14"><Download /></el-icon>
+                <span>{{ isEn ? 'Export' : '导出成绩' }}</span>
+              </button>
+            </div>
           </div>
 
           <AcademicWarningCard
@@ -253,7 +279,16 @@
               <button type="button" :class="{ 'is-active': gradeTab === 'progress' }" @click="gradeTab = 'progress'">修读进度</button>
               <button type="button" :class="{ 'is-active': gradeTab === 'graduation' }" @click="gradeTab = 'graduation'">毕业进度</button>
               <button type="button" :class="{ 'is-active': gradeTab === 'exams' }" @click="gradeTab = 'exams'">考试安排</button>
-              <button type="button" :class="{ 'is-active': gradeTab === 'goals' }" @click="gradeTab = 'goals'">目标计划</button>
+            </div>
+            <div class="grade-actions">
+              <button type="button" class="grade-ai-entry-btn" @click="aiDialogVisible = true">
+                <AiMascotMark :size="14" />
+                <span>{{ isEn ? 'AI Analysis' : 'AI 学情分析' }}</span>
+              </button>
+              <button type="button" class="grade-export-btn" :disabled="!grades.length" @click="exportGrades">
+                <el-icon :size="14"><Download /></el-icon>
+                <span>{{ isEn ? 'Export' : '导出成绩' }}</span>
+              </button>
             </div>
           </div>
 
@@ -350,62 +385,78 @@
                 <span class="head-title">学期成绩明细</span>
                 <span class="head-sub">按学期查看各科成绩</span>
               </div>
-              <div class="analytics-body">
-                <div class="sem-selector">
-                  <el-select v-model="selectedSem" placeholder="选择学期" class="semester-tag semester-select" popper-class="semester-select-popper">
-                    <el-option v-for="s in semesters" :key="s" :label="semesterLabel(s)" :value="s" />
-                  </el-select>
-                  <div v-if="selectedSem" class="sem-stats-inline">
-                    <span>{{ semStats[selectedSem]?.count }} 门</span>
-                    <span>均分 <b :style="{ color: avgColor(semStats[selectedSem]?.avg) }">{{ semStats[selectedSem]?.avg }}</b></span>
-                    <span>均绩 <b>{{ semStats[selectedSem]?.gpa }}</b></span>
-                    <span>学分 <b>{{ semStats[selectedSem]?.credits }}</b></span>
+              <div class="analytics-body transcript-body">
+                <div class="transcript-filter">
+                  <div class="tf-row">
+                    <el-select v-model="detailYear" class="tf-year" popper-class="semester-select-popper">
+                      <el-option label="全部学年" value="all" />
+                      <el-option v-for="y in detailYears" :key="y" :label="y" :value="y" />
+                    </el-select>
+                    <el-select v-model="detailTerm" class="tf-term" popper-class="semester-select-popper">
+                      <el-option label="全部学期" value="all" />
+                      <el-option label="第一学期" value="1" />
+                      <el-option label="第二学期" value="2" />
+                    </el-select>
+                    <el-radio-group v-model="scoreType" size="small">
+                      <el-radio value="raw">原始成绩</el-radio>
+                      <el-radio value="effective">有效成绩</el-radio>
+                    </el-radio-group>
                   </div>
-                  <a href="https://jwgl.mycc.edu.cn/frame/homes.action?v=32141370228717481160781" target="_blank" class="sem-link-action">
-                    <el-icon :size="14"><Link /></el-icon>
-                    <span>查询学期 / 下载证明</span>
-                    <el-icon :size="12"><ArrowRight /></el-icon>
-                  </a>
-                </div>
-                <div v-if="selectedSem && gradesBySem[selectedSem]?.length" class="grade-grid" ref="gradeGridRef">
-                  <div v-for="g in visibleGrades" :key="g.id" class="grade-card" :class="scoreLevel(g.score)">
-                    <div class="gc-top">
-                      <span class="gc-name">{{ g.course_name }}</span>
-                      <span class="gc-score">{{ g.score }}</span>
+                  <div class="tf-row">
+                    <el-radio-group v-model="detailScope" size="small">
+                      <el-radio value="all">入学以来</el-radio>
+                      <el-radio value="year">学年</el-radio>
+                      <el-radio value="term">学期</el-radio>
+                    </el-radio-group>
+                    <el-checkbox v-model="chkPrimary" size="small">主修</el-checkbox>
+                    <el-checkbox v-model="chkMinor" size="small">辅修</el-checkbox>
+                    <el-checkbox v-model="chkMicro" size="small">微专</el-checkbox>
+                    <el-checkbox v-model="chkFailed" size="small">限未通过</el-checkbox>
+                    <div class="tf-actions">
+                      <el-button type="primary" size="small" @click="runDetailsQuery">检索</el-button>
+                      <el-button size="small" :disabled="!detailsResult.length" @click="exportDetailsGrades">导出PDF</el-button>
+                      <el-button size="small" @click="printGrades">打印</el-button>
                     </div>
-                    <div class="gc-meta">
-                      <span>绩点 {{ g.gpa }}</span>
-                      <span>学分 {{ g.credit }}</span>
-                    </div>
-                  </div>
-                  <div class="grade-card grade-card-more" @click="allGradesVisible = true">
-                    <div class="gc-top">
-                      <span class="gc-name more-text"><el-icon :size="14" class="more-icon"><Grid /></el-icon> 全部课程</span>
-                      <span class="gc-score more-arrow"><el-icon :size="12"><ArrowRight /></el-icon></span>
-                    </div>
-                    <div class="gc-meta"><span>点击查看明细</span></div>
                   </div>
                 </div>
-                <el-empty v-else description="该学期暂无成绩" :image-size="48" />
 
-                <!-- 全部成绩弹窗（移动端=全屏子页 / 桌面端=方案A弹窗，下同） -->
-                <ResponsivePopup v-model="allGradesVisible" title="全部成绩明细" width="900px" top="6vh">
-                  <div class="grade-grid grade-grid-all">
-                    <div v-for="g in gradesBySem[selectedSem]" :key="'a-' + g.id" class="grade-card" :class="scoreLevel(g.score)">
-                      <div class="gc-top">
-                        <span class="gc-name">{{ g.course_name }}</span>
-                        <span class="gc-score">{{ g.score }}</span>
-                      </div>
-                      <div class="gc-meta">
-                        <span>绩点 {{ g.gpa }}</span>
-                        <span>学分 {{ g.credit }}</span>
-                      </div>
-                    </div>
+                <div v-if="detailsQueried && detailsResult.length" class="transcript-table-wrap">
+                  <div class="transcript-summary">
+                    <span>共 <b>{{ detailsStats.count }}</b> 门</span>
+                    <span>均分 <b :style="{ color: avgColor(detailsStats.avg) }">{{ detailsStats.avg }}</b></span>
+                    <span>均绩 <b>{{ detailsStats.gpa }}</b></span>
+                    <span>学分 <b>{{ detailsStats.credits }}</b></span>
                   </div>
-                  <template #footer>
-                    <el-button @click="allGradesVisible = false">关闭</el-button>
-                  </template>
-                </ResponsivePopup>
+                  <table class="transcript-table">
+                    <thead>
+                      <tr>
+                        <th>序号</th><th>课程/环节</th><th>学分</th><th>总学时</th><th>类别</th><th>修读性质</th><th>考核方式</th><th>取得方式</th><th>平时成绩</th><th>期中成绩</th><th>期末成绩</th><th>技能成绩</th><th>综合成绩</th><th>备注</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      <tr v-for="(g, idx) in pagedDetails" :key="g.id">
+                        <td>{{ (detailPage - 1) * detailPageSize + idx + 1 }}</td>
+                        <td class="tt-course" :title="g.course_name">{{ g.course_name }}</td>
+                        <td>{{ g.credit ?? '--' }}</td>
+                        <td>--</td><td>--</td><td>--</td><td>--</td><td>--</td>
+                        <td>--</td><td>--</td><td>--</td><td>--</td>
+                        <td class="tt-score" :style="{ color: avgColor(g.score) }">{{ g.score }}</td>
+                        <td>绩点 {{ g.gpa }}</td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+                <div v-if="detailsQueried && detailsResult.length > detailPageSize" class="transcript-pager">
+                  <el-pagination
+                    v-model:current-page="detailPage"
+                    :page-size="detailPageSize"
+                    :total="detailsResult.length"
+                    layout="prev, pager, next, total"
+                    small
+                  />
+                </div>
+                <el-empty v-else-if="detailsQueried" description="该条件下暂无成绩" :image-size="48" />
+                <div v-else class="ov-query-hint">请选择条件后点击「检索」查看成绩</div>
               </div>
             </div>
             <div class="grades-side-col">
@@ -428,45 +479,20 @@
                   </div>
                 </div>
               </div>
-              <!-- AI 学情智能分析（侧栏） -->
-              <div v-if="!isMobile" class="analytics-card side-ai-card">
-                <div class="analytics-head">
-                  <span class="head-bar"></span>
-                  <span class="head-title">AI 学情分析</span>
-                  <span class="head-sub">个性化学习建议</span>
-                  <el-button type="primary" size="small" class="head-save" :loading="gradeLoading && !gradeRaw" @click="startAiAnalysis({ stream: true })">
-                    <AiMascotMark v-if="!gradeLoading" :size="14" style="margin-right:4px" />
-                    {{ gradeLoading && !gradeRaw ? '分析中...' : '重新分析' }}
-                  </el-button>
-                </div>
-                <div class="analytics-body ai-side-body">
-                  <div v-if="gradeRaw" class="ai-result-card">
-                    <div v-if="gradeLoading && gradeFromCache" class="ai-refresh-bar">
-                      <el-icon class="is-loading" :size="14"><Loading /></el-icon>
-                      <span>正在更新...</span>
-                    </div>
-                    <div class="ai-result-content" v-html="gradeHtml"></div>
-                  </div>
-                  <div v-else-if="gradeLoading" class="ai-loading-card">
-                    <div class="ai-loading-header">
-                      <el-icon class="is-loading" :size="20"><Loading /></el-icon>
-                      <span>AI 正在分析您的学情数据...</span>
-                    </div>
-                    <div class="ai-loading-skeleton">
-                      <div class="skeleton-line" style="width:80%"></div>
-                      <div class="skeleton-line" style="width:60%"></div>
-                      <div class="skeleton-line" style="width:90%"></div>
-                    </div>
-                  </div>
-                  <div v-else class="ai-placeholder">
-                    <AiMascotMark :size="40" />
-                    <p>点击"重新分析"按钮，AI 将为您分析学情数据</p>
-                  </div>
-                </div>
-              </div>
             </div>
           </div>
           </template>
+
+          <!-- 桌面端：AI 学情分析弹窗 -->
+          <ResponsivePopup v-if="!isMobile" v-model="aiDialogVisible" title="AI 学情分析" width="640px" top="6vh">
+            <AiStudyAnalysisPanel
+              :raw="gradeRaw"
+              :loading="gradeLoading"
+              :from-cache="gradeFromCache"
+              :html="gradeHtml"
+              @reanalyze="startAiAnalysis({ stream: true })"
+            />
+          </ResponsivePopup>
 
           <!-- 修读进度：已出分 / 未结束 / 未录入，与管理端班级详情同一口径 -->
           <template v-if="!isMobile && gradeTab === 'progress'">
@@ -620,104 +646,6 @@
             </div>
           </template>
 
-          <!-- 目标计划 -->
-          <template v-if="isMobile || gradeTab === 'goals'">
-          <div class="analytics-card">
-            <div class="analytics-head">
-              <span class="head-bar"></span>
-              <span class="head-title">目标计划</span>
-              <span class="head-sub">设定学期绩点目标并跟踪达成情况</span>
-            </div>
-            <div class="analytics-body goal-list">
-              <!-- 移动端 v7：目标圆环（参考 Apple Fitness / Keep 目标卡）——
-                   环形达成度 + 当前/目标两项数字 + 一句差值结论，比刻度轨道更快读懂。
-                   桌面端仍走下面的表格式 goal-item，结构不动。 -->
-              <template v-if="isMobile">
-                <div
-                  v-for="(sem, idx) in semesters" :key="'gp-' + sem"
-                  class="gp-item" :class="{ 'is-current': idx === 0 }"
-                >
-                  <div class="gp-head">
-                    <span class="gp-sem">{{ semesterLabel(sem) }}</span>
-                    <span v-if="idx === 0" class="gp-badge">当前学期</span>
-                    <span v-else class="gp-badge is-past" :class="{ 'is-ok': glDone(sem) }">{{ glDone(sem) ? '已达成' : '未达成' }}</span>
-                  </div>
-
-                  <div class="gp-body">
-                    <div class="gp-ring" :class="{ 'is-empty': glTarget(sem) == null, 'is-done': glDone(sem) }">
-                      <svg viewBox="0 0 76 76" class="gp-ring-svg" aria-hidden="true">
-                        <circle class="gp-ring-bg" cx="38" cy="38" r="31" />
-                        <circle class="gp-ring-fg" cx="38" cy="38" r="31"
-                          :stroke-dasharray="GP_CIRC"
-                          :stroke-dashoffset="GP_CIRC - GP_CIRC * glRate(sem) / 100"
-                          transform="rotate(-90 38 38)" />
-                      </svg>
-                      <div class="gp-ring-val">
-                        <b>{{ glRateText(sem) }}</b>
-                        <span>达成度</span>
-                      </div>
-                    </div>
-                    <div class="gp-figs">
-                      <div class="gp-fig">
-                        <span>当前绩点</span>
-                        <b>{{ glGpa(sem) ? glGpa(sem).toFixed(2) : '--' }}</b>
-                      </div>
-                      <div class="gp-fig">
-                        <span>目标绩点</span>
-                        <b>{{ glTargetText(sem) }}</b>
-                      </div>
-                      <p class="gp-delta" :class="glDone(sem) ? 'is-ok' : 'is-todo'">{{ glDeltaText(sem) }}</p>
-                    </div>
-                  </div>
-
-                  <div v-if="idx === 0" class="gp-edit">
-                    <span class="gp-edit-label">目标绩点</span>
-                    <div class="gp-stepper">
-                      <button type="button" aria-label="降低目标" @click="stepGoal(sem, -0.1)">−</button>
-                      <b>{{ (goalInputs[sem] ?? 3.5).toFixed(2) }}</b>
-                      <button type="button" aria-label="提高目标" @click="stepGoal(sem, 0.1)">+</button>
-                    </div>
-                    <button type="button" class="gp-save" @click="saveGoalForSem(sem)">保存</button>
-                  </div>
-                </div>
-              </template>
-              <template v-else>
-              <div v-for="(sem, idx) in semesters" :key="sem" class="goal-item" :class="{ 'is-current': idx === 0 }">
-                <div class="goal-item-header">
-                  <span class="goal-sem-name">{{ semesterLabel(sem) }}</span>
-                  <el-tag v-if="idx === 0" type="success" size="small" effect="light">当前学期</el-tag>
-                  <el-tag v-else type="info" size="small" effect="plain">已完成</el-tag>
-                </div>
-                <div class="goal-item-body">
-                  <div class="goal-item-left">
-                    <span class="goal-label">目标绩点</span>
-                    <template v-if="idx === 0">
-                      <div class="goal-input-wrap">
-                        <el-input-number v-model="goalInputs[sem]" :min="0" :max="4" :step="0.1" :precision="2" size="small" controls-position="right" style="width:110px" />
-                        <el-button type="primary" size="small" @click="saveGoalForSem(sem)" style="margin-left:6px">保存</el-button>
-                      </div>
-                    </template>
-                    <template v-else>
-                      <div class="goal-locked"><el-icon><Lock /></el-icon><span>{{ goals[sem] != null ? goals[sem].toFixed(2) : '未设置' }}</span></div>
-                    </template>
-                  </div>
-                  <div class="goal-item-right">
-                    <span>实际 <b :style="{ color: avgColor(semStats[sem]?.avg) }">{{ semStats[sem]?.gpa || '--' }}</b></span>
-                    <span v-if="goals[sem] != null" class="goal-achieve">
-                      <template v-if="parseFloat(semStats[sem]?.gpa || '0') >= goals[sem]">
-                        <el-icon color="#67c23a"><CircleCheckFilled /></el-icon> 已达成
-                      </template>
-                      <template v-else>
-                        <el-icon color="#f56c6c"><WarningFilled /></el-icon> 差 {{ (goals[sem] - parseFloat(semStats[sem]?.gpa || '0')).toFixed(2) }}
-                      </template>
-                    </span>
-                  </div>
-                </div>
-              </div>
-              </template>
-            </div>
-          </div>
-          </template>
           <el-empty v-if="!grades.length && !upcomingExams.length && !gradeAnalysis.semester_gpa.length" description="暂无考试成绩数据" />
 
           <!-- 移动端：右下角绵小城（点击弹出 AI 学情分析） -->
@@ -733,34 +661,15 @@
                 <div class="mascot-ai-title">{{ siteName }}学情报告</div>
                 <div class="mascot-ai-sub">个性化学习建议</div>
               </div>
-              <el-button type="primary" size="small" :loading="gradeLoading && !gradeRaw" @click="startAiAnalysis({ stream: true })">
-                <AiMascotMark v-if="!gradeLoading" :size="14" style="margin-right:4px" />
-                {{ gradeRaw ? '重新分析' : '开始分析' }}
-              </el-button>
             </div>
             <div class="mascot-ai-body">
-              <div v-if="gradeRaw" class="ai-result-card">
-                <div v-if="gradeLoading && gradeFromCache" class="ai-refresh-bar">
-                  <el-icon class="is-loading" :size="14"><Loading /></el-icon>
-                  <span>正在更新...</span>
-                </div>
-                <div class="ai-result-content" v-html="gradeHtml"></div>
-              </div>
-              <div v-else-if="gradeLoading" class="ai-loading-card">
-                <div class="ai-loading-header">
-                  <el-icon class="is-loading" :size="20"><Loading /></el-icon>
-                  <span>AI 正在分析您的学情数据...</span>
-                </div>
-                <div class="ai-loading-skeleton">
-                  <div class="skeleton-line" style="width:80%"></div>
-                  <div class="skeleton-line" style="width:60%"></div>
-                  <div class="skeleton-line" style="width:90%"></div>
-                </div>
-              </div>
-              <div v-else class="ai-placeholder ai-placeholder-small">
-                <AiMascotMark :size="32" />
-                <p>点击"开始分析"按钮，AI 将为您分析学情数据</p>
-              </div>
+              <AiStudyAnalysisPanel
+                :raw="gradeRaw"
+                :loading="gradeLoading"
+                :from-cache="gradeFromCache"
+                :html="gradeHtml"
+                @reanalyze="startAiAnalysis({ stream: true })"
+              />
             </div>
             <template #footer>
               <el-button @click="mascotDialogVisible = false">关闭</el-button>
@@ -1727,11 +1636,6 @@
           <PlanView ref="planRef" embedded />
         </div>
 
-        <!-- ===== 自习室子页：番茄钟计时 + 今日/历史专注记录 ===== -->
-        <div v-if="activeTab === 'study'" key="study" class="study-view-wrap">
-          <StudyRoomPanel />
-        </div>
-
         <!-- ===== AI 今日报告子页（v5）：心情 / 任务 / 已实现 / 天气 + 运势 =====
              事实由后端采集（心情今日优先、缺省沿用昨晚；任务含今日与遗留；实时天气），
              LLM 只负责措辞与重点标注；报告中带重点标注的条目可一键转成学习计划。 -->
@@ -1750,15 +1654,16 @@
 <script setup lang="ts">
 import { ref, computed, onMounted, onUnmounted, watch, nextTick } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { getCourses as fetchCourses, getGrades, getExams, getAcademicSemesters, getCourseProgress, getSemesterGoals, saveSemesterGoal } from '@/api/academic'
+import { getCourses as fetchCourses, getGrades, getExams, getAcademicSemesters, getCourseProgress, getSemesterGoals } from '@/api/academic'
 import type { CourseProgress } from '@/api/academic'
 import { getGradeAnalysis, type GradeAnalysis } from '@/api/gradeAnalysis'
 import { ackAcademicWarning, getMyAcademicWarnings, type AcademicWarning } from '@/api/academicWarning'
 import { getMyCreditAudit, type CreditAudit } from '@/api/curriculum'
 import AcademicWarningCard from '@/components/academic/AcademicWarningCard.vue'
 import AcademicServiceCard from '@/components/academic/AcademicServiceCard.vue'
-import { WarningFilled, Location, TrendCharts, CircleCheckFilled, Lock, Loading, Star, Trophy, DataAnalysis, Histogram, Collection, Link, User, UserFilled, InfoFilled, ArrowRight, ArrowDown, ArrowLeft, Grid, Plus, Search } from '@element-plus/icons-vue'
+import { WarningFilled, Location, TrendCharts, Loading, Star, Trophy, DataAnalysis, Histogram, Collection, User, UserFilled, InfoFilled, ArrowRight, ArrowDown, ArrowLeft, Plus, Search, Download } from '@element-plus/icons-vue'
 import AiMascotMark from '@/components/common/AiMascotMark.vue'
+import AiStudyAnalysisPanel from '@/components/academic/AiStudyAnalysisPanel.vue'
 import DailyReportPanel from '@/components/report/DailyReportPanel.vue'
 import { ElMessage, ElCollapseTransition } from 'element-plus'
 import VChart from 'vue-echarts'
@@ -1791,7 +1696,6 @@ import { createTicket, getTickets, cancelTicket } from '@/api/service'
 import UploadBtn from '@/components/upload/UploadBtn.vue'
 import GrowthDashboard from '@/components/growth/GrowthDashboard.vue'
 import PlanView from '@/views/student/PlanView.vue'
-import StudyRoomPanel from '@/components/growth/StudyRoomPanel.vue'
 import { usePullRefresh } from '@/composables/usePullRefresh'
 import PullRefreshIndicator from '@/components/common/PullRefreshIndicator.vue'
 import SearchAssistPanel from '@/components/common/SearchAssistPanel.vue'
@@ -1822,30 +1726,60 @@ const { isMobile } = useResponsive()
 const { siteMascot, siteName } = useSiteConfig()
 
 
-// ===== 视图状态：home=主页（移动端），schedule/grades/growth/service=子页面 =====
-const tabKeys = ['schedule', 'grades', 'growth', 'service', 'plan', 'study', 'ai'] as const
+// ===== 视图状态：home=主页（移动端）；学业中心精简为 4 个页签 =====
+// 成长归回成长档案页（桌面端跳 /student/growth）；自习并入学习计划页内弹窗；
+// 今日报告桌面端跳「今天」页；移动端仍保留 growth / ai 作为驾驶舱下钻子页（不再是页签）。
+const tabKeys = ['schedule', 'grades', 'service', 'plan'] as const
+const mobileOnlyTabs = ['growth', 'ai'] as const
 const validInitTab = (route.query.tab as string) || ''
+function isKnownTab(t: string) {
+  return (tabKeys as readonly string[]).includes(t)
+    || (isMobile.value && (mobileOnlyTabs as readonly string[]).includes(t))
+}
+/** 旧页签兼容：study → 计划页内自习室；桌面端 growth → 成长档案页；桌面端 ai → 今天页 */
+function resolveLegacyTab(raw: string): string {
+  if (raw === 'study') {
+    const query: Record<string, string> = {}
+    for (const [k, v] of Object.entries(route.query)) {
+      if (typeof v === 'string' && k !== 'tab' && k !== 'study') query[k] = v
+    }
+    query.tab = 'plan'
+    query.study = '1'
+    void router.replace({ path: '/student/schedule', query })
+    return 'plan'
+  }
+  if (raw === 'growth' && !isMobile.value) {
+    void router.replace('/student/growth')
+    return 'schedule'
+  }
+  if (raw === 'ai' && !isMobile.value) {
+    void router.replace('/student/today')
+    return 'schedule'
+  }
+  return raw
+}
+const resolvedInitTab = resolveLegacyTab(validInitTab)
 const activeTab = ref<string>(
-  (tabKeys as readonly string[]).includes(validInitTab)
-    ? validInitTab
+  isKnownTab(resolvedInitTab)
+    ? resolvedInitTab
     : isMobile.value ? 'home' : 'schedule'
 )
 /** 子页标题：仅保留主标题，不再挂副标题与彩色圆点 */
 const subPageTitle = computed(() => {
-  const map: Record<string, string> = { schedule: '课程表', grades: '成绩分析', growth: '成长轨迹', service: '请假服务', plan: '学习计划', study: '自习室', ai: '今日报告' }
-  return map[activeTab.value] || '学业中心'
+  const map: Record<string, string> = { schedule: '课程表', grades: '成绩分析', growth: '成长轨迹', service: 'OA审批', plan: '个人计划', study: '自习室', ai: '今日报告' }
+  return map[activeTab.value] || 'CAP管理'
 })
 const academicSubtitle = computed(() => {
   const map: Record<string, string> = {
     schedule: '按周查看课程、教室与时间安排。',
     grades: '按学期看趋势，找到优势课程与需要补强的方向。',
     growth: '把课程、荣誉、实践与项目沉淀成可回溯的个人轨迹。',
-    service: '请假申请、审批进度与销假都在这里。',
+    service: '审批申请、进度与办结都在这里。',
     plan: '今天先做最重要的一件事，其他按节奏推进。',
     study: '专注计时、自习记录与本周投入。',
     ai: '今日学习、情绪与成长变化的一页报告。',
   }
-  return map[activeTab.value] || '学业中心的课程、成绩、计划与服务。'
+  return map[activeTab.value] || 'CAP管理的课程、成绩、计划与审批。'
 })
 
 /**
@@ -1853,7 +1787,7 @@ const academicSubtitle = computed(() => {
  * 而不是在驾驶舱主页点卡片下钻的（页内下钻不改地址）。
  * 返回键据此分流：前者整页退回来处，后者只回驾驶舱主页 —— 见 backToHome。
  */
-const enteredSubPageByRoute = ref((tabKeys as readonly string[]).includes(validInitTab))
+const enteredSubPageByRoute = ref(isKnownTab(resolvedInitTab))
 
 // 学业中心的各功能子页属于二级页，打开时让出移动端底部悬浮导航
 useMobileSubPage(computed(() => isMobile.value && activeTab.value !== 'home'))
@@ -2491,7 +2425,7 @@ function backToHome() {
 // ===== 移动端：课程画像折叠（默认收起，点击标题行展开；桌面端恒为展开） =====
 const courseProfileOpen = ref(false)
 /** 桌面端成绩页分区：概览 / 明细 / 目标，避免一个页面纵向铺太长 */
-const gradeTab = ref<'overview' | 'details' | 'progress' | 'graduation' | 'exams' | 'goals'>('overview')
+const gradeTab = ref<'overview' | 'details' | 'progress' | 'graduation' | 'exams'>('overview')
 const gradeTabsWrap = ref<HTMLElement | null>(null)
 const gradeSubtabsStuck = ref(false)
 
@@ -2508,6 +2442,11 @@ function syncGradeSubtabsStuck() {
   gradeSubtabsStuck.value = wrap.getBoundingClientRect().top <= pinTop + 0.5 && scroller.scrollTop > 0
 }
 watch([activeTab, gradeTab], () => nextTick(syncGradeSubtabsStuck))
+// 成绩子页签切换：新视图从页面最顶部开始，避免沿用旧滚动位置导致顶部内容被滚出可视区
+watch(gradeTab, () => nextTick(() => {
+  resetPageScroll()
+  syncGradeSubtabsStuck()
+}))
 function toggleCourseProfile() { courseProfileOpen.value = !courseProfileOpen.value }
 
 // ===== 页签 =====
@@ -2935,9 +2874,52 @@ onUnmounted(() => {
 // ===== 考试成绩 =====
 const grades = ref<Grade[]>([])
 const exams = ref<Exam[]>([])
-const selectedSem = ref('')
-const allGradesVisible = ref(false)
-const gradeGridRef = ref<HTMLElement | null>(null)
+/** 学期明细（教务处成绩单样式）：表单条件 / 已查询快照 / 结果 */
+const detailScope = ref<'all' | 'year' | 'term'>('all')
+const detailYear = ref('all')
+const detailTerm = ref('all')
+const scoreType = ref<'raw' | 'effective'>('raw')
+const chkPrimary = ref(true)
+const chkMinor = ref(false)
+const chkMicro = ref(false)
+const chkFailed = ref(false)
+const appliedScope = ref<'all' | 'year' | 'term'>('all')
+const appliedYear = ref('all')
+const appliedTerm = ref('all')
+const detailsQueried = ref(false)
+const detailPage = ref(1)
+const detailPageSize = ref(10)
+const detailYears = computed(() =>
+  [...new Set(semesters.value.map(s => (s || '').split('-').slice(0, 2).join('-')))].filter(Boolean).sort().reverse()
+)
+const detailsResult = computed(() => {
+  let list = [...grades.value]
+  if (appliedScope.value === 'year') list = list.filter(g => (g.semester || '').startsWith(appliedYear.value))
+  else if (appliedScope.value === 'term') list = list.filter(g => g.semester === `${appliedYear.value}-${appliedTerm.value}`)
+  return list.sort((a, b) => (b.semester || '').localeCompare(a.semester || '') || b.score - a.score)
+})
+const pagedDetails = computed(() => {
+  const start = (detailPage.value - 1) * detailPageSize.value
+  return detailsResult.value.slice(start, start + detailPageSize.value)
+})
+function runDetailsQuery() {
+  appliedScope.value = detailScope.value
+  appliedYear.value = detailYear.value
+  appliedTerm.value = detailTerm.value
+  detailPage.value = 1
+  detailsQueried.value = true
+}
+function printGrades() { window.print() }
+const detailsStats = computed(() => {
+  const gs = detailsResult.value
+  const scores = gs.filter(g => g.score != null).map(g => g.score)
+  const avg = scores.length ? Math.round(scores.reduce((a, b) => a + b, 0) / scores.length) : 0
+  const gpa = gs.length ? (gs.reduce((s, g) => s + (g.gpa || 0), 0) / gs.length).toFixed(2) : '0.00'
+  const credits = gs.reduce((s, g) => s + (g.credit || 0), 0)
+  return { count: gs.length, avg, gpa, credits }
+})
+/** 明细区导出当前检索结果 */
+function exportDetailsGrades() { exportGradeRows(detailsResult.value) }
 
 // ===== 修读进度（与管理员班级详情同一口径：已出分 / 未结束 / 未录入）=====
 const courseProgress = ref<CourseProgress | null>(null)
@@ -3043,27 +3025,7 @@ function examCountdown(e: Exam): string {
   return '已结束'
 }
 
-// ===== 成绩卡片两行截断逻辑 =====
-const gradeCols = ref(4)
-function updateGradeCols() {
-  const el = gradeGridRef.value
-  if (!el) return
-  const w = el.offsetWidth
-  const minCol = 160
-  const gap = 10
-  gradeCols.value = Math.max(1, Math.floor((w + gap) / (minCol + gap)))
-}
-const maxVisible = computed(() => gradeCols.value * 2)
-const visibleGrades = computed(() => {
-  const list = selectedSem.value ? gradesBySem.value[selectedSem.value] || [] : []
-  return list.slice(0, maxVisible.value)
-})
-
-watch(selectedSem, () => nextTick(updateGradeCols))
-onMounted(() => { updateGradeCols(); window.addEventListener('resize', updateGradeCols) })
-onUnmounted(() => window.removeEventListener('resize', updateGradeCols))
 const goals = ref<Record<string, number>>({})
-const goalInputs = ref<Record<string, number>>({})
 
 // ===== AI 学情分析 =====
 const { loading: gradeLoading, rawResult: gradeRaw, fromCache: gradeFromCache, analyze: runGradeAnalysis, reset: resetGrade } = useAiAnalysis('grades')
@@ -3076,6 +3038,46 @@ async function startAiAnalysis(opts?: { stream?: boolean }) {
 }
 
 const semesters = computed(() => [...new Set(grades.value.map(g => g.semester))].sort().reverse())
+
+/** 导出成绩单（CSV，带 BOM，Excel 直接打开不乱码） */
+function exportGradeRows(rows: Grade[]) {
+  if (!rows.length) {
+    ElMessage.warning(isEn.value ? 'No grade data to export' : '暂无可导出的成绩数据')
+    return
+  }
+  const en = isEn.value
+  const name = auth.userName || ''
+  const no = auth.user?.username || ''
+  const today = new Date().toISOString().slice(0, 10)
+  const totalCredits = rows.reduce((s, g) => s + (g.credit || 0), 0)
+  const scores = rows.filter(g => g.score != null).map(g => g.score)
+  const avgScore = scores.length ? (scores.reduce((a, b) => a + b, 0) / scores.length).toFixed(1) : '--'
+  const avgGpa = rows.length ? (rows.reduce((s, g) => s + (g.gpa || 0), 0) / rows.length).toFixed(2) : '--'
+
+  const esc = (c: unknown) => `"${String(c ?? '').replace(/"/g, '""')}"`
+  const head = en
+    ? ['Semester', 'Course', 'Score', 'GPA', 'Credits']
+    : ['学期', '课程名称', '分数', '绩点', '学分']
+  const outRows = [...rows]
+    .sort((a, b) => (b.semester || '').localeCompare(a.semester || ''))
+    .map(g => [semesterLabel(g.semester), g.course_name, g.score, g.gpa, g.credit])
+  const summary = en
+    ? [`Name: ${name}`, `Student ID: ${no}`, `Export date: ${today}`, `Avg score: ${avgScore}`, `Avg GPA: ${avgGpa}`, `Total credits: ${totalCredits}`]
+    : [`姓名：${name}`, `学号：${no}`, `导出日期：${today}`, `平均分：${avgScore}`, `平均绩点：${avgGpa}`, `总学分：${totalCredits}`]
+
+  const csv = [summary.map(esc), head, ...outRows.map(r => r.map(esc))]
+    .map(cols => cols.join(','))
+    .join('\r\n')
+  const blob = new Blob(['﻿' + csv], { type: 'text/csv;charset=utf-8' })
+  const link = document.createElement('a')
+  const prefix = en ? 'Transcript' : '成绩单'
+  link.href = URL.createObjectURL(blob)
+  link.download = `${prefix}_${no || name || today}_${today}.csv`
+  link.click()
+  URL.revokeObjectURL(link.href)
+  ElMessage.success(en ? 'Grades exported' : '成绩已导出')
+}
+function exportGrades() { exportGradeRows(grades.value) }
 // 管理端可维护学期显示名：学生端下拉与成绩明细优先用配置名，未配置时按值生成
 const academicSemesterLabels = ref<Record<string, string>>({})
 async function loadAcademicSemesters() {
@@ -3095,10 +3097,7 @@ function semesterLabelCompact(sem?: string) {
   if (parts.length < 3) return sem
   return `${parts[0].slice(2)}-${parts[1].slice(2)} 第${parts[2] === '1' ? '一' : '二'}学期`
 }
-const gradesBySem = computed(() => { const map: Record<string, Grade[]> = {}; for (const g of grades.value) { if (!map[g.semester]) map[g.semester] = []; map[g.semester].push(g) } return map })
-const semStats = computed(() => { const stats: Record<string, { count: number; avg: number; gpa: string; credits: number }> = {}; for (const [sem, gs] of Object.entries(gradesBySem.value)) { const scores = gs.filter(g => g.score != null).map(g => g.score); const avg = scores.length ? Math.round(scores.reduce((a, b) => a + b, 0) / scores.length) : 0; const gpa = gs.length ? (gs.reduce((s, g) => s + (g.gpa || 0), 0) / gs.length).toFixed(2) : '0.00'; const credits = gs.reduce((s, g) => s + (g.credit || 0), 0); stats[sem] = { count: gs.length, avg, gpa, credits } } return stats })
 const upcomingExams = computed(() => { const now = new Date(); return exams.value.filter(e => !e.exam_date || new Date(e.exam_date) >= now).sort((a, b) => (a.exam_date || '').localeCompare(b.exam_date || '')) })
-function scoreLevel(s: number) { if (s >= 90) return 'level-a'; if (s >= 80) return 'level-b'; if (s >= 70) return 'level-c'; if (s >= 60) return 'level-d'; return 'level-f' }
 function avgColor(s?: number) { if (!s) return '#6b737c'; if (s >= 90) return '#0a5b41'; if (s >= 80) return '#0f7a58'; if (s >= 70) return '#4a5a54'; return '#c2410c' }
 function formatDate(d: string) { if (!d) return ''; const parts = d.split('-'); return parts[1] + '/' + parts[2] }
 async function loadGoals() {
@@ -3112,60 +3111,6 @@ async function loadGoals() {
     } catch {
       goals.value = {}
     }
-  }
-}
-/* ===== 目标计划 v7（移动端）：目标圆环 =====
-   达成度 = 实际绩点 / 目标绩点（上限 100%），比 v6 的 4 级刻度更直观；
-   未设目标或暂无绩点时环为空态灰，并给出对应提示。 */
-function glGpa(sem: string): number {
-  return parseFloat(String(semStats.value[sem]?.gpa ?? '')) || 0
-}
-function glTarget(sem: string): number | null {
-  const t = goals.value[sem]
-  return t == null ? null : Number(t)
-}
-function glRate(sem: string): number {
-  const t = glTarget(sem)
-  const gpa = glGpa(sem)
-  if (t == null || t <= 0 || gpa <= 0) return 0
-  return Math.min(100, Math.round((gpa / t) * 100))
-}
-function glRateText(sem: string): string {
-  return (glTarget(sem) == null || glGpa(sem) <= 0) ? '--' : `${glRate(sem)}%`
-}
-function glTargetText(sem: string): string {
-  const t = glTarget(sem)
-  return t == null ? '未设定' : t.toFixed(2)
-}
-function glDeltaText(sem: string): string {
-  const t = glTarget(sem)
-  if (t == null) return '还没有设定目标绩点'
-  const gpa = glGpa(sem)
-  if (!gpa) return '暂无绩点数据'
-  if (gpa >= t) return `已达成，超出 ${(gpa - t).toFixed(2)}`
-  return `还差 ${(t - gpa).toFixed(2)} 达标`
-}
-function glDone(sem: string): boolean {
-  const t = glTarget(sem)
-  return t != null && glGpa(sem) >= t
-}
-function stepGoal(sem: string, delta: number) {
-  const cur = Number(goalInputs.value[sem] ?? 3.5)
-  goalInputs.value[sem] = Math.min(4, Math.max(0, Math.round((cur + delta) * 10) / 10))
-}
-/** 目标环周长（r=31），供 SVG stroke-dasharray 使用 */
-const GP_CIRC = 2 * Math.PI * 31
-async function saveGoalForSem(sem: string) {
-  const val = goalInputs.value[sem]
-  if (val == null) return
-  goals.value[sem] = val
-  try {
-    await saveSemesterGoal(sem, val)
-    ElMessage.success(`${sem} 目标已保存`)
-  } catch {
-    // 后端不可用时仍保留本地兜底，避免正在输入的目标直接丢失
-    localStorage.setItem('student_sem_goals', JSON.stringify(goals.value))
-    ElMessage.warning('已暂存到本机，联网后可再保存')
   }
 }
 
@@ -3238,7 +3183,7 @@ function openProjectDialog() { editingProject.value = null; projectForm.value = 
 function editProject(p: StudentProject) { editingProject.value = p; projectForm.value = { ...p }; projectDialogVisible.value = true }
 async function handleSaveProject() { if (projectFormRef.value) { try { await projectFormRef.value.validate() } catch { return } } try { if (editingProject.value) { await updateProject(editingProject.value.id, projectForm.value as any); ElMessage.success('项目已更新') } else { await createProject(projectForm.value as any); ElMessage.success('项目已添加') } projectDialogVisible.value = false; projects.value = await getProjects() } catch (e: any) { ElMessage.error(e?.response?.data?.detail || '操作失败') } }
 async function handleDeleteProject(id: number) { try { const ok = await actionConfirm('确定删除该项目？', '确认', { danger: true, confirmButtonText: '删除' }); if (!ok) return; await deleteProject(id); ElMessage.success('已删除'); projects.value = await getProjects() } catch {} }
-function typeLabel(t: string) { const labels: Record<string, string> = { honor: '荣誉', competition: '竞赛', practice: '实践', paper: '论文', achievement: '成果' }; return labels[t] || t }
+function typeLabel(t: string) { const labels: Record<string, string> = { honor: '荣誉', competition: '竞赛', practice: '实践', paper: '论文', achievement: '成果', care: '关怀留痕' }; return labels[t] || t }
 function typeTagType(t: string) { const types: Record<string, string> = { honor: 'warning', competition: 'primary', practice: 'success', paper: 'danger', achievement: 'info' }; return types[t] || 'default' }
 function dotColor(t: string) { const colors: Record<string, string> = { honor: '#e6a23c', competition: '#409eff', practice: '#67c23a', paper: '#f56c6c', achievement: '#909399' }; return colors[t] || '#bbb' }
 function formatGrowthDate(d: string) { if (!d) return ''; return d.slice(0, 10) }
@@ -3320,6 +3265,8 @@ function openFormula(type: 'gpa' | 'score') { formulaDialogType.value = type; fo
 
 // ===== 移动端：绵小城弹窗（AI 学情分析） =====
 const mascotDialogVisible = ref(false)
+// 桌面端：AI 学情分析弹窗
+const aiDialogVisible = ref(false)
 
 const gpaFormulaCourses = computed(() => [...grades.value].sort((a, b) => (b.gpa ?? 0) - (a.gpa ?? 0)).map(g => ({
   course_name: g.course_name || '未知课程',
@@ -3728,6 +3675,14 @@ async function loadScheduleData() {
   }
   computeWeekBase()
   scheduleReady.value = true
+  // 课程表视图并入成绩概览：后台补拉成绩分析指标与最近成绩，不阻塞课表渲染
+  void (async () => {
+    const [gl] = await Promise.all([
+      getGrades().catch(() => [] as any),
+      loadGradeAnalysis(),
+    ])
+    if (gl) grades.value = gl as Grade[]
+  })()
 }
 
 /** 成绩分析页签：成绩 + 考试 + 成绩分析指标；进入后才发起 AI 学情分析 */
@@ -3744,10 +3699,6 @@ async function loadGradesData() {
   grades.value = gradeList as Grade[]
   exams.value = examList as Exam[]
   void loadCourseProgress(semesterKey.value)
-  if (semesters.value.length) selectedSem.value = semesters.value[0]
-  for (const sem of semesters.value) {
-    if (goalInputs.value[sem] == null) goalInputs.value[sem] = goals.value[sem] ?? 3.5
-  }
   gradesReady.value = true
   // 流式 AI 分析只在这里触发（不再一进页面就打一次 LLM），不阻塞页签渲染
   if (grades.value.length) startAiAnalysis()
@@ -3801,14 +3752,14 @@ onUnmounted(() => {
 })
 
 watch(semesters, (list) => {
-  if (list.length && !list.includes(selectedSem.value)) { selectedSem.value = list[0] }
-  for (const sem of list) { if (goalInputs.value[sem] == null) { goalInputs.value[sem] = goals.value[sem] ?? 3.5 } }
+  const years = [...new Set(list.map(s => (s || '').split('-').slice(0, 2).join('-')))]
+  if (detailYear.value !== 'all' && years.length && !years.includes(detailYear.value)) { detailYear.value = 'all' }
 })
 
 watch(() => route.query.tab, (val) => {
   if (val && typeof val === 'string') {
-    const t = val as string
-    if ((tabKeys as readonly string[]).includes(t)) openSubPage(t)
+    const t = resolveLegacyTab(val)
+    if (isKnownTab(t)) openSubPage(t)
     else if (t === 'home' && isMobile.value) backToHome()
   }
 })
@@ -4465,6 +4416,10 @@ html.dark .service-view { --sp-accent: #9aa7b8; --sp-accent-soft: rgba(61, 74, 8
 .holiday-box .holiday-sub { font-size: 14px; color: #c0c4cc; }
 .schedule-table th, .schedule-table td { border: 1px solid #ebeef5; text-align: center; vertical-align: middle; padding: 0; }
 .schedule-table td { height: 60px; }
+/* 横向滚动容器：节次首列冻结在左侧 */
+.schedule-scroll { overflow-x: auto; }
+.schedule-table thead th:first-child { position: sticky; left: 0; z-index: 3; }
+.schedule-table .period-cell { position: sticky; left: 0; z-index: 2; }
 /* 课程格四周留白（原先是内联 padding：内联优先级高于媒体查询，移动端改不动它） */
 .schedule-table td.cell-filled { padding: 4px; }
 /* 节次列固定 76px（与表头内联宽度口径统一），星期列均分剩余宽度：
@@ -4503,12 +4458,6 @@ html.dark .service-view { --sp-accent: #9aa7b8; --sp-accent-soft: rgba(61, 74, 8
 /* 成绩页右栏：考试 + AI 分析 */
 .grades-side-col { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
 .side-exam-card { margin-bottom: 0 !important; }
-.side-ai-card { flex: 1; min-height: 0; display: flex; flex-direction: column; }
-.side-ai-card .ai-result-card { max-height: 340px; overflow-y: auto; scrollbar-width: thin; }
-.side-ai-card .ai-result-card::-webkit-scrollbar { width: 4px; }
-.side-ai-card .ai-result-card::-webkit-scrollbar-thumb { background: #d0d5dd; border-radius: 4px; }
-.ai-side-body { padding: 14px 16px 16px !important; flex: 1; min-height: 0; display: flex; flex-direction: column; }
-.ai-side-body .ai-placeholder { flex: 1; height: auto; }
 .exam-list { display: flex; flex-direction: column; gap: 8px; padding-top: 14px !important; }
 .ai-result-card :deep(.md-code-block code),
 .ai-result-content :deep(.md-code-block code) { font-family: 'Consolas', 'Menlo', monospace; font-size: 13px; color: #333; }
@@ -4535,6 +4484,29 @@ html.dark .service-view { --sp-accent: #9aa7b8; --sp-accent-soft: rgba(61, 74, 8
 .slide-right-enter-from { opacity: 0; transform: translateX(-30px); }
 .slide-right-leave-to { opacity: 0; transform: translateX(30px); }
 
+/* ===== 课程表视图：学习情况概览（并入成绩分析） ===== */
+.study-overview { margin-top: 20px; }
+.study-ov-card { margin-bottom: 16px; }
+.study-ov-card .head-more { margin-left: auto; }
+.ov-query-hint { padding: 36px 12px; text-align: center; font-size: 13px; color: var(--text-muted, #909399); }
+
+/* 教务处成绩单：筛选条 + 明细表格 */
+.transcript-filter { display: flex; flex-direction: column; gap: 10px; margin-bottom: 14px; }
+.tf-row { display: flex; align-items: center; flex-wrap: wrap; gap: 14px; }
+.tf-year, .tf-term { width: 160px; }
+.tf-actions { margin-left: auto; display: flex; gap: 8px; }
+.transcript-summary { display: flex; flex-wrap: wrap; gap: 16px; font-size: 12px; color: var(--text-muted, #909399); margin-bottom: 10px; }
+.transcript-summary b { color: var(--text-primary, #303133); }
+.transcript-table-wrap { overflow-x: auto; border: 1px solid var(--border-light, #eef0f2); border-radius: 10px; }
+.transcript-table { width: 100%; border-collapse: collapse; font-size: 13px; min-width: 960px; }
+.transcript-table th, .transcript-table td { padding: 9px 10px; border-bottom: 1px solid var(--border-light, #eef0f2); text-align: center; white-space: nowrap; }
+.transcript-table th { background: var(--bg-muted, #f7f8fa); color: var(--text-secondary, #6b7280); font-weight: 600; }
+.transcript-table .tt-course { text-align: left; }
+.transcript-table .tt-score { font-weight: 700; }
+.transcript-table tbody tr:hover { background: var(--bg-hover, #f5f7fa); }
+.transcript-pager { display: flex; justify-content: flex-end; margin-top: 12px; }
+.transcript-pager :deep(.el-pagination) { --el-pagination-font-size: 12.5px; }
+
 /* ===== 成绩分析 ===== */
 .grade-stats-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; margin-bottom: 16px; }
 .grade-stat-card { background: var(--bg-card); border-radius: 14px; padding: 14px 16px; display: flex; align-items: center; gap: 12px; border: 1px solid var(--border-color); box-shadow: var(--shadow-md); }
@@ -4545,7 +4517,7 @@ html.dark .service-view { --sp-accent: #9aa7b8; --sp-accent-soft: rgba(61, 74, 8
 .grade-stat-card.stat-clickable { cursor: pointer; transition: all .2s; }
 .grade-stat-card.stat-clickable:hover { border-color: var(--accent-blue); box-shadow: 0 4px 14px rgba(64,158,255,.12); transform: translateY(-2px); }
 .grade-stat-card.stat-clickable:hover .stat-help { color: var(--accent-blue); }
-.grades-detail-row { display: grid; grid-template-columns: minmax(0, 2fr) minmax(280px, 1fr); gap: 16px; margin-bottom: 16px; align-items: stretch; }
+.grades-detail-row { display: grid; grid-template-columns: 1fr; gap: 16px; margin-bottom: 16px; align-items: stretch; }
 .course-rank-scroll { display: flex; flex-direction: column; gap: 8px; max-height: 264px; overflow-y: auto; scrollbar-width: thin; }
 .course-rank-scroll::-webkit-scrollbar { width: 4px; }
 .course-rank-scroll::-webkit-scrollbar-thumb { background: #d0d5dd; border-radius: 4px; }
@@ -4562,7 +4534,6 @@ html.dark .service-view { --sp-accent: #9aa7b8; --sp-accent-soft: rgba(61, 74, 8
 .cr-score.good { color: #67c23a; }
 .cr-score.weak { color: #f56c6c; }
 .cr-empty { font-size: 12px; color: var(--text-placeholder); padding: 4px 0; }
-.goal-list { display: flex; flex-direction: column; gap: 10px; }
 /* ===== 修读进度 / 考试安排 ===== */
 .progress-sem { width: 190px; margin-left: auto; }
 .stat-value-of { font-size: 13px; font-style: normal; color: var(--text-secondary, #6b7280); font-weight: 500; }
@@ -4635,18 +4606,11 @@ html.dark .service-view { --sp-accent: #9aa7b8; --sp-accent-soft: rgba(61, 74, 8
 .exam-countdown { font-size: 12px; color: #409eff; white-space: nowrap; }
 .exam-countdown.is-past { color: var(--text-placeholder); }
 .exam-row.is-past { opacity: .68; }
-.goal-item { background: var(--bg-page); border-radius: 12px; padding: 14px 18px; border: 1px solid var(--border-light); transition: transform .15s; }
-.goal-item:hover { transform: translateY(-1px); }
-.goal-item.is-current { border-left: 4px solid #67c23a; }
-.goal-item-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
-.goal-sem-name { font-size: 14px; font-weight: 700; color: #1a1a2e; }
-.goal-item-body { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
-.goal-item-left { display: flex; align-items: center; gap: 10px; }
-.goal-item-right { display: flex; align-items: center; gap: 12px; font-size: 13px; color: #666; }
 /* 移动端专属：右下角绵小城（桌面隐藏） */
 .grades-mascot { display: none; }
 /* ===== 学期成绩明细：学期选择行（选择器 + 统计胶囊 + 查询链接） ===== */
 .sem-selector { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 14px; }
+.sem-selector .sem-filters { display: flex; align-items: center; gap: 8px; }
 /* 宽度必须写死：el-select 默认 width:100% 会撑满整行，而 width:auto 在 flex 里会塌缩
    （内部 .el-select__selection 是 flex:1/min-width:0/overflow:hidden，按内容测量时为 0，
    整条只剩尾部箭头）。240px 足够容纳「2025-2026学年 第一学期」不被省略号截断 */
@@ -5201,8 +5165,6 @@ html.dark .service-view { --sp-accent: #9aa7b8; --sp-accent-soft: rgba(61, 74, 8
   .score-mascot { width: 72px; height: 72px; }
   .score-header { flex-direction: column; align-items: center; gap: 16px; padding: 16px; }
   .grades-view > .el-empty { order: 6; }
-  /* AI 学情分析改由右下角绵小城入口承载，隐藏侧栏卡片（桌面端保留） */
-  .side-ai-card { display: none; }
   /* 课程画像折叠（点击标题行展开/收起，箭头旋转提示状态） */
   .course-profile-card .analytics-head { cursor: pointer; -webkit-tap-highlight-color: transparent; transition: background .2s ease, border-color .3s ease; }
   .course-profile-card .analytics-head:active { background: rgba(64,158,255,.08); }
@@ -5230,8 +5192,6 @@ html.dark .service-view { --sp-accent: #9aa7b8; --sp-accent-soft: rgba(61, 74, 8
   /* ── 成长轨迹 ── */
   .growth-two-col { flex-direction: column; }
   .growth-right-col { width: 100%; }
-  .goal-item-body { flex-direction: column; align-items: flex-start; }
-  .goal-input-wrap { flex-wrap: wrap; }
   .record-card { padding: 12px; }
   .record-title { font-size: 13px; }
 }
@@ -5327,26 +5287,27 @@ html.dark .service-view { --sp-accent: #9aa7b8; --sp-accent-soft: rgba(61, 74, 8
 .svr-st.ok { color: #2f9e63; }
 .svr-st.no { color: #b6bac1; }
 .svr-row.is-clickable { cursor: pointer; transition: border-color .15s, background .15s; }
-.svr-row.is-clickable:hover { border-color: #d8dce1; background: #fafbfc; }
+.svr-row.is-clickable:hover { border-color: var(--sp-border-strong, #dcdfe4); background: var(--sp-surface-muted, #fafbfc); }
 .svr-actions { display: flex; align-items: center; gap: 8px; flex: none; }
 .svr-cancel { border: 0; background: transparent; color: #d14343; font-size: 11px; cursor: pointer; padding: 2px 0; }
-.svr-cancel:disabled { color: #b6bac1; cursor: default; }
+.svr-cancel:disabled { color: var(--sp-ink-3, #6b737c); cursor: default; }
 .sv-detail { display: flex; flex-direction: column; gap: 18px; }
 .sv-detail-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-.sv-detail-head h4 { margin: 0; font-size: 16px; color: #14171a; }
+.sv-detail-head h4 { margin: 0; font-size: 16px; color: var(--sp-ink, #14171a); }
 .sv-detail-meta { display: flex; flex-direction: column; gap: 8px; }
 .sv-detail-meta p { margin: 0; display: flex; gap: 12px; font-size: 13px; }
-.sv-detail-meta span { width: 72px; color: #9aa0a8; flex: none; }
-.sv-detail-meta b { font-weight: 500; color: #14171a; }
-.sv-detail-block span { display: block; font-size: 12px; color: #9aa0a8; margin-bottom: 6px; }
-.sv-detail-block p { margin: 0; font-size: 13px; line-height: 1.7; color: #14171a; white-space: pre-wrap; word-break: break-word; }
-.sv-detail-block a { display: block; font-size: 12.5px; color: #2563eb; margin-top: 4px; word-break: break-all; }
+.sv-detail-meta span { width: 72px; color: var(--sp-ink-3, #6b737c); flex: none; }
+.sv-detail-meta b { font-weight: 500; color: var(--sp-ink, #14171a); }
+.sv-detail-block span { display: block; font-size: 12px; color: var(--sp-ink-3, #6b737c); margin-bottom: 6px; }
+.sv-detail-block p { margin: 0; font-size: 13px; line-height: 1.7; color: var(--sp-ink, #14171a); white-space: pre-wrap; word-break: break-word; }
+.sv-detail-block a { display: block; font-size: 12.5px; color: var(--sp-accent, #3d4a57); margin-top: 4px; word-break: break-all; }
 .sv-detail-block.is-reject p { color: #d14343; }
-.sv-detail-actions { display: flex; gap: 10px; padding-top: 8px; border-top: 1px solid #eef0f2; }
-.sv-detail-close { border: 1px solid #e2e5e9; background: #fff; border-radius: 9px; padding: 7px 16px; font-size: 12.5px; color: #14171a; cursor: pointer; }
+.sv-detail-actions { display: flex; gap: 10px; padding-top: 8px; border-top: 1px solid var(--sp-border, #e9ebee); }
+.sv-detail-close { border: 1px solid var(--sp-border, #e9ebee); background: var(--sp-surface, #fff); border-radius: 9px; padding: 7px 16px; font-size: 12.5px; color: var(--sp-ink, #14171a); cursor: pointer; }
 
 /* ===== 成绩分析 v5：结论 hero ===== */
 .gr-hero { padding: 2px 2px 12px; }
+.gr-hero-actions { display: inline-flex; align-items: center; gap: 8px; margin-top: 10px; }
 .gr-hero-big { margin: 0; font-size: 17px; color: var(--sp-ink, #14171a); font-weight: 600; }
 .gr-hero-big b { font-size: 22px; color: #0f7a58; }
 .gr-hero-of { font-size: 12px; color: var(--sp-ink-3, #9aa0a8); font-weight: 400; }
@@ -5378,6 +5339,7 @@ html.dark .service-view { --sp-accent: #9aa7b8; --sp-accent-soft: rgba(61, 74, 8
    ④ 学期成绩回到 2 列小卡（比一行一条的长列表更好扫读，也更像「卡片」）。
    ============================================================ */
   .grades-view { --gr-ink: #14171a; --gr-ink2: #5b6472; --gr-ink3: #9aa0a8; --gr-line: #e9ebee; gap: 10px; }
+  .grades-view .grade-export-btn.m-only { display: inline-flex; margin-top: 10px; }
 
 /* ── 统一卡壳 ── */
   .grades-view .analytics-card {
@@ -5522,81 +5484,6 @@ html.dark .service-view { --sp-accent: #9aa7b8; --sp-accent-soft: rgba(61, 74, 8
 /* 移动端隐藏吉祥物（由右下角悬浮入口承载 AI 报告） */
   .grades-view .grades-mascot { display: none !important; }
 
-  /* ── 目标计划 v7：目标圆环卡（参考 Apple Fitness / Keep 的目标达成卡） ──
-     左侧环形达成度，右侧当前 / 目标两项数字 + 一句差值结论；
-     当前学期下方是一条轻量步进器（− / + 调整 0.1），保存走中性实心按钮。 */
-  .gp-item { padding-bottom: 14px; }
-  .gp-item + .gp-item {
-    border-top: 1px solid var(--sp-border, #e9ebee);
-    padding-top: 14px;
-  }
-  .gp-head { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; }
-  .gp-sem { font-size: 13.5px; font-weight: 600; color: var(--sp-ink, #14171a); letter-spacing: -.2px; }
-  .gp-badge {
-    font-size: 10.5px; line-height: 1; padding: 3px 7px; border-radius: 999px;
-    background: #eef1f4; color: #5b6470; font-weight: 500;
-  }
-  .gp-badge.is-past { background: transparent; color: #9aa0a8; padding-left: 0; }
-  .gp-badge.is-ok { color: #0f7a58; }
-
-  .gp-body { display: flex; align-items: center; gap: 18px; }
-  .gp-ring { position: relative; width: 84px; height: 84px; flex: none; }
-  .gp-ring-svg { position: absolute; inset: 0; width: 100%; height: 100%; }
-  .gp-ring-bg { fill: none; stroke: #eef0f2; stroke-width: 7; }
-  .gp-ring-fg {
-    fill: none; stroke: #0f7a58; stroke-width: 7; stroke-linecap: round;
-    transition: stroke-dashoffset .6s cubic-bezier(.16, 1, .3, 1);
-  }
-  .gp-ring.is-empty .gp-ring-fg { stroke: #d8dde3; }
-  .gp-ring-val {
-    position: absolute; inset: 0; display: flex; flex-direction: column;
-    align-items: center; justify-content: center; gap: 1px;
-  }
-  .gp-ring-val b {
-    font-size: 16px; line-height: 18px; font-weight: 650; color: var(--sp-ink, #14171a);
-    font-variant-numeric: tabular-nums;
-  }
-  .gp-ring-val span { font-size: 9.5px; color: var(--sp-ink-3, #6b737c); }
-  .gp-ring.is-done .gp-ring-val b { color: #0f7a58; }
-
-  .gp-figs { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
-  .gp-fig { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
-  .gp-fig span { font-size: 11.5px; color: var(--sp-ink-3, #6b737c); }
-  .gp-fig b {
-    font-size: 15px; font-weight: 600; color: var(--sp-ink, #14171a);
-    font-variant-numeric: tabular-nums;
-  }
-  .gp-delta { margin: 4px 0 0; font-size: 11.5px; line-height: 1.5; color: var(--sp-ink-3, #6b737c); }
-  .gp-delta.is-ok { color: #0f7a58; }
-  .gp-delta.is-todo { color: #b45309; }
-
-  .gp-edit {
-    display: flex; align-items: center; gap: 10px; margin-top: 12px;
-    padding-top: 12px; border-top: 1px dashed #eef0f2;
-  }
-  .gp-edit-label { font-size: 11.5px; color: var(--sp-ink-3, #6b737c); }
-  .gp-stepper {
-    display: flex; align-items: center;
-    border: 1px solid var(--sp-border-strong, #dcdfe4); border-radius: 8px;
-    background: #fff; overflow: hidden;
-  }
-  .gp-stepper button {
-    width: 28px; height: 28px; border: none; background: transparent;
-    color: var(--sp-ink-2, #5b6470); font-size: 15px; line-height: 1;
-    font-family: inherit; cursor: pointer;
-  }
-  .gp-stepper button:active { background: #f2f4f6; }
-  .gp-stepper b {
-    min-width: 42px; text-align: center; font-size: 13px; font-weight: 600;
-    color: var(--sp-ink, #14171a); font-variant-numeric: tabular-nums;
-  }
-  .gp-save {
-    margin-left: auto; height: 28px; padding: 0 14px;
-    border: none; border-radius: 8px;
-    background: var(--sp-ink, #14171a); color: #fff;
-    font-family: inherit; font-size: 12px; font-weight: 600; cursor: pointer;
-  }
-  .gp-save:active { opacity: .85; }
 }
 
 /* ── 学期选择下拉（teleport 到 body，随父作用域带 data-v 命中） ── */
@@ -5685,6 +5572,11 @@ html.dark .service-view { --sp-accent: #9aa7b8; --sp-accent-soft: rgba(61, 74, 8
     margin: -6px 0 6px;
     padding: 6px 0;
     background: transparent;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
   }
   .grades-view .grade-subtabs-wrap.is-stuck {
     width: calc(100% + var(--stu-gutter, 32px) * 2);
@@ -5695,7 +5587,7 @@ html.dark .service-view { --sp-accent: #9aa7b8; --sp-accent-soft: rgba(61, 74, 8
     box-shadow: inset 0 -1px 0 #eef0f3;
   }
   .grades-view .grade-subtabs-wrap.is-stuck .grade-subtabs {
-    width: 100%;
+    width: auto;
     gap: clamp(16px, 2.6vw, 36px);
     padding: 0;
     border: 0;
@@ -5753,6 +5645,36 @@ html.dark .service-view { --sp-accent: #9aa7b8; --sp-accent-soft: rgba(61, 74, 8
   }
   .grades-view .grade-subtabs button:hover { background: #f5f6f8; color: var(--stu-ink, #111318); }
   .grades-view .grade-subtabs button.is-active { background: var(--stu-ink, #111318); color: #fff; }
+  .grades-view .grade-actions { display: inline-flex; align-items: center; gap: 8px; margin-left: auto; }
+  .grades-view .grade-export-btn,
+  .grades-view .grade-ai-entry-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 30px;
+    padding: 0 12px;
+    border: 1px solid var(--stu-border, #e9ebee);
+    border-radius: 9px;
+    background: #fff;
+    color: var(--stu-ink, #111318);
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 550;
+    cursor: pointer;
+    transition: background .18s ease, color .18s ease, border-color .18s ease;
+  }
+  .grades-view .grade-ai-entry-btn { border-color: rgba(64, 158, 255, .35); color: #409eff; }
+  .grades-view .grade-ai-entry-btn:hover { background: rgba(64, 158, 255, .08); }
+  .grades-view .grade-export-btn:hover:not(:disabled) { background: #f5f6f8; }
+  .grades-view .grade-export-btn:disabled { opacity: .45; cursor: not-allowed; }
+  .grades-view .grade-export-btn.m-only { display: none; }
+  html.dark .grades-view .grade-export-btn {
+    background: var(--stu-surface, #1a1d23);
+    border-color: var(--stu-border, #2a2f39);
+    color: #e8eaee;
+  }
+  html.dark .grades-view .grade-export-btn:hover:not(:disabled) { background: #262b34; }
+  html.dark .grades-view .grade-ai-entry-btn { background: var(--stu-surface, #1a1d23); border-color: rgba(64, 158, 255, .4); }
   html.dark .grades-view .grade-subtabs { background: var(--stu-surface, #1a1d23); border-color: var(--stu-border, #2a2f39); }
   html.dark .grades-view .grade-subtabs button { color: #aeb6c2; }
   html.dark .grades-view .grade-subtabs button:hover { background: #262b34; color: #e8eaee; }
@@ -6076,114 +5998,114 @@ html.dark .service-view { --sp-accent: #9aa7b8; --sp-accent-soft: rgba(61, 74, 8
    详情抽屉的排版单独放在全局层（类名仅本页使用）。 */
 .sv-detail { display: flex; flex-direction: column; gap: 18px; padding: 0 2px 12px; }
 .sv-detail-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-.sv-detail-head h4 { margin: 0; font-size: 16px; color: #14171a; line-height: 1.4; }
+.sv-detail-head h4 { margin: 0; font-size: 16px; color: var(--sp-ink, #14171a); line-height: 1.4; }
 .sv-detail .svr-st { font-size: 12px; font-weight: 600; flex: none; }
-.sv-detail .svr-st.ing { color: #b45309; }
-.sv-detail .svr-st.ok { color: #2f9e63; }
-.sv-detail .svr-st.no { color: #b6bac1; }
+.sv-detail .svr-st.ing { color: var(--sp-warning, #c2410c); }
+.sv-detail .svr-st.ok { color: var(--sp-ok, #15803d); }
+.sv-detail .svr-st.no { color: var(--sp-ink-3, #6b737c); }
 .sv-detail-meta { display: flex; flex-direction: column; gap: 10px; }
 .sv-detail-meta p { margin: 0; display: flex; align-items: baseline; gap: 12px; font-size: 13px; line-height: 1.6; }
-.sv-detail-meta span { width: 76px; color: #9aa0a8; flex: none; }
-.sv-detail-meta b { font-weight: 500; color: #14171a; }
-.sv-detail-block span { display: block; font-size: 12px; color: #9aa0a8; margin-bottom: 6px; }
-.sv-detail-block p { margin: 0; font-size: 13px; line-height: 1.75; color: #14171a; white-space: pre-wrap; word-break: break-word; }
-.sv-detail-block a { display: block; font-size: 12.5px; color: #2563eb; margin-top: 4px; word-break: break-all; }
+.sv-detail-meta span { width: 76px; color: var(--sp-ink-3, #6b737c); flex: none; }
+.sv-detail-meta b { font-weight: 500; color: var(--sp-ink, #14171a); }
+.sv-detail-block span { display: block; font-size: 12px; color: var(--sp-ink-3, #6b737c); margin-bottom: 6px; }
+.sv-detail-block p { margin: 0; font-size: 13px; line-height: 1.75; color: var(--sp-ink, #14171a); white-space: pre-wrap; word-break: break-word; }
+.sv-detail-block a { display: block; font-size: 12.5px; color: var(--sp-accent, #3d4a57); margin-top: 4px; word-break: break-all; }
 .sv-detail-block.is-reject p { color: #d14343; }
-.sv-detail-actions { display: flex; gap: 10px; padding-top: 14px; border-top: 1px solid #eef0f2; }
-.sv-detail .svr-cancel { border: 1px solid #f0c9c9; background: #fff; color: #d14343; border-radius: 9px; padding: 7px 16px; font-size: 12.5px; cursor: pointer; }
-.sv-detail .svr-cancel:disabled { color: #b6bac1; border-color: #e5e7eb; cursor: default; }
-.sv-detail-close { border: 1px solid #e2e5e9; background: #fff; border-radius: 9px; padding: 7px 16px; font-size: 12.5px; color: #14171a; cursor: pointer; }
+.sv-detail-actions { display: flex; gap: 10px; padding-top: 14px; border-top: 1px solid var(--sp-border, #e9ebee); }
+.sv-detail .svr-cancel { border: 1px solid var(--sp-border-strong, #dcdfe4); background: var(--sp-surface, #fff); color: #d14343; border-radius: 9px; padding: 7px 16px; font-size: 12.5px; cursor: pointer; }
+.sv-detail .svr-cancel:disabled { color: var(--sp-ink-3, #6b737c); border-color: var(--sp-border, #e9ebee); cursor: default; }
+.sv-detail-close { border: 1px solid var(--sp-border, #e9ebee); background: var(--sp-surface, #fff); border-radius: 9px; padding: 7px 16px; font-size: 12.5px; color: var(--sp-ink, #14171a); cursor: pointer; }
 </style>
 <style>
 /* ===== 请假服务 OA 桌面端 ===== */
 .sv-oa-toolbar { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; margin-bottom: 14px; }
-.sv-oa-kicker { font-family: ui-monospace, Consolas, monospace; font-size: 9px; letter-spacing: .14em; color: #8b939e; }
-.sv-oa-toolbar p { margin: 4px 0 0; font-size: 12px; color: #6b7280; }
+.sv-oa-kicker { font-family: ui-monospace, Consolas, monospace; font-size: 9px; letter-spacing: .14em; color: var(--sp-ink-3, #6b737c); }
+.sv-oa-toolbar p { margin: 4px 0 0; font-size: 12px; color: var(--sp-ink-2, #5b6470); }
 .sv-oa-toolbar-actions { display: flex; gap: 8px; }
-.sv-oa-toolbar-actions button { border: 1px solid #e5e7eb; background: #fff; border-radius: 9px; padding: 7px 12px; font-size: 12px; color: #374151; cursor: pointer; }
-.sv-oa-toolbar-actions button.is-primary { background: #3d4a57; border-color: #3d4a57; color: #fff; }
+.sv-oa-toolbar-actions button { border: 1px solid var(--sp-border, #e9ebee); background: var(--sp-surface, #fff); border-radius: 9px; padding: 7px 12px; font-size: 12px; color: var(--sp-ink-2, #5b6470); cursor: pointer; }
+.sv-oa-toolbar-actions button.is-primary { background: var(--sp-accent, #3d4a57); border-color: var(--sp-accent, #3d4a57); color: #fff; }
 .sv-oa { display: grid; grid-template-columns: minmax(320px, 380px) minmax(0, 1fr); gap: 14px; align-items: start; }
-.sv-oa-side { background: #fff; border: 1px solid #eef0f2; border-radius: 16px; padding: 14px; position: sticky; top: 16px; max-height: calc(100vh - 140px); display: flex; flex-direction: column; }
+.sv-oa-side { background: var(--sp-surface, #fff); border: 1px solid var(--sp-border, #e9ebee); border-radius: 16px; padding: 14px; display: flex; flex-direction: column; transition: none; }
 .sv-oa-side-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
-.sv-oa-side-head h3 { margin: 0; font-size: 14px; color: #111318; }
-.sv-oa-side-head p { margin: 3px 0 0; font-size: 10.5px; color: #9ca3af; }
-.sv-oa-side-head > span { font-size: 10.5px; color: #9ca3af; }
+.sv-oa-side-head h3 { margin: 0; font-size: 14px; color: var(--sp-ink, #14171a); }
+.sv-oa-side-head p { margin: 3px 0 0; font-size: 10.5px; color: var(--sp-ink-3, #6b737c); }
+.sv-oa-side-head > span { font-size: 10.5px; color: var(--sp-ink-3, #6b737c); }
 .sv-oa-status { display: flex; gap: 4px; overflow-x: auto; padding-bottom: 2px; }
-.sv-oa-chip { flex: none; border: 0; background: transparent; border-radius: 999px; padding: 5px 9px; font-size: 10.5px; color: #6b7280; cursor: pointer; }
-.sv-oa-chip em { margin-left: 4px; font-style: normal; color: #9ca3af; }
-.sv-oa-chip.is-active { background: #eef2f5; color: #3d4a57; font-weight: 600; }
+.sv-oa-chip { flex: none; border: 0; background: transparent; border-radius: 999px; padding: 5px 9px; font-size: 10.5px; color: var(--sp-ink-2, #5b6470); cursor: pointer; }
+.sv-oa-chip em { margin-left: 4px; font-style: normal; color: var(--sp-ink-3, #6b737c); }
+.sv-oa-chip.is-active { background: var(--sp-surface-muted, #fafbfc); color: var(--sp-accent, #3d4a57); font-weight: 600; }
 .sv-oa-type { display: flex; gap: 4px; margin-top: 4px; flex-wrap: wrap; }
-.sv-oa-type-chip { border: 0; background: transparent; padding: 4px 7px; font-size: 10px; color: #9ca3af; cursor: pointer; border-bottom: 1px solid transparent; }
-.sv-oa-type-chip.is-active { color: #3d4a57; border-bottom-color: #3d4a57; }
-.sv-oa-search { position: relative; display: flex; align-items: center; gap: 6px; margin: 10px 0 8px; padding: 0 9px; height: 32px; border: 1px solid #eef0f2; border-radius: 9px; background: #fafbfc; color: #9ca3af; }
-.sv-oa-search input { flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; font-size: 11.5px; color: #111318; }
-.sv-oa-search button { border: 0; background: transparent; color: #9ca3af; font-size: 14px; cursor: pointer; }
-.sv-oa-list { overflow-y: auto; margin: 0 -6px; padding: 0 6px; }
+.sv-oa-type-chip { border: 0; background: transparent; padding: 4px 7px; font-size: 10px; color: var(--sp-ink-3, #6b737c); cursor: pointer; border-bottom: 1px solid transparent; }
+.sv-oa-type-chip.is-active { color: var(--sp-accent, #3d4a57); border-bottom-color: var(--sp-accent, #3d4a57); }
+.sv-oa-search { position: relative; display: flex; align-items: center; gap: 6px; margin: 10px 0 8px; padding: 0 9px; height: 32px; border: 1px solid var(--sp-border, #e9ebee); border-radius: 9px; background: var(--sp-surface-muted, #fafbfc); color: var(--sp-ink-3, #6b737c); }
+.sv-oa-search input { flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; font-size: 11.5px; color: var(--sp-ink, #14171a); }
+.sv-oa-search button { border: 0; background: transparent; color: var(--sp-ink-3, #6b737c); font-size: 14px; cursor: pointer; }
+.sv-oa-list { flex: 1; min-height: 0; overflow-y: auto; scrollbar-gutter: stable; margin: 0 -6px; padding: 0 6px; }
 .sv-oa-row { display: block; width: 100%; text-align: left; border: 0; border-left: 3px solid transparent; background: transparent; border-radius: 8px; padding: 9px 10px; cursor: pointer; }
-.sv-oa-row:hover { background: #f7f8fa; }
-.sv-oa-row.is-active { border-left-color: #3d4a57; background: #f5f6f8; }
+.sv-oa-row:hover { background: var(--sp-surface-muted, #fafbfc); }
+.sv-oa-row.is-active { border-left-color: var(--sp-accent, #3d4a57); background: var(--sp-surface-muted, #fafbfc); }
 .sv-oa-row-top { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
-.sv-oa-row-top b { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; color: #111318; font-weight: 500; }
+.sv-oa-row-top b { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; color: var(--sp-ink, #14171a); font-weight: 500; }
 .sv-oa-row-top i { flex: none; font-style: normal; font-size: 10px; font-weight: 600; }
-.sv-oa-row-top i.ing { color: #b45309; }
-.sv-oa-row-top i.ok { color: #16a34a; }
-.sv-oa-row-top i.no { color: #b6bac1; }
-.sv-oa-row-meta { display: block; margin-top: 3px; font-size: 10px; color: #9ca3af; }
+.sv-oa-row-top i.ing { color: var(--sp-warning, #c2410c); }
+.sv-oa-row-top i.ok { color: var(--sp-ok, #15803d); }
+.sv-oa-row-top i.no { color: var(--sp-ink-3, #6b737c); }
+.sv-oa-row-meta { display: block; margin-top: 3px; font-size: 10px; color: var(--sp-ink-3, #6b737c); }
 .sv-oa-row-note { display: block; margin-top: 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 10px; color: #d14343; }
-.sv-oa-empty { margin: 24px 0; text-align: center; font-size: 11.5px; color: #9ca3af; }
-.sv-oa-detail { background: #fff; border: 1px solid #eef0f2; border-radius: 16px; padding: 22px 24px; min-height: 560px; }
-.sv-oa-detail-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; padding-bottom: 14px; border-bottom: 1px solid #f0f1f3; }
-.sv-oa-detail-kicker { margin: 0; font-family: ui-monospace, Consolas, monospace; font-size: 9px; letter-spacing: .08em; color: #9ca3af; }
-.sv-oa-detail-head h2 { margin: 7px 0 5px; font-size: 21px; line-height: 1.25; color: #111318; }
-.sv-oa-detail-sub { margin: 0; font-size: 11px; color: #9ca3af; }
-.sv-oa-status-pill { flex: none; border-radius: 999px; padding: 4px 10px; font-size: 11px; font-weight: 600; background: #f5f6f8; color: #6b7280; }
-.sv-oa-status-pill.ing { background: #fffaeb; color: #b45309; }
-.sv-oa-status-pill.ok { background: #ecfdf3; color: #16a34a; }
-.sv-oa-status-pill.no { background: #f5f6f8; color: #b6bac1; }
-.sv-oa-meta { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 24px; padding: 8px 0; margin: 14px 0 0; border-bottom: 1px solid #f0f1f3; }
+.sv-oa-empty { margin: 24px 0; text-align: center; font-size: 11.5px; color: var(--sp-ink-3, #6b737c); }
+.sv-oa-detail { background: var(--sp-surface, #fff); border: 1px solid var(--sp-border, #e9ebee); border-radius: 16px; padding: 22px 24px; min-height: 560px; }
+.sv-oa-detail-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; padding-bottom: 14px; border-bottom: 1px solid var(--sp-border, #e9ebee); }
+.sv-oa-detail-kicker { margin: 0; font-family: ui-monospace, Consolas, monospace; font-size: 9px; letter-spacing: .08em; color: var(--sp-ink-3, #6b737c); }
+.sv-oa-detail-head h2 { margin: 7px 0 5px; font-size: 21px; line-height: 1.25; color: var(--sp-ink, #14171a); }
+.sv-oa-detail-sub { margin: 0; font-size: 11px; color: var(--sp-ink-3, #6b737c); }
+.sv-oa-status-pill { flex: none; border-radius: 999px; padding: 4px 10px; font-size: 11px; font-weight: 600; background: var(--sp-surface-muted, #fafbfc); color: var(--sp-ink-2, #5b6470); }
+.sv-oa-status-pill.ing { background: var(--sp-warning-soft, #fdf4ee); color: var(--sp-warning, #c2410c); }
+.sv-oa-status-pill.ok { background: var(--sp-ok-soft, #eef7f1); color: var(--sp-ok, #15803d); }
+.sv-oa-status-pill.no { background: var(--sp-surface-muted, #fafbfc); color: var(--sp-ink-3, #6b737c); }
+.sv-oa-meta { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 24px; padding: 8px 0; margin: 14px 0 0; border-bottom: 1px solid var(--sp-border, #e9ebee); }
 .sv-oa-meta > div { display: flex; gap: 12px; padding: 6px 0; font-size: 12px; line-height: 1.5; }
-.sv-oa-meta span { width: 76px; flex: none; color: #9ca3af; }
-.sv-oa-meta b { min-width: 0; font-weight: 500; color: #111318; word-break: break-word; }
-.sv-oa-block { padding: 14px 0; border-bottom: 1px solid #f0f1f3; }
+.sv-oa-meta span { width: 76px; flex: none; color: var(--sp-ink-3, #6b737c); }
+.sv-oa-meta b { min-width: 0; font-weight: 500; color: var(--sp-ink, #14171a); word-break: break-word; }
+.sv-oa-block { padding: 14px 0; border-bottom: 1px solid var(--sp-border, #e9ebee); }
 .sv-oa-block:last-of-type { border-bottom: 0; }
-.sv-oa-block h4 { margin: 0 0 8px; font-size: 12px; font-weight: 600; color: #6b7280; }
-.sv-oa-text { margin: 0; font-size: 13px; line-height: 1.8; color: #111318; white-space: pre-wrap; word-break: break-word; }
+.sv-oa-block h4 { margin: 0 0 8px; font-size: 12px; font-weight: 600; color: var(--sp-ink-2, #5b6470); }
+.sv-oa-text { margin: 0; font-size: 13px; line-height: 1.8; color: var(--sp-ink, #14171a); white-space: pre-wrap; word-break: break-word; }
 .sv-oa-block.is-reject .sv-oa-text { color: #d14343; }
 .sv-oa-form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px 18px; }
 .sv-oa-form-grid p { margin: 0; display: flex; gap: 8px; font-size: 12px; line-height: 1.6; }
-.sv-oa-form-grid span { width: 76px; flex: none; color: #9ca3af; }
-.sv-oa-form-grid b { font-weight: 500; color: #111318; word-break: break-word; }
+.sv-oa-form-grid span { width: 76px; flex: none; color: var(--sp-ink-3, #6b737c); }
+.sv-oa-form-grid b { font-weight: 500; color: var(--sp-ink, #14171a); word-break: break-word; }
 .sv-oa-files { display: flex; flex-wrap: wrap; gap: 8px; }
-.sv-oa-files a { font-size: 11.5px; color: #2563eb; padding: 5px 9px; border-radius: 8px; background: #f5f8ff; text-decoration: none; }
+.sv-oa-files a { font-size: 11.5px; color: var(--sp-accent, #3d4a57); padding: 5px 9px; border-radius: 8px; background: var(--sp-surface-muted, #fafbfc); text-decoration: none; }
 .sv-oa-timeline { padding-left: 2px; }
 .sv-oa-timeline .el-timeline-item { padding-bottom: 15px; }
-.sv-oa-timeline .el-timeline-item__timestamp { font-size: 10px; color: #9ca3af; }
-.sv-oa-node b { font-size: 12.5px; color: #111318; }
-.sv-oa-node p { margin: 3px 0 0; font-size: 11px; line-height: 1.5; color: #6b7280; }
-.sv-oa-foot { display: flex; gap: 8px; flex-wrap: wrap; padding-top: 14px; border-top: 1px solid #f0f1f3; }
-.sv-oa-btn { border: 1px solid #e2e5e9; background: #fff; border-radius: 9px; padding: 7px 13px; font-size: 11.5px; color: #374151; cursor: pointer; }
-.sv-oa-btn.is-primary { background: #3d4a57; border-color: #3d4a57; color: #fff; }
-.sv-oa-btn.is-danger { border-color: #f0c9c9; color: #d14343; }
-.sv-oa-btn.is-ghost { border-color: transparent; color: #9ca3af; margin-left: auto; }
+.sv-oa-timeline .el-timeline-item__timestamp { font-size: 10px; color: var(--sp-ink-3, #6b737c); }
+.sv-oa-node b { font-size: 12.5px; color: var(--sp-ink, #14171a); }
+.sv-oa-node p { margin: 3px 0 0; font-size: 11px; line-height: 1.5; color: var(--sp-ink-2, #5b6470); }
+.sv-oa-foot { display: flex; gap: 8px; flex-wrap: wrap; padding-top: 14px; border-top: 1px solid var(--sp-border, #e9ebee); }
+.sv-oa-btn { border: 1px solid var(--sp-border, #e9ebee); background: var(--sp-surface, #fff); border-radius: 9px; padding: 7px 13px; font-size: 11.5px; color: var(--sp-ink-2, #5b6470); cursor: pointer; }
+.sv-oa-btn.is-primary { background: var(--sp-accent, #3d4a57); border-color: var(--sp-accent, #3d4a57); color: #fff; }
+.sv-oa-btn.is-danger { border-color: var(--sp-border-strong, #dcdfe4); color: #d14343; }
+.sv-oa-btn.is-ghost { border-color: transparent; color: var(--sp-ink-3, #6b737c); margin-left: auto; }
 .sv-oa-btn:disabled { opacity: .5; cursor: default; }
 .sv-oa-empty-detail { min-height: 480px; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
-.sv-oa-empty-detail > span { font-family: ui-monospace, Consolas, monospace; font-size: 11px; letter-spacing: .2em; color: #dfe3e8; }
-.sv-oa-empty-detail h3 { margin: 10px 0 4px; font-size: 16px; color: #6b7280; }
-.sv-oa-empty-detail p { margin: 0; font-size: 11.5px; color: #9ca3af; }
+.sv-oa-empty-detail > span { font-family: ui-monospace, Consolas, monospace; font-size: 11px; letter-spacing: .2em; color: var(--sp-ink-quiet, #a8aeb6); }
+.sv-oa-empty-detail h3 { margin: 10px 0 4px; font-size: 16px; color: var(--sp-ink-2, #5b6470); }
+.sv-oa-empty-detail p { margin: 0; font-size: 11.5px; color: var(--sp-ink-3, #6b737c); }
 
 /* el-dialog teleport 到 body，表单样式必须放全局层 */
 .sv-oa-dialog.el-dialog { border-radius: 16px; }
 .sv-oa-dialog .el-dialog__body { padding-top: 2px; }
 .sv-oa-form .sv-field { margin-bottom: 12px; }
-.sv-oa-form .sv-label { display: block; margin-bottom: 6px; font-size: 12px; color: #6b7280; }
+.sv-oa-form .sv-label { display: block; margin-bottom: 6px; font-size: 12px; color: var(--sp-ink-2, #5b6470); }
 .sv-oa-form .sv-req { margin-left: 3px; color: #d14343; font-style: normal; }
 .sv-oa-form .sv-row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-.sv-oa-form .sv-tip { display: flex; align-items: center; gap: 6px; margin-bottom: 14px; padding: 8px 10px; border-radius: 8px; background: #f7f8fa; font-size: 11px; color: #6b7280; }
-.sv-oa-form .sv-submit { width: 100%; height: 40px; border: 0; border-radius: 9px; background: #3d4a57; color: #fff; font-size: 12.5px; font-weight: 600; cursor: pointer; }
+.sv-oa-form .sv-tip { display: flex; align-items: center; gap: 6px; margin-bottom: 14px; padding: 8px 10px; border-radius: 8px; background: var(--sp-surface-muted, #fafbfc); font-size: 11px; color: var(--sp-ink-2, #5b6470); }
+.sv-oa-form .sv-submit { width: 100%; height: 40px; border: 0; border-radius: 9px; background: var(--sp-accent, #3d4a57); color: #fff; font-size: 12.5px; font-weight: 600; cursor: pointer; }
 .sv-oa-form .sv-submit:disabled { opacity: .6; }
-.sv-oa-form .sv-hint-text { margin: 6px 0 0; font-size: 10.5px; color: #9ca3af; }
+.sv-oa-form .sv-hint-text { margin: 6px 0 0; font-size: 10.5px; color: var(--sp-ink-3, #6b737c); }
 .sv-oa-form .sv-files { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
-.sv-oa-static { padding: 8px 10px; border-radius: 8px; background: #f7f8fa; font-size: 12px; color: #6b7280; }
+.sv-oa-static { padding: 8px 10px; border-radius: 8px; background: var(--sp-surface-muted, #fafbfc); font-size: 12px; color: var(--sp-ink-2, #5b6470); }
 @media (max-width: 1180px) {
   .sv-oa { grid-template-columns: 300px minmax(0, 1fr); }
   .sv-oa-side { padding: 12px; }

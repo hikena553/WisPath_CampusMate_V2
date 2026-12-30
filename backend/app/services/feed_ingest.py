@@ -33,7 +33,7 @@ TIMEOUT = 15
 
 # 每类每来源最多保留条数
 PER_SOURCE_LIMIT = {"papers": 200, "opensource": 60, "agents": 60, "news": 120,
-                    "ai_news": 60, "rankings": 60, "cn_ai": 60}
+                    "ai_news": 60, "rankings": 60, "cn_ai": 60, "career": 120, "gig": 120}
 
 ATOM_NS = "{http://www.w3.org/2005/Atom}"
 ARXIV_NS = "{http://arxiv.org/schemas/atom}"
@@ -730,6 +730,13 @@ def ingest_all(only: str | None = None) -> dict:
             # 只保留画布上真实连到账号的资讯源
             linked = linked_source_ids(db)
             sources = [s for s in sources if s.id in linked]
+        # 招考公告 / 兼职接单属于「求职中心」数据，不走资讯站画布，始终按启用状态抓取
+        career_sources = [
+            s for s in query.all()
+            if s.source_type in ("career", "gig") and s.enabled
+        ]
+        have_ids = {s.id for s in sources}
+        sources.extend(s for s in career_sources if s.id not in have_ids)
         if not sources:
             logger.warning("画布上没有已连接的启用的资讯源，跳过抓取")
         for src in sources:

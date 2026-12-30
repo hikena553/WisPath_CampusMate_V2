@@ -319,6 +319,8 @@ const FEED_TYPE_LABELS: Record<FeedSourceType, string> = {
   ai_news: 'AI 行业',
   rankings: '权威排行榜',
   cn_ai: '国产模型',
+  career: '招考公告',
+  gig: '兼职接单',
 }
 const typeLabel = (t: string) => FEED_TYPE_LABELS[t as FeedSourceType] || t
 const kindLabel = (k: string) =>

@@ -21,7 +21,7 @@
          不放返回箭头：本页是底部导航的一级 Tab，没有「上一页」可回。 -->
     <header v-if="isMobile" class="campus-appbar">
       <div class="appbar-title">
-        <h1>校园资讯</h1>
+        <h1>资讯中心</h1>
       </div>
       <div class="appbar-actions">
         <!-- 教师端扩展位：教师端复用本页（UI 与内容不变）时，由外层注入本端专属入口
@@ -38,7 +38,7 @@
         <button
           type="button"
           class="appbar-btn"
-          aria-label="搜索校园资讯"
+          aria-label="搜索资讯中心"
           @click="openSearch"
         >
           <el-icon><Search /></el-icon>
@@ -62,10 +62,10 @@
         class="hero-head-text"
         type="button"
         :disabled="refreshing"
-        aria-label="刷新校园资讯"
+        aria-label="刷新资讯中心"
         @click="refreshImpression"
       >
-        <h2>校园资讯</h2>
+        <h2>资讯中心</h2>
       </button>
       <button
         class="hero-head-search"
@@ -91,7 +91,7 @@
          这个顺序符合直觉 —— 用户在这页点搜索，多半想找刚看到的某条资讯；
          本页资讯是「校内动态」、知识库是「办事问答」，两层语义不同但都该给到。 -->
     <!-- 搜索（轻内容：移动端=底部动作面板 / 桌面端=弹窗） -->
-    <ActionSheet v-model="searchVisible" title="搜索校园资讯" width="600px">
+    <ActionSheet v-model="searchVisible" title="搜索资讯中心" width="600px">
       <el-input
         v-model="searchKeyword"
         placeholder="搜索资讯标题，如：放假、招聘、奖学金……"
@@ -112,7 +112,7 @@
 
       <!-- ① 本页资讯命中 -->
       <div v-if="searchDone" class="search-block">
-        <div class="search-block-title">校园资讯（{{ newsHits.length }}）</div>
+        <div class="search-block-title">资讯中心（{{ newsHits.length }}）</div>
         <a
           v-for="h in newsHits"
           :key="h.url + h.title"

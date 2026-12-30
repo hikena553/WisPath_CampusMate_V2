@@ -35,7 +35,7 @@ const clock = computed(() => {
     : `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`
 })
 function openStudy() {
-  void router.push('/student/schedule?tab=study')
+  void router.push('/student/schedule?tab=plan&study=1')
 }
 </script>
 

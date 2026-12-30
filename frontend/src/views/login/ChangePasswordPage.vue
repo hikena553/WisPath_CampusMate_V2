@@ -15,7 +15,7 @@
         </p>
       </div>
 
-      <el-form :model="form" label-position="top" @submit.prevent>
+      <el-form class="pwd-form" :model="form" label-position="top" @submit.prevent>
         <el-form-item label="旧密码" required>
           <el-input v-model="form.old_password" type="password" show-password placeholder="请输入当前密码" />
         </el-form-item>
@@ -59,7 +59,7 @@
 
       <div class="pwd-foot">
         <span class="pwd-user">{{ auth.userName || '当前账号' }}</span>
-        <el-button link type="primary" @click="onLogout">退出登录</el-button>
+        <button type="button" class="pwd-logout" @click="onLogout">退出登录</button>
       </div>
     </div>
   </div>
@@ -73,10 +73,13 @@ import { changePassword } from '@/api/user'
 import { getCaptcha } from '@/api/auth'
 import type { CaptchaChallenge } from '@/api/auth'
 import { useAuthStore } from '@/stores/auth'
+import { useResponsive } from '@/composables/useResponsive'
 import { confirmLogout } from '@/utils/logout'
+import { roleHomeRoute } from '@/utils/home'
 
 const router = useRouter()
 const auth = useAuthStore()
+const { isMobile } = useResponsive()
 
 const submitting = ref(false)
 const form = reactive({ old_password: '', new_password: '', confirm_password: '', captcha_code: '' })
@@ -98,8 +101,6 @@ async function loadCaptcha() {
     captchaLoading.value = false
   }
 }
-
-const roleHome: Record<string, string> = { admin: '/admin', student: '/student' }
 
 /** 与后端 /api/auth/change-password 的校验规则保持一致，避免提交后才报错 */
 function validate(): string | null {
@@ -129,7 +130,7 @@ async function submit() {
     // 同步缓存里的 password_changed，避免路由守卫再次把人送回本页
     if (auth.user) auth.updateUser({ ...auth.user, password_changed: true })
     ElMessage.success('密码修改成功')
-    router.replace(roleHome[auth.user?.role || 'student'] || '/student')
+    router.replace(roleHomeRoute(auth.user?.role, isMobile.value))
   } catch (e: any) {
     const detail = e?.response?.data?.detail || '修改失败，请重试'
     ElMessage.error(detail)
@@ -145,36 +146,30 @@ function onLogout() {
 </script>
 
 <style scoped>
+/* 与登录 / 找回密码页统一的浅色极简主题：浅灰底 + 白卡 + 黑色主按钮 */
 .pwd-page {
-  min-height: 100vh;
+  position: fixed;
+  inset: 0;
+  overflow-y: auto;
   display: flex;
-  align-items: center;
   justify-content: center;
-  padding: 24px;
-  background: linear-gradient(135deg, #0a0a2e 0%, #1a1a4e 30%, #0d2137 70%, #0a0a2e 100%);
-}
-
-@media (max-width: 767px) {
-  /* 整屏自滚（见全局 responsive.css）：顶对齐，内容多时不被裁；四边让出安全区 */
-  .pwd-page {
-    align-items: flex-start;
-    padding: calc(env(safe-area-inset-top, 0px) + 20px) 16px calc(env(safe-area-inset-bottom, 0px) + 32px);
-  }
-  .pwd-card {
-    max-width: none;
-    width: 100%;
-  }
+  padding: calc(env(safe-area-inset-top, 0px) + 10px) 22px calc(env(safe-area-inset-bottom, 0px) + 28px);
+  background: #f2f2f4;
+  color: #16161a;
+  font-family: -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', sans-serif;
 }
 
 .pwd-card {
   width: 100%;
-  max-width: 420px;
-  padding: 32px 28px 20px;
-  border-radius: 20px;
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  background: rgba(255, 255, 255, 0.06);
-  backdrop-filter: blur(20px);
-  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.35);
+  max-width: 400px;
+  display: flex;
+  flex-direction: column;
+  padding-top: clamp(26px, 6vh, 52px);
+}
+
+.pwd-brand {
+  text-align: center;
+  padding-bottom: 22px;
 }
 
 .pwd-tag {
@@ -184,48 +179,87 @@ function onLogout() {
   border-radius: 20px;
   font-size: 11px;
   letter-spacing: 2px;
-  color: rgba(255, 255, 255, 0.85);
-  border: 1px solid rgba(255, 255, 255, 0.25);
-  background: rgba(255, 255, 255, 0.08);
+  color: #6f6f78;
+  border: 1px solid #e4e4e9;
+  background: #ffffff;
 }
 
 .pwd-title {
   margin: 0 0 10px;
-  font-size: 22px;
-  color: #fff;
+  font-size: 24px;
+  font-weight: 700;
+  letter-spacing: 0.4px;
+  color: #16161a;
 }
 
 .pwd-tip {
-  margin: 0 0 22px;
+  margin: 0;
   font-size: 13px;
   line-height: 1.7;
-  color: rgba(255, 255, 255, 0.72);
+  color: #8a8a8f;
 }
 
 .pwd-tip b {
-  color: #ffd54d;
+  color: #16161a;
   font-weight: 600;
 }
 
-.pwd-card :deep(.el-form-item__label) {
-  color: rgba(255, 255, 255, 0.8);
+/* 表单白卡分组，弱化输入框边框，与找回密码页表单一致 */
+.pwd-form {
+  padding: 14px 20px 4px;
+  border-radius: 18px;
+  background: #ffffff;
+  box-shadow: 0 1px 2px rgba(20, 20, 25, 0.03);
+}
+
+.pwd-form :deep(.el-form-item) {
+  margin-bottom: 16px;
+}
+
+.pwd-form :deep(.el-form-item__label) {
+  color: #8a8a8f;
   font-size: 13px;
-  padding-bottom: 4px;
+  line-height: 1.4;
+  padding-bottom: 6px;
 }
 
-.pwd-card :deep(.el-input__wrapper) {
-  background: rgba(255, 255, 255, 0.08);
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  border-radius: 12px;
+.pwd-form :deep(.el-form-item.is-required .el-form-item__label::before) {
+  color: #b42318;
+  margin-right: 2px;
+}
+
+.pwd-form :deep(.el-input__wrapper) {
+  min-height: 46px;
+  padding: 0 12px;
+  background: #f6f6f7;
+  border: 1px solid #ececf0;
+  border-radius: 10px;
   box-shadow: none;
+  transition: border-color 0.16s ease, background 0.16s ease;
 }
 
-.pwd-card :deep(.el-input__inner) {
-  color: #fff;
+.pwd-form :deep(.el-input__wrapper:hover) {
+  border-color: #dcdce1;
 }
 
-.pwd-card :deep(.el-input__inner::placeholder) {
-  color: rgba(255, 255, 255, 0.42);
+.pwd-form :deep(.el-input__wrapper.is-focus) {
+  background: #ffffff;
+  border-color: #111111;
+  box-shadow: 0 0 0 3px rgba(17, 17, 17, 0.06);
+}
+
+.pwd-form :deep(.el-input__inner) {
+  color: #16161a;
+  font-size: 15px;
+}
+
+.pwd-form :deep(.el-input__inner::placeholder) {
+  color: #a4a4ac;
+  font-size: 14px;
+}
+
+.pwd-form :deep(.el-input__password) {
+  color: #a1a1a6;
 }
 
 .captcha-row {
@@ -237,12 +271,12 @@ function onLogout() {
 .captcha-row .el-input { flex: 1; }
 .captcha-img-btn {
   flex-shrink: 0;
-  width: 108px;
-  height: 40px;
+  width: 116px;
+  height: 46px;
   padding: 0;
-  border: 1px solid rgba(255, 255, 255, 0.18);
-  border-radius: 12px;
-  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid #ececf0;
+  border-radius: 10px;
+  background: #f6f6f7;
   cursor: pointer;
   overflow: hidden;
   display: flex;
@@ -253,35 +287,64 @@ function onLogout() {
 .captcha-img-btn:hover:not(:disabled) { opacity: 0.85; }
 .captcha-img-btn:disabled { cursor: not-allowed; opacity: 0.6; }
 .captcha-img-btn img { width: 100%; height: 100%; object-fit: fill; display: block; }
-.captcha-img-btn span { font-size: 13px; color: rgba(255, 255, 255, 0.7); }
+.captcha-img-btn span { font-size: 13px; color: #6f6f78; }
 
 .pwd-submit {
   width: 100%;
-  height: 46px;
-  margin-top: 6px;
+  height: 56px;
+  margin-top: 22px;
   border: none;
-  border-radius: 12px;
-  font-size: 16px;
-  background: linear-gradient(135deg, #409eff, #6366f1);
+  border-radius: 28px;
+  font-size: 16.5px;
+  font-weight: 600;
+  letter-spacing: 1.5px;
+  background: #111111;
+  color: #ffffff;
+  transition: background 0.16s ease, transform 0.16s ease;
 }
 
-.pwd-submit:hover {
-  transform: translateY(-1px);
-  box-shadow: 0 8px 24px rgba(64, 158, 255, 0.35);
+.pwd-submit:hover,
+.pwd-submit:focus {
+  background: #000000;
+  color: #ffffff;
+}
+
+.pwd-submit:active:not(:disabled) {
+  background: #000000;
+  transform: scale(0.99);
+}
+
+.pwd-submit:disabled {
+  opacity: 0.6;
 }
 
 .pwd-foot {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin-top: 14px;
+  margin-top: 16px;
+  padding: 0 4px;
   font-size: 12px;
-  color: rgba(255, 255, 255, 0.6);
+  color: #9a9aa3;
 }
 
 .pwd-user {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.pwd-logout {
+  border: none;
+  background: transparent;
+  padding: 4px 0;
+  color: #6f6f78;
+  font-size: 12px;
+  font-family: inherit;
+  cursor: pointer;
+}
+
+.pwd-logout:active {
+  color: #111111;
 }
 </style>

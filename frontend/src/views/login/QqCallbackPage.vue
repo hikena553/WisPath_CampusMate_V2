@@ -26,12 +26,15 @@ import { computed, onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { exchangeQqTicket, getCurrentIdentity } from '@/api/auth'
 import { useAuthStore } from '@/stores/auth'
+import { useResponsive } from '@/composables/useResponsive'
 import { saveQuickAccountFromLogin } from '@/utils/quickLogin'
+import { roleHomeRoute } from '@/utils/home'
 import { setUser } from '@/utils/token'
 
 const router = useRouter()
 const route = useRoute()
 const auth = useAuthStore()
+const { isMobile } = useResponsive()
 
 const state = ref<'loading' | 'success' | 'error'>('loading')
 const message = ref('正在验证 QQ 授权信息…')
@@ -92,7 +95,7 @@ onMounted(async () => {
     saveQuickAccountFromLogin(res)
     state.value = 'success'
     message.value = 'QQ 授权验证通过，正在进入校园空间…'
-    window.setTimeout(() => router.replace(roleMap[res.user.role] || '/student'), 600)
+    window.setTimeout(() => router.replace(roleHomeRoute(res.user.role, isMobile.value)), 600)
   } catch (e: any) {
     state.value = 'error'
     message.value = e?.response?.data?.detail || 'QQ 登录失败，请返回登录页重试'
@@ -101,7 +104,7 @@ onMounted(async () => {
 
 function goBack() {
   if (state.value === 'success' && auth.user?.role) {
-    router.replace(roleMap[auth.user.role] || '/student')
+    router.replace(roleHomeRoute(auth.user.role, isMobile.value))
     return
   }
   router.replace('/login')

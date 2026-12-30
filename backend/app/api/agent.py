@@ -100,6 +100,9 @@ async def chat_api(
                         yield f"event: content\ndata: {json.dumps(event['content'], ensure_ascii=False)}\n\n"
                     elif event["type"] == "agent":
                         yield f"event: agent\ndata: {json.dumps(event['content'], ensure_ascii=False)}\n\n"
+                    elif event["type"] == "ui_action":
+                        # 阶段五：智能体接管 UI 提议（前端弹确认条，用户允许后才执行）
+                        yield f"event: ui_action\ndata: {json.dumps(event['content'], ensure_ascii=False)}\n\n"
                     elif event["type"] == "meta":
                         # 会话元信息（conversation_id / title / saved）：前端用于即时同步标题与保存状态
                         yield f"event: meta\ndata: {json.dumps(event, ensure_ascii=False)}\n\n"
@@ -129,6 +132,8 @@ async def chat_api(
                             yield f"event: meta\ndata: {json.dumps(event, ensure_ascii=False)}\n\n"
                         elif event["type"] == "reasoning":
                             yield f"event: reasoning\ndata: {json.dumps(event['content'], ensure_ascii=False)}\n\n"
+                        elif event["type"] == "ui_action":
+                            yield f"event: ui_action\ndata: {json.dumps(event['content'], ensure_ascii=False)}\n\n"
                     elif isinstance(event, str):
                         if event.startswith("__SUGGESTIONS__:"):
                             yield f"event: suggestions\ndata: {event[len('__SUGGESTIONS__:'):]}\n\n"
@@ -172,7 +177,8 @@ async def speech_to_text_api(
     if not file.filename:
         raise HTTPException(400, "文件名为空")
     ext = file.filename.rsplit(".", 1)[-1].lower() if "." in file.filename else ""
-    allowed = {"wav", "mp3", "webm", "ogg", "m4a"}
+    # 有序元组，保证错误文案顺序稳定（与 Java 端保持一致）
+    allowed = ("mp3", "m4a", "wav", "webm", "ogg")
     if ext not in allowed:
         raise HTTPException(400, f"不支持的音频格式: {ext}，支持: {', '.join(allowed)}")
     content = await file.read()

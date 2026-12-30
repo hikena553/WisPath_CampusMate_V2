@@ -68,6 +68,11 @@ def _purge_expired(db: Session, user_id: int) -> None:
         Conversation.updated_at < cutoff,
     ).all()
     for c in old:
+        msg_ids = [m.id for m in db.query(ConversationMessage).filter(
+            ConversationMessage.conversation_id == c.id
+        ).all()]
+        if msg_ids:
+            db.query(MessageCitation).filter(MessageCitation.message_id.in_(msg_ids)).delete(synchronize_session=False)
         db.query(ConversationMessage).filter(ConversationMessage.conversation_id == c.id).delete()
         db.delete(c)
     db.commit()

@@ -494,8 +494,15 @@ async function load() {
   // 详情拿不到时评论没有意义，成功后再拉
   if (!error.value) {
     void loadComments()
-    // 资讯帖/带原文链接的帖子才需要摘要，普通学生帖不请求
-    if (sourceLinks.value.length || post.value?.category === '资讯') void loadSummary()
+    // 摘要优先用列表/详情接口已预热落库的字段（秒开，无骨架屏等待）；
+    // 只有历史帖还没预热、且是资讯/带原文链接时才回退现场抓原文生成。
+    const p = post.value
+    if (p && (p.summary || '').trim()) {
+      summary.value = (p.summary || '').trim()
+      summaryAi.value = !!p.summary_ai
+    } else if (sourceLinks.value.length || p?.category === '资讯') {
+      void loadSummary()
+    }
     if (props.focusComment) {
       nextTick(() => textareaRef.value?.focus())
     }

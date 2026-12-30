@@ -1,5 +1,6 @@
 from datetime import datetime, timezone
-from sqlalchemy import String, Text, Integer, DateTime, ForeignKey, UniqueConstraint
+import sqlalchemy as sa
+from sqlalchemy import Boolean, String, Text, Integer, DateTime, ForeignKey, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.core.database import Base
@@ -44,6 +45,12 @@ class CommunityPost(Base):
         String(120), default=None, comment="文字封面自定义文案；为空时取正文首段"
     )
     images: Mapped[str | None] = mapped_column(Text, default=None, comment="配图 URL JSON 数组，最多 9 张")
+    summary: Mapped[str | None] = mapped_column(
+        String(640), default=None, comment="预生成摘要（抓原文生成或本地抽取，列表/详情直接读库）"
+    )
+    summary_ai: Mapped[bool] = mapped_column(
+        Boolean, default=False, server_default=sa.text("0"), comment="摘要是否由 AI 生成"
+    )
     shared_from_type: Mapped[str | None] = mapped_column(String(20), default=None, comment="分享来源：checkin/growth/plan")
     shared_from_id: Mapped[int | None] = mapped_column(Integer, default=None, index=True, comment="分享来源对象 id")
     view_count: Mapped[int] = mapped_column(Integer, default=0)

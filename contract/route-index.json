@@ -1,6 +1,6 @@
 {
  "generated_by": "tools/contract/coverage.py",
- "total_operations": 569,
+ "total_operations": 578,
  "operations": [
   {
    "method": "POST",
@@ -1330,6 +1330,18 @@
    "used": true,
    "used_by": [
     "frontend/src/api/admin.ts"
+   ]
+  },
+  {
+   "method": "POST",
+   "path": "/api/agent-actions/proactive/act",
+   "phase": "P10",
+   "module": "app.api.agent_actions",
+   "auth": "required",
+   "roles": [],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/agent.ts"
    ]
   },
   {
@@ -3505,6 +3517,52 @@
   },
   {
    "method": "GET",
+   "path": "/api/plan/workflow",
+   "phase": "P4",
+   "module": "app.api.plan",
+   "auth": "required",
+   "roles": [],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/workflow.ts"
+   ]
+  },
+  {
+   "method": "POST",
+   "path": "/api/plan/workflow/edges",
+   "phase": "P4",
+   "module": "app.api.plan",
+   "auth": "required",
+   "roles": [],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/workflow.ts"
+   ]
+  },
+  {
+   "method": "POST",
+   "path": "/api/plan/workflow/nodes",
+   "phase": "P4",
+   "module": "app.api.plan",
+   "auth": "required",
+   "roles": [],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/workflow.ts"
+   ]
+  },
+  {
+   "method": "POST",
+   "path": "/api/plan/workflow/progress",
+   "phase": "P4",
+   "module": "app.api.plan",
+   "auth": "required",
+   "roles": [],
+   "used": false,
+   "used_by": []
+  },
+  {
+   "method": "GET",
    "path": "/api/platforms",
    "phase": "P4",
    "module": "app.api.external_platform",
@@ -3602,6 +3660,20 @@
    ]
   },
   {
+   "method": "GET",
+   "path": "/api/portfolio/certificates/admin/stats",
+   "phase": "P4",
+   "module": "app.api.portfolio",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/portfolio.ts"
+   ]
+  },
+  {
    "method": "DELETE",
    "path": "/api/portfolio/certificates/{cert_id}",
    "phase": "P4",
@@ -3620,6 +3692,20 @@
    "module": "app.api.portfolio",
    "auth": "required",
    "roles": [],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/portfolio.ts"
+   ]
+  },
+  {
+   "method": "POST",
+   "path": "/api/portfolio/certificates/{cert_id}/ai-review",
+   "phase": "P4",
+   "module": "app.api.portfolio",
+   "auth": "required",
+   "roles": [
+    "admin"
+   ],
    "used": true,
    "used_by": [
     "frontend/src/api/portfolio.ts"
@@ -4162,7 +4248,7 @@
    "path": "/api/campus/announcements",
    "phase": "P5",
    "module": "app.api.campus",
-   "auth": "none",
+   "auth": "required",
    "roles": [],
    "used": true,
    "used_by": [
@@ -4292,7 +4378,7 @@
    "path": "/api/campus/impression",
    "phase": "P5",
    "module": "app.api.campus",
-   "auth": "none",
+   "auth": "required",
    "roles": [],
    "used": true,
    "used_by": [
@@ -4322,6 +4408,28 @@
    "used_by": [
     "frontend/src/api/campus.ts"
    ]
+  },
+  {
+   "method": "GET",
+   "path": "/api/campus/reader/summary",
+   "phase": "P5",
+   "module": "app.api.campus",
+   "auth": "required",
+   "roles": [],
+   "used": true,
+   "used_by": [
+    "frontend/src/api/campus.ts"
+   ]
+  },
+  {
+   "method": "POST",
+   "path": "/api/campus/reader/translate",
+   "phase": "P5",
+   "module": "app.api.campus",
+   "auth": "required",
+   "roles": [],
+   "used": false,
+   "used_by": []
   },
   {
    "method": "GET",
@@ -5265,7 +5373,6 @@
    "roles": [],
    "used": true,
    "used_by": [
-    "frontend/src/components/agent/ChatPanel.vue",
     "frontend/src/components/agent/VoiceCallOverlay.vue",
     "frontend/src/stores/conversation.ts"
    ]
@@ -5277,8 +5384,10 @@
    "module": "app.api.conversations",
    "auth": "required",
    "roles": [],
-   "used": false,
-   "used_by": []
+   "used": true,
+   "used_by": [
+    "frontend/src/components/agent/ChatPanel.vue"
+   ]
   },
   {
    "method": "POST",
@@ -7245,6 +7354,477 @@
    ]
   }
  ],
- "unmatched_frontend": [],
+ "unmatched_frontend": [
+  {
+   "method": "GET",
+   "path": "/api/admin/ai/providers",
+   "kind": "request",
+   "files": [
+    "frontend/src/views/admin/AiAdminPage.vue"
+   ],
+   "sample": "/admin/ai/providers",
+   "count": 1
+  },
+  {
+   "method": "POST",
+   "path": "/api/admin/ai/providers",
+   "kind": "request",
+   "files": [
+    "frontend/src/views/admin/AiAdminPage.vue"
+   ],
+   "sample": "/admin/ai/providers",
+   "count": 1
+  },
+  {
+   "method": "PUT",
+   "path": "/api/admin/ai/providers/{p}",
+   "kind": "request",
+   "files": [
+    "frontend/src/views/admin/AiAdminPage.vue"
+   ],
+   "sample": "/admin/ai/providers/${providerForm.id}",
+   "count": 1
+  },
+  {
+   "method": "DELETE",
+   "path": "/api/admin/ai/providers/{p}",
+   "kind": "request",
+   "files": [
+    "frontend/src/views/admin/AiAdminPage.vue"
+   ],
+   "sample": "/admin/ai/providers/${row.id}",
+   "count": 1
+  },
+  {
+   "method": "POST",
+   "path": "/api/admin/ai/providers/{p}/activate",
+   "kind": "request",
+   "files": [
+    "frontend/src/views/admin/AiAdminPage.vue"
+   ],
+   "sample": "/admin/ai/providers/${row.id}/activate",
+   "count": 1
+  },
+  {
+   "method": "POST",
+   "path": "/api/admin/ai/providers/{p}/test",
+   "kind": "request",
+   "files": [
+    "frontend/src/views/admin/AiAdminPage.vue"
+   ],
+   "sample": "/admin/ai/providers/${row.id}/test",
+   "count": 1
+  },
+  {
+   "method": "GET",
+   "path": "/api/admin/ai/routes",
+   "kind": "request",
+   "files": [
+    "frontend/src/views/admin/AiAdminPage.vue"
+   ],
+   "sample": "/admin/ai/routes",
+   "count": 1
+  },
+  {
+   "method": "PUT",
+   "path": "/api/admin/ai/routes",
+   "kind": "request",
+   "files": [
+    "frontend/src/views/admin/AiAdminPage.vue"
+   ],
+   "sample": "/admin/ai/routes",
+   "count": 1
+  },
+  {
+   "method": "GET",
+   "path": "/api/admin/career/platforms",
+   "kind": "request",
+   "files": [
+    "frontend/src/api/career.ts"
+   ],
+   "sample": "/admin/career/platforms",
+   "count": 1
+  },
+  {
+   "method": "POST",
+   "path": "/api/admin/career/platforms",
+   "kind": "request",
+   "files": [
+    "frontend/src/api/career.ts"
+   ],
+   "sample": "/admin/career/platforms",
+   "count": 1
+  },
+  {
+   "method": "PATCH",
+   "path": "/api/admin/career/platforms/{p}",
+   "kind": "request",
+   "files": [
+    "frontend/src/api/career.ts"
+   ],
+   "sample": "/admin/career/platforms/${id}",
+   "count": 1
+  },
+  {
+   "method": "DELETE",
+   "path": "/api/admin/career/platforms/{p}",
+   "kind": "request",
+   "files": [
+    "frontend/src/api/career.ts"
+   ],
+   "sample": "/admin/career/platforms/${id}",
+   "count": 1
+  },
+  {
+   "method": "GET",
+   "path": "/api/admin/career/stats",
+   "kind": "request",
+   "files": [
+    "frontend/src/api/career.ts"
+   ],
+   "sample": "/admin/career/stats",
+   "count": 1
+  },
+  {
+   "method": "GET",
+   "path": "/api/admin/enterprises",
+   "kind": "request",
+   "files": [
+    "frontend/src/api/admin.ts"
+   ],
+   "sample": "/admin/enterprises",
+   "count": 1
+  },
+  {
+   "method": "PUT",
+   "path": "/api/admin/enterprises/{p}",
+   "kind": "request",
+   "files": [
+    "frontend/src/api/admin.ts"
+   ],
+   "sample": "/admin/enterprises/${id}",
+   "count": 1
+  },
+  {
+   "method": "GET",
+   "path": "/api/admin/schools",
+   "kind": "request",
+   "files": [
+    "frontend/src/api/admin.ts"
+   ],
+   "sample": "/admin/schools",
+   "count": 1
+  },
+  {
+   "method": "POST",
+   "path": "/api/admin/schools",
+   "kind": "request",
+   "files": [
+    "frontend/src/api/admin.ts"
+   ],
+   "sample": "/admin/schools",
+   "count": 1
+  },
+  {
+   "method": "PUT",
+   "path": "/api/admin/schools/{p}",
+   "kind": "request",
+   "files": [
+    "frontend/src/api/admin.ts"
+   ],
+   "sample": "/admin/schools/${id}",
+   "count": 1
+  },
+  {
+   "method": "DELETE",
+   "path": "/api/admin/schools/{p}",
+   "kind": "request",
+   "files": [
+    "frontend/src/api/admin.ts"
+   ],
+   "sample": "/admin/schools/${id}",
+   "count": 1
+  },
+  {
+   "method": "GET",
+   "path": "/api/care-center/realtime/signals",
+   "kind": "request",
+   "files": [
+    "frontend/src/api/careCenter.ts"
+   ],
+   "sample": "/care-center/realtime/signals",
+   "count": 1
+  },
+  {
+   "method": "GET",
+   "path": "/api/career/applications",
+   "kind": "request",
+   "files": [
+    "frontend/src/api/career.ts"
+   ],
+   "sample": "/career/applications",
+   "count": 1
+  },
+  {
+   "method": "POST",
+   "path": "/api/career/applications",
+   "kind": "request",
+   "files": [
+    "frontend/src/api/career.ts"
+   ],
+   "sample": "/career/applications",
+   "count": 1
+  },
+  {
+   "method": "PATCH",
+   "path": "/api/career/applications/{p}",
+   "kind": "request",
+   "files": [
+    "frontend/src/api/career.ts"
+   ],
+   "sample": "/career/applications/${id}",
+   "count": 1
+  },
+  {
+   "method": "DELETE",
+   "path": "/api/career/applications/{p}",
+   "kind": "request",
+   "files": [
+    "frontend/src/api/career.ts"
+   ],
+   "sample": "/career/applications/${id}",
+   "count": 1
+  },
+  {
+   "method": "GET",
+   "path": "/api/career/applications/stats",
+   "kind": "request",
+   "files": [
+    "frontend/src/api/career.ts"
+   ],
+   "sample": "/career/applications/stats",
+   "count": 1
+  },
+  {
+   "method": "GET",
+   "path": "/api/career/hot-rank",
+   "kind": "request",
+   "files": [
+    "frontend/src/api/career.ts"
+   ],
+   "sample": "/career/hot-rank",
+   "count": 1
+  },
+  {
+   "method": "GET",
+   "path": "/api/career/hunter/config",
+   "kind": "request",
+   "files": [
+    "frontend/src/api/career.ts"
+   ],
+   "sample": "/career/hunter/config",
+   "count": 1
+  },
+  {
+   "method": "POST",
+   "path": "/api/career/hunter/plan/preview",
+   "kind": "request",
+   "files": [
+    "frontend/src/api/career.ts"
+   ],
+   "sample": "/career/hunter/plan/preview",
+   "count": 1
+  },
+  {
+   "method": "GET",
+   "path": "/api/career/hunter/pool",
+   "kind": "request",
+   "files": [
+    "frontend/src/api/career.ts"
+   ],
+   "sample": "/career/hunter/pool",
+   "count": 1
+  },
+  {
+   "method": "POST",
+   "path": "/api/career/hunter/pool",
+   "kind": "request",
+   "files": [
+    "frontend/src/api/career.ts"
+   ],
+   "sample": "/career/hunter/pool",
+   "count": 1
+  },
+  {
+   "method": "DELETE",
+   "path": "/api/career/hunter/pool/{p}",
+   "kind": "request",
+   "files": [
+    "frontend/src/api/career.ts"
+   ],
+   "sample": "/career/hunter/pool/${id}",
+   "count": 1
+  },
+  {
+   "method": "POST",
+   "path": "/api/career/hunter/pool/collect",
+   "kind": "request",
+   "files": [
+    "frontend/src/api/career.ts"
+   ],
+   "sample": "/career/hunter/pool/collect",
+   "count": 1
+  },
+  {
+   "method": "POST",
+   "path": "/api/career/hunter/tasks",
+   "kind": "request",
+   "files": [
+    "frontend/src/api/career.ts"
+   ],
+   "sample": "/career/hunter/tasks",
+   "count": 1
+  },
+  {
+   "method": "GET",
+   "path": "/api/career/hunter/tasks",
+   "kind": "request",
+   "files": [
+    "frontend/src/api/career.ts"
+   ],
+   "sample": "/career/hunter/tasks",
+   "count": 1
+  },
+  {
+   "method": "GET",
+   "path": "/api/career/hunter/tasks/{p}",
+   "kind": "request",
+   "files": [
+    "frontend/src/api/career.ts"
+   ],
+   "sample": "/career/hunter/tasks/${id}",
+   "count": 1
+  },
+  {
+   "method": "PATCH",
+   "path": "/api/career/hunter/tasks/{p}/pace",
+   "kind": "request",
+   "files": [
+    "frontend/src/api/career.ts"
+   ],
+   "sample": "/career/hunter/tasks/${id}/pace",
+   "count": 1
+  },
+  {
+   "method": "POST",
+   "path": "/api/career/hunter/tasks/{p}/pause",
+   "kind": "request",
+   "files": [
+    "frontend/src/api/career.ts"
+   ],
+   "sample": "/career/hunter/tasks/${id}/pause",
+   "count": 1
+  },
+  {
+   "method": "POST",
+   "path": "/api/career/hunter/tasks/{p}/report-risk",
+   "kind": "request",
+   "files": [
+    "frontend/src/api/career.ts"
+   ],
+   "sample": "/career/hunter/tasks/${id}/report-risk",
+   "count": 1
+  },
+  {
+   "method": "POST",
+   "path": "/api/career/hunter/tasks/{p}/resume",
+   "kind": "request",
+   "files": [
+    "frontend/src/api/career.ts"
+   ],
+   "sample": "/career/hunter/tasks/${id}/resume",
+   "count": 1
+  },
+  {
+   "method": "POST",
+   "path": "/api/career/hunter/tasks/{p}/stop",
+   "kind": "request",
+   "files": [
+    "frontend/src/api/career.ts"
+   ],
+   "sample": "/career/hunter/tasks/${id}/stop",
+   "count": 1
+  },
+  {
+   "method": "GET",
+   "path": "/api/career/hunter/tasks/current",
+   "kind": "request",
+   "files": [
+    "frontend/src/api/career.ts"
+   ],
+   "sample": "/career/hunter/tasks/current",
+   "count": 1
+  },
+  {
+   "method": "GET",
+   "path": "/api/career/notices",
+   "kind": "request",
+   "files": [
+    "frontend/src/api/career.ts"
+   ],
+   "sample": "/career/notices",
+   "count": 1
+  },
+  {
+   "method": "GET",
+   "path": "/api/career/platforms",
+   "kind": "request",
+   "files": [
+    "frontend/src/api/career.ts"
+   ],
+   "sample": "/career/platforms",
+   "count": 1
+  },
+  {
+   "method": "GET",
+   "path": "/api/emotions/rhythm",
+   "kind": "request",
+   "files": [
+    "frontend/src/api/emotion.ts"
+   ],
+   "sample": "/emotions/rhythm",
+   "count": 1
+  },
+  {
+   "method": "GET",
+   "path": "/api/enterprise/overview",
+   "kind": "request",
+   "files": [
+    "frontend/src/api/enterprise.ts"
+   ],
+   "sample": "/enterprise/overview",
+   "count": 1
+  },
+  {
+   "method": "PUT",
+   "path": "/api/enterprise/profile",
+   "kind": "request",
+   "files": [
+    "frontend/src/api/enterprise.ts"
+   ],
+   "sample": "/enterprise/profile",
+   "count": 1
+  },
+  {
+   "method": "GET",
+   "path": "/api/plan/achievement",
+   "kind": "request",
+   "files": [
+    "frontend/src/api/plan.ts"
+   ],
+   "sample": "/plan/achievement",
+   "count": 1
+  }
+ ],
  "openapi_missing_in_matrix": []
 }

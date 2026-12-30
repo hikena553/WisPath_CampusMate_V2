@@ -10,6 +10,10 @@ import java.util.List;
 public class RegisterRequest {
 
     private String role = "student";
+    /** 阶段三：学校（学生必填，空则默认绵阳城市学院） */
+    private Integer schoolId;
+    /** 阶段三：企业名称（企业身份必填） */
+    private String companyName;
     private String studentNo;
     private String password;
     private String name;

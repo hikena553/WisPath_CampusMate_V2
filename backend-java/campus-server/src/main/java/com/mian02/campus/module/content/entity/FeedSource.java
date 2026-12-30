@@ -70,4 +70,8 @@ public class FeedSource {
 
     @TableField(value = "updated_at", fill = FieldFill.INSERT_UPDATE)
     private LocalDateTime updatedAt;
+
+    /** 归属学校（阶段三）：空 = 通用源，非空 = 仅该校学生可见 */
+    @TableField("school_id")
+    private Integer schoolId;
 }

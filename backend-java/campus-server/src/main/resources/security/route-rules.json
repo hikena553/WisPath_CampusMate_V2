@@ -95,6 +95,14 @@
  },
  {
   "method": "GET",
+  "path": "/api/portfolio/certificates/admin/stats",
+  "auth": "required",
+  "roles": [
+   "admin"
+  ]
+ },
+ {
+  "method": "GET",
   "path": "/api/portfolio/certificates/admin/list",
   "auth": "required",
   "roles": [
@@ -230,6 +238,14 @@
  {
   "method": "POST",
   "path": "/api/admin/academic-warnings/{warning_id}/notify",
+  "auth": "required",
+  "roles": [
+   "admin"
+  ]
+ },
+ {
+  "method": "POST",
+  "path": "/api/portfolio/certificates/{cert_id}/ai-review",
   "auth": "required",
   "roles": [
    "admin"
@@ -805,6 +821,12 @@
  },
  {
   "method": "POST",
+  "path": "/api/agent-actions/proactive/act",
+  "auth": "required",
+  "roles": []
+ },
+ {
+  "method": "POST",
   "path": "/api/care-center/events/generate",
   "auth": "required",
   "roles": [
@@ -990,6 +1012,12 @@
   "roles": []
  },
  {
+  "method": "POST",
+  "path": "/api/campus/reader/translate",
+  "auth": "required",
+  "roles": []
+ },
+ {
   "method": "GET",
   "path": "/api/proactive/actions/count",
   "auth": "required",
@@ -1057,6 +1085,12 @@
  },
  {
   "method": "POST",
+  "path": "/api/plan/workflow/progress",
+  "auth": "required",
+  "roles": []
+ },
+ {
+  "method": "POST",
   "path": "/api/portfolio/resume/match",
   "auth": "required",
   "roles": []
@@ -1092,6 +1126,12 @@
   "roles": []
  },
  {
+  "method": "GET",
+  "path": "/api/campus/reader/summary",
+  "auth": "required",
+  "roles": []
+ },
+ {
   "method": "POST",
   "path": "/api/emotions/record/batch",
   "auth": "required",
@@ -1122,6 +1162,46 @@
  {
   "method": "POST",
   "path": "/api/admin/courses/import",
+  "auth": "required",
+  "roles": [
+   "admin"
+  ]
+ },
+ {
+  "method": "DELETE",
+  "path": "/api/admin/enterprises/**",
+  "auth": "required",
+  "roles": [
+   "admin"
+  ]
+ },
+ {
+  "method": "GET",
+  "path": "/api/admin/enterprises/**",
+  "auth": "required",
+  "roles": [
+   "admin"
+  ]
+ },
+ {
+  "method": "PATCH",
+  "path": "/api/admin/enterprises/**",
+  "auth": "required",
+  "roles": [
+   "admin"
+  ]
+ },
+ {
+  "method": "POST",
+  "path": "/api/admin/enterprises/**",
+  "auth": "required",
+  "roles": [
+   "admin"
+  ]
+ },
+ {
+  "method": "PUT",
+  "path": "/api/admin/enterprises/**",
   "auth": "required",
   "roles": [
    "admin"
@@ -1298,6 +1378,18 @@
   ]
  },
  {
+  "method": "POST",
+  "path": "/api/plan/workflow/edges",
+  "auth": "required",
+  "roles": []
+ },
+ {
+  "method": "POST",
+  "path": "/api/plan/workflow/nodes",
+  "auth": "required",
+  "roles": []
+ },
+ {
   "method": "GET",
   "path": "/api/settings/voice/info",
   "auth": "required",
@@ -1368,6 +1460,46 @@
   ]
  },
  {
+  "method": "DELETE",
+  "path": "/api/admin/schools/**",
+  "auth": "required",
+  "roles": [
+   "admin"
+  ]
+ },
+ {
+  "method": "GET",
+  "path": "/api/admin/schools/**",
+  "auth": "required",
+  "roles": [
+   "admin"
+  ]
+ },
+ {
+  "method": "PATCH",
+  "path": "/api/admin/schools/**",
+  "auth": "required",
+  "roles": [
+   "admin"
+  ]
+ },
+ {
+  "method": "POST",
+  "path": "/api/admin/schools/**",
+  "auth": "required",
+  "roles": [
+   "admin"
+  ]
+ },
+ {
+  "method": "PUT",
+  "path": "/api/admin/schools/**",
+  "auth": "required",
+  "roles": [
+   "admin"
+  ]
+ },
+ {
   "method": "GET",
   "path": "/api/auth/qq/callback",
   "auth": "none",
@@ -1378,6 +1510,46 @@
   "path": "/api/auth/qq/exchange",
   "auth": "none",
   "roles": []
+ },
+ {
+  "method": "DELETE",
+  "path": "/api/admin/career/**",
+  "auth": "required",
+  "roles": [
+   "admin"
+  ]
+ },
+ {
+  "method": "GET",
+  "path": "/api/admin/career/**",
+  "auth": "required",
+  "roles": [
+   "admin"
+  ]
+ },
+ {
+  "method": "PATCH",
+  "path": "/api/admin/career/**",
+  "auth": "required",
+  "roles": [
+   "admin"
+  ]
+ },
+ {
+  "method": "POST",
+  "path": "/api/admin/career/**",
+  "auth": "required",
+  "roles": [
+   "admin"
+  ]
+ },
+ {
+  "method": "PUT",
+  "path": "/api/admin/career/**",
+  "auth": "required",
+  "roles": [
+   "admin"
+  ]
  },
  {
   "method": "POST",
@@ -2382,7 +2554,7 @@
  {
   "method": "GET",
   "path": "/api/campus/announcements",
-  "auth": "none",
+  "auth": "required",
   "roles": []
  },
  {
@@ -2668,7 +2840,7 @@
  {
   "method": "GET",
   "path": "/api/campus/impression",
-  "auth": "none",
+  "auth": "required",
   "roles": []
  },
  {
@@ -3224,6 +3396,51 @@
   "roles": []
  },
  {
+  "method": "DELETE",
+  "path": "/api/enterprise/**",
+  "auth": "required",
+  "roles": [
+   "enterprise",
+   "admin"
+  ]
+ },
+ {
+  "method": "GET",
+  "path": "/api/enterprise/**",
+  "auth": "required",
+  "roles": [
+   "enterprise",
+   "admin"
+  ]
+ },
+ {
+  "method": "PATCH",
+  "path": "/api/enterprise/**",
+  "auth": "required",
+  "roles": [
+   "enterprise",
+   "admin"
+  ]
+ },
+ {
+  "method": "POST",
+  "path": "/api/enterprise/**",
+  "auth": "required",
+  "roles": [
+   "enterprise",
+   "admin"
+  ]
+ },
+ {
+  "method": "PUT",
+  "path": "/api/enterprise/**",
+  "auth": "required",
+  "roles": [
+   "enterprise",
+   "admin"
+  ]
+ },
+ {
   "method": "POST",
   "path": "/api/feeds/refresh",
   "auth": "required",
@@ -3306,6 +3523,12 @@
  {
   "method": "GET",
   "path": "/api/plan/insights",
+  "auth": "required",
+  "roles": []
+ },
+ {
+  "method": "GET",
+  "path": "/api/plan/workflow",
   "auth": "required",
   "roles": []
  },
@@ -3828,6 +4051,12 @@
   "roles": [
    "admin"
   ]
+ },
+ {
+  "method": "GET",
+  "path": "/api/schools",
+  "auth": "none",
+  "roles": []
  },
  {
   "method": "GET",

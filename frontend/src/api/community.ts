@@ -20,6 +20,10 @@ export interface CommunityPost {
   images: string[]
   /** 服务端统一封面：列表与详情同源；null 表示明确使用文字封面 */
   cover_image?: string | null
+  /** 预生成摘要：入库时预热并落库，列表/详情直接读，不必点进详情才抓原文 */
+  summary?: string | null
+  /** 摘要是否由 AI 生成 */
+  summary_ai?: boolean
   circle_id?: number | null
   circle_name?: string | null
 }

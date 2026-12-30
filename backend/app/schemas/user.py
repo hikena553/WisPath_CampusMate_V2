@@ -21,6 +21,10 @@ class UserInfo(BaseModel):
     name: str
     role: str
     college: str | None = None
+    school_id: int | None = None
+    school_name: str | None = None
+    company_name: str | None = None
+    website_url: str | None = None
     avatar: str | None = None
     skills_json: dict[str, Any] | None = None
     gender: str | None = None
@@ -43,6 +47,8 @@ class UserInfo(BaseModel):
     signature: str | None = None
     is_active: bool = True
     last_active_at: datetime | None = None
+    # 阶段三：身份标签 student（在校学生）/ external（校外人员）/ enterprise（企业）
+    identity: str | None = None
 
     model_config = ConfigDict(from_attributes=True)
 
@@ -102,10 +108,13 @@ class RegisterPhoneVerifyRequest(BaseModel):
 
 
 class RegisterRequest(BaseModel):
-    """自助注册：仅支持学生，账号以学号为唯一标识。"""
+    """自助注册（阶段三）：支持学生 / 校外人员 / 企业；学生以学号为账号，其余以手机号为账号。"""
 
     role: str = "student"
-    student_no: str
+    student_no: str = ""
+    # 阶段三：所属学校（学生）/ 企业名称（企业）
+    school_id: int | None = None
+    company_name: str | None = None
     password: str
     name: str
     college_id: int = 0
@@ -132,6 +141,7 @@ class QqAuthorizeOut(BaseModel):
 
 
 class ProfileUpdate(BaseModel):
+    name: str | None = None
     avatar: str | None = None
     gender: str | None = None
     political_status: str | None = None
@@ -146,6 +156,7 @@ class ProfileUpdate(BaseModel):
     class_name: str | None = None
     age: int | None = None
     signature: str | None = None
+    tutor_id: int | None = None
 
 
 class SkillsUpdate(BaseModel):

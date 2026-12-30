@@ -32,6 +32,8 @@ class AdminCertificateOut(CertificateOut):
     student_username: str | None = None
     college: str | None = None
     class_name: str | None = None
+    # AI 预审意见（结构化 dict），未预审时为 None
+    ai_review: dict | None = None
 
 
 class ResumeCreate(BaseModel):

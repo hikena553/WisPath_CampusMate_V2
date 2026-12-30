@@ -2,6 +2,19 @@
   <div class="page-container">
     <input ref="gradeFileRef" type="file" accept=".xlsx,.csv" hidden @change="onGradeFile" />
     <input ref="examFileRef" type="file" accept=".xlsx,.csv" hidden @change="onExamFile" />
+
+    <!-- ══════════ 顶级页签：课程安排 / 培养方案 / 重修意向 / 学习平台 ══════════ -->
+    <div class="page-tabs">
+      <button
+        v-for="t in PAGE_TABS"
+        :key="t.value"
+        class="page-tab"
+        :class="{ active: pageTab === t.value }"
+        @click="switchPageTab(t.value)"
+      >{{ t.label }}</button>
+    </div>
+
+    <template v-if="pageTab === 'courses'">
     <!-- ══════════ 顶级工具栏：单行，标题 + 统计 + 操作（仅总览模式显示） ══════════ -->
     <div v-if="!activeClassId" class="toolbar">
       <div class="toolbar-left">
@@ -276,6 +289,19 @@
     </template>
 
     <!-- 新增/编辑弹窗 -->
+    </template>
+
+    <!-- ══════════ 培养方案 / 重修意向 / 学习平台（原独立页面，页签化整合） ══════════ -->
+    <template v-else-if="pageTab === 'curriculum'">
+      <CurriculumPage embedded />
+    </template>
+    <template v-else-if="pageTab === 'retakes'">
+      <RetakesPage embedded />
+    </template>
+    <template v-else-if="pageTab === 'platforms'">
+      <PlatformsPage embedded />
+    </template>
+
     <el-dialog v-model="dialogVisible" :title="editingCourse ? '编辑课程' : '新增课程'" width="600px" top="6vh">
       <el-form :model="courseForm" label-width="100px">
         <el-form-item label="课程名称" required><el-input v-model="courseForm.name" placeholder="如：高等数学" /></el-form-item>
@@ -634,12 +660,15 @@
 
 <script setup lang="ts">
 import { ref, computed, onMounted, reactive, watch } from 'vue'
-import { useRouter } from 'vue-router'
+import { useRouter, useRoute } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { Trash2, Upload, Plug, Search, ArrowLeft, Plus, Settings } from 'lucide-vue-next'
 import type { College, Major, Course } from '@/types'
 import type { UploadFile, UploadInstance } from 'element-plus'
 import { getColleges, getMajors } from '@/api/organization'
+import CurriculumPage from './CurriculumPage.vue'
+import RetakesPage from './RetakesPage.vue'
+import PlatformsPage from './PlatformsPage.vue'
 import {
   adminGetCourses, adminCreateCourse, adminUpdateCourse, adminDeleteCourse,
   adminGetSemesters, adminImportCourses, adminGetCoursesSummary,
@@ -655,6 +684,7 @@ import {
 
 // ─── 组织数据 ─────────────────────────────────────────────
 const router = useRouter()
+const route = useRoute()
 const colleges = ref<College[]>([])
 const majors = ref<Major[]>([])
 const semesters = ref<{ value: string; label: string }[]>([])
@@ -671,6 +701,27 @@ const loadingSummary = ref(false)
 
 // ─── 详情模式 ─────────────────────────────────────────────
 const activeClassId = ref<number | null>(null)
+
+// ─── 顶级页签：课程安排 / 培养方案 / 重修意向 / 学习平台 ───
+const PAGE_TABS = [
+  { value: 'courses', label: '课程安排' },
+  { value: 'curriculum', label: '培养方案' },
+  { value: 'retakes', label: '重修意向' },
+  { value: 'platforms', label: '学习平台' },
+] as const
+type PageTab = (typeof PAGE_TABS)[number]['value']
+
+function resolveInitialPageTab(): PageTab {
+  const v = route.query.tab
+  return PAGE_TABS.some((t) => t.value === v) ? (v as PageTab) : 'courses'
+}
+
+const pageTab = ref<PageTab>(resolveInitialPageTab())
+
+function switchPageTab(v: PageTab) {
+  pageTab.value = v
+  router.replace({ query: v === 'courses' ? {} : { tab: v } })
+}
 const courses = ref<Course[]>([])
 const loadingCourses = ref(false)
 
@@ -1530,6 +1581,19 @@ onMounted(async () => {
 </script>
 
 <style scoped>
+/* ══════════ 顶级页签：课程安排 / 培养方案 / 重修意向 / 学习平台 ══════════ */
+.page-tabs {
+  display: inline-flex; gap: 4px; padding: 4px; margin-bottom: 12px;
+  background: #f1f5f9; border-radius: 10px;
+}
+.page-tab {
+  padding: 6px 16px; border: 0; border-radius: 8px; background: transparent;
+  color: #64748b; font-family: inherit; font-size: 13px; cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+.page-tab:hover { color: #2563eb; }
+.page-tab.active { background: #fff; color: #111318; font-weight: 600; box-shadow: 0 1px 3px rgba(15, 23, 42, 0.08); }
+
 /* ══════════ 顶级工具栏：紧凑单行 ══════════ */
 .toolbar {
   display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;

@@ -23,10 +23,12 @@ from typing import Any
 from sqlalchemy.orm import Session
 
 from app.models.academic import Course, Exam, Grade
+from app.models.career import JobApplication
 from app.models.conversation import Conversation
+from app.models.emotion import EmotionRecord
 from app.models.growth import GrowthRecord
 from app.models.leave import LeaveRequest, LeaveStatus
-from app.models.plan import PlanTask, StudyPlan, TaskStatus
+from app.models.plan import PlanCheckin, PlanStatus, PlanTask, StudyPlan, TaskStatus
 from app.models.profile import StudentProfileSnapshot
 from app.models.user import User
 from app.services.academic_calendar import (
@@ -107,6 +109,12 @@ class StudentSignals:
 
     # ── 互动活跃度 ──
     inactive_days: int | None = None
+
+    # ── 阶段五：情绪 / 计划停滞 / 投递无进展 ──
+    negative_emotion_days: int = 0          # 近 3 天中出现负向情绪的天数
+    latest_negative_emotion: str = ""       # 最近一条负向情绪标签
+    plan_stalled_days: int | None = None    # 进行中计划连续无打卡天数
+    stalled_applications: list[dict[str, Any]] = field(default_factory=list)
 
 
 # ═══════════════════════════════════════════════════════════
@@ -368,6 +376,86 @@ def _load_activity(db: Session, student: User, sig: StudentSignals, snapshot_ina
             logger.warning("画像 inactive_days 非法，已忽略: %r", snapshot_inactive)
 
 
+NEGATIVE_EMOTIONS = {"sad", "angry", "fearful", "disgusted"}
+EMOTION_NEGATIVE_WINDOW_DAYS = 3
+PLAN_STALL_DAYS = 5
+APPLICATION_STALL_DAYS = 5
+
+
+def _load_emotions(db: Session, student: User, sig: StudentSignals) -> None:
+    """近 3 天负向情绪天数（连续低落提醒的信号源）。"""
+    today = date.today()
+    since = datetime.combine(today - timedelta(days=EMOTION_NEGATIVE_WINDOW_DAYS - 1), time.min)
+    rows = (
+        db.query(EmotionRecord)
+        .filter(
+            EmotionRecord.user_id == student.id,
+            EmotionRecord.created_at >= since,
+            EmotionRecord.emotion.in_(NEGATIVE_EMOTIONS),
+        )
+        .order_by(EmotionRecord.created_at.desc())
+        .all()
+    )
+    if not rows:
+        return
+    sig.negative_emotion_days = len({(r.created_at.date() if r.created_at else today) for r in rows})
+    sig.latest_negative_emotion = rows[0].emotion or ""
+
+
+def _load_plan_progress(db: Session, student: User, sig: StudentSignals) -> None:
+    """进行中计划连续无打卡天数（有未完成任务且 ≥5 天没打卡才算停滞）。"""
+    plan = (
+        db.query(StudyPlan)
+        .filter(StudyPlan.student_id == student.id, StudyPlan.status == PlanStatus.ACTIVE)
+        .order_by(StudyPlan.id.desc())
+        .first()
+    )
+    if not plan:
+        return
+    open_task = (
+        db.query(PlanTask)
+        .filter(PlanTask.plan_id == plan.id, PlanTask.status != TaskStatus.DONE)
+        .first()
+    )
+    if not open_task:
+        return
+    last_checkin = (
+        db.query(PlanCheckin)
+        .filter(PlanCheckin.plan_id == plan.id)
+        .order_by(PlanCheckin.check_date.desc())
+        .first()
+    )
+    anchor = last_checkin.check_date if last_checkin else (plan.start_date or plan.created_at.date())
+    if anchor is None:
+        return
+    days = (date.today() - anchor).days
+    if days >= PLAN_STALL_DAYS:
+        sig.plan_stalled_days = days
+
+
+def _load_applications(db: Session, student: User, sig: StudentSignals) -> None:
+    """停在「待投递」超过 5 天的投递任务（投递无进展提醒）。"""
+    cutoff = datetime.now() - timedelta(days=APPLICATION_STALL_DAYS)
+    rows = (
+        db.query(JobApplication)
+        .filter(
+            JobApplication.user_id == student.id,
+            JobApplication.status == "todo",
+            JobApplication.created_at <= cutoff,
+        )
+        .order_by(JobApplication.created_at.asc())
+        .limit(5)
+        .all()
+    )
+    for a in rows:
+        sig.stalled_applications.append({
+            "job_title": a.job_title,
+            "platform_name": a.platform_name,
+            "company": a.company or "",
+            "days": max(0, (datetime.now() - a.created_at).days) if a.created_at else 0,
+        })
+
+
 # ═══════════════════════════════════════════════════════════
 # 入口
 # ═══════════════════════════════════════════════════════════
@@ -407,6 +495,9 @@ def gather_signals(db: Session, student: User, full: bool = True) -> StudentSign
         ("待办", _load_todos),
         ("请假", _load_leaves),
         ("成长档案", _load_growth),
+        ("情绪", _load_emotions),
+        ("计划进度", _load_plan_progress),
+        ("投递进展", _load_applications),
     ):
         try:
             loader(db, student, sig)

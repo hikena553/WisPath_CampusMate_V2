@@ -47,7 +47,7 @@
         </h1>
 
         <p class="hero-sub">
-          把校园资讯、学业记录与 AI 陪伴装进口袋。<br />
+          把资讯中心、学业记录与 AI 陪伴装进口袋。<br />
           学生通过移动客户端使用校园服务，管理员通过网页控制台管理全站。
         </p>
 
@@ -425,7 +425,7 @@ const roles: Role[] = [
     tag: 'STUDENT',
     name: '学生端',
     desc: '把校园生活装进口袋，让每一次进步都有迹可循。',
-    points: ['AI 对话与校园问答', '课表、成绩与 GPA 查询', '成长档案、作品集与技能标签', '请假、证明等办事服务'],
+    points: ['AI 对话与校园问答', '课表、成绩与 GPA 查询', '成长档案、作品集与技能标签', '审批申请、证明办理'],
     preview: {
       device: 'phone',
       tag: '学生端 · 移动客户端',
@@ -433,10 +433,10 @@ const roles: Role[] = [
       desc: '问 AI、看课表、查成绩、记成长，学生端的日常都在这台手机里完成。',
       slides: [
         { src: shot('student-home.png'), label: 'AI 对话', caption: '和绵小城聊天，课表、待办与校园服务一句话问清楚。' },
-        { src: shot('student-schedule.png'), label: '学业中心', caption: '今日学业、心情记录与待办，在一个页面里收拢。' },
+        { src: shot('student-schedule.png'), label: 'CAP管理', caption: '今日计划、心情记录与待办，在一个页面里收拢。' },
         { src: shot('student-grades.png'), label: '成绩分析', caption: '学分绩点、排名与学期趋势，一眼看到自己的位置。' },
         { src: shot('student-growth.png'), label: '成长轨迹', caption: '课程、竞赛与实践，沉淀成可回溯的成长档案。' },
-        { src: shot('student-campus.png'), label: '校园资讯', caption: '校内通知、教学动态与学院新闻，实时更新。' },
+        { src: shot('student-campus.png'), label: '资讯中心', caption: '校内通知、教学动态与学院新闻，实时更新。' },
       ],
     },
   },
@@ -523,7 +523,7 @@ const faqs = [
   },
   {
     q: '支持 iOS 设备吗？',
-    a: '当前提供 Android 安装包；iOS 设备可先通过网页端使用校园资讯、学业查询等主要功能。',
+    a: '当前提供 Android 安装包；iOS 设备可先通过网页端使用资讯中心、学业查询等主要功能。',
   },
   {
     q: '忘记密码怎么办？',

@@ -9,15 +9,31 @@
       <template v-if="step === 'role'">
         <header class="reg-head">
           <h1>选择身份</h1>
-          <p>请先确认你的校园身份，填写对应的注册信息</p>
+          <p>请先确认你的身份，填写对应的注册信息</p>
         </header>
 
         <div class="role-list">
-          <button type="button" class="role-card" @click="chooseRole('student')">
+          <button type="button" class="role-card" data-role="student" @click="chooseRole('student')">
             <span class="role-icon">学</span>
             <span class="role-text">
               <strong>学生</strong>
-              <span>使用学号注册，需选择学院与专业</span>
+              <span>使用学号注册，选择所在学校与学历</span>
+            </span>
+            <span class="role-arrow">›</span>
+          </button>
+          <button type="button" class="role-card" data-role="external" @click="chooseRole('external')">
+            <span class="role-icon">访</span>
+            <span class="role-text">
+              <strong>校外人员</strong>
+              <span>手机号注册，查看通用资讯与公开内容</span>
+            </span>
+            <span class="role-arrow">›</span>
+          </button>
+          <button type="button" class="role-card" data-role="enterprise" @click="chooseRole('enterprise')">
+            <span class="role-icon">企</span>
+            <span class="role-text">
+              <strong>企业</strong>
+              <span>用人单位注册，查看投递与外派合作</span>
             </span>
             <span class="role-arrow">›</span>
           </button>
@@ -31,16 +47,13 @@
       <!-- 第二步：填写注册信息 -->
       <template v-else>
         <header class="reg-head">
-          <h1>学生注册</h1>
-          <p>
-            学号作为登录账号，需补全学院、专业与手机号、QQ 号{{
-              thirdPartyAuthEnabled ? '，并完成手机号或 QQ 真实验证' : ''
-            }}
-          </p>
+          <button type="button" class="role-back" @click="backToRole">‹ 切换身份</button>
+          <h1>{{ roleLabel }}注册</h1>
+          <p>{{ roleDesc }}</p>
         </header>
 
         <form class="reg-form" @submit.prevent="handleSubmit">
-          <div class="field">
+          <div v-if="form.role === 'student'" class="field">
             <label class="field-label" for="reg-account">学号 <i class="req">*</i></label>
             <input
               id="reg-account"
@@ -53,13 +66,23 @@
             />
           </div>
           <div class="field">
-            <label class="field-label" for="reg-name">姓名 <i class="req">*</i></label>
+            <label class="field-label" for="reg-name">{{ form.role === 'enterprise' ? '联系人姓名' : '姓名' }} <i class="req">*</i></label>
             <input
               id="reg-name"
               v-model.trim="form.name"
               type="text"
               maxlength="20"
-              placeholder="请输入真实姓名"
+              :placeholder="form.role === 'enterprise' ? '请输入招聘联系人姓名' : '请输入真实姓名'"
+            />
+          </div>
+          <div v-if="form.role === 'enterprise'" class="field">
+            <label class="field-label" for="reg-company">企业名称 <i class="req">*</i></label>
+            <input
+              id="reg-company"
+              v-model.trim="form.companyName"
+              type="text"
+              maxlength="60"
+              placeholder="请输入企业全称，如：绵阳某某科技有限公司"
             />
           </div>
           <div class="field">
@@ -167,65 +190,94 @@
             </div>
           </div>
 
-          <div class="field">
-            <label class="field-label">学院 <i class="req">*</i></label>
-            <RegSelect
-              v-model="form.collegeId"
-              :options="collegeOptions"
-              placeholder="选择学院"
-              @change="onCollegeChange"
-            />
-          </div>
-
-          <div class="field">
-            <label class="field-label">专业 <i class="req">*</i></label>
-            <RegSelect
-              v-model="form.majorId"
-              :options="majorOptions"
-              :disabled="!form.collegeId"
-              :placeholder="form.collegeId ? '选择专业' : '请先选择学院'"
-              @change="onMajorChange"
-            />
-          </div>
-
-          <div class="field">
-            <label class="field-label">班级</label>
-            <RegSelect
-              v-model="form.classGroupId"
-              :options="classOptions"
-              :disabled="!form.majorId"
-              :placeholder="form.majorId ? '选择班级（可稍后由管理员分配）' : '请先选择专业'"
-            />
-          </div>
-
-          <div class="field-row">
+          <template v-if="form.role === 'student'">
             <div class="field">
-              <label class="field-label">年级</label>
-              <input v-model.trim="form.grade" type="text" maxlength="20" placeholder="如 2024级" />
+              <label class="field-label">学校 <i class="req">*</i></label>
+              <RegSelect
+                v-model="form.schoolId"
+                :options="schoolOptions"
+                placeholder="选择所在学校"
+                @change="onSchoolChange"
+              />
+            </div>
+
+            <template v-if="selectedSchool?.has_org">
+              <div class="field">
+                <label class="field-label">学院 <i class="req">*</i></label>
+                <RegSelect
+                  v-model="form.collegeId"
+                  :options="collegeOptions"
+                  placeholder="选择学院"
+                  @change="onCollegeChange"
+                />
+              </div>
+
+              <div class="field">
+                <label class="field-label">专业 <i class="req">*</i></label>
+                <RegSelect
+                  v-model="form.majorId"
+                  :options="majorOptions"
+                  :disabled="!form.collegeId"
+                  :placeholder="form.collegeId ? '选择专业' : '请先选择学院'"
+                  @change="onMajorChange"
+                />
+              </div>
+
+              <div class="field">
+                <label class="field-label">班级</label>
+                <RegSelect
+                  v-model="form.classGroupId"
+                  :options="classOptions"
+                  :disabled="!form.majorId"
+                  :placeholder="form.majorId ? '选择班级（可稍后由管理员分配）' : '请先选择专业'"
+                />
+              </div>
+
+              <div class="field">
+                <label class="field-label">年级</label>
+                <input v-model.trim="form.grade" type="text" maxlength="20" placeholder="如 2024级" />
+              </div>
+            </template>
+            <p v-else-if="selectedSchool" class="role-tip">
+              该校暂未维护院系数据，注册时无需选择学院与专业，可在个人中心补充。
+            </p>
+          </template>
+
+          <div v-if="form.role !== 'enterprise'" class="field">
+            <label class="field-label">学历 <i class="req">*</i></label>
+            <RegSelect
+              v-model="educationIndex"
+              :options="educationOptions"
+              placeholder="选择学历"
+            />
+          </div>
+
+          <p v-if="form.role === 'external'" class="role-tip">
+            校外人员使用手机号作为登录账号，仅可查看通用资讯与公开内容。
+          </p>
+
+          <template v-if="form.role === 'student'">
+            <div class="field">
+              <label class="field-label">学习兴趣 <em class="opt">选填</em></label>
+              <input v-model.trim="form.interestsText" type="text" maxlength="200" placeholder="用逗号分隔，如 Python, 前端开发, 人工智能" />
             </div>
             <div class="field">
-              <label class="field-label">学历</label>
-              <input v-model.trim="form.education" type="text" maxlength="20" placeholder="本科 / 专科 / 研究生" />
+              <label class="field-label">短期目标 <em class="opt">选填</em></label>
+              <input v-model.trim="form.shortGoal" type="text" maxlength="200" placeholder="例如：本学期通过英语四级" />
             </div>
-          </div>
-
-          <div class="field">
-            <label class="field-label">学习兴趣 <em class="opt">选填</em></label>
-            <input v-model.trim="form.interestsText" type="text" maxlength="200" placeholder="用逗号分隔，如 Python, 前端开发, 人工智能" />
-          </div>
-          <div class="field">
-            <label class="field-label">短期目标 <em class="opt">选填</em></label>
-            <input v-model.trim="form.shortGoal" type="text" maxlength="200" placeholder="例如：本学期通过英语四级" />
-          </div>
-          <div class="field">
-            <label class="field-label">长期目标 <em class="opt">选填</em></label>
-            <input v-model.trim="form.longGoal" type="text" maxlength="200" placeholder="例如：毕业后进入互联网公司做后端开发" />
-          </div>
+            <div class="field">
+              <label class="field-label">长期目标 <em class="opt">选填</em></label>
+              <input v-model.trim="form.longGoal" type="text" maxlength="200" placeholder="例如：毕业后进入互联网公司做后端开发" />
+            </div>
+          </template>
 
         <!-- 短信与 QQ 互联申请中：直接收集手机号、QQ 号 -->
-        <template v-if="!thirdPartyAuthEnabled">
+        <template v-if="!thirdPartyAuthEnabled || form.role !== 'student'">
           <div class="field">
-            <label class="field-label" for="reg-phone">手机号 <i class="req">*</i></label>
+            <label class="field-label" for="reg-phone">
+              手机号 <i class="req">*</i>
+              <em v-if="form.role !== 'student'" class="opt">将作为登录账号</em>
+            </label>
             <input
               id="reg-phone"
               v-model.trim="form.phone"
@@ -237,14 +289,17 @@
             />
           </div>
           <div class="field">
-            <label class="field-label" for="reg-qq">QQ 号 <i class="req">*</i></label>
+            <label class="field-label" for="reg-qq">
+              QQ 号 <i v-if="form.role === 'student'" class="req">*</i>
+              <em v-else class="opt">选填</em>
+            </label>
             <input
               id="reg-qq"
               v-model.trim="form.qq"
               type="text"
               inputmode="numeric"
               maxlength="12"
-              placeholder="必填，用于找回密码"
+              :placeholder="form.role === 'student' ? '必填，用于找回密码' : '选填，用于找回密码'"
             />
           </div>
           <div class="field">
@@ -405,6 +460,7 @@ import {
   sendRegisterSms,
   verifyRegisterPhone,
   type RegisterOptions,
+  type RegisterRole,
 } from '@/api/auth'
 import { useAuthStore } from '@/stores/auth'
 import { saveQuickAccountFromLogin } from '@/utils/quickLogin'
@@ -418,14 +474,22 @@ const router = useRouter()
 const auth = useAuthStore()
 /** 第三方登录开关（短信 / QQ 互联申请期间关闭，注册页改为直接填写手机号、QQ 号） */
 const thirdPartyAuthEnabled = THIRD_PARTY_AUTH_ENABLED
-/** 未走短信 / QQ 票据验证时，提交注册需图形验证码防刷 */
-const captchaRequired = computed(() => !thirdPartyAuthEnabled)
+/** 未走短信 / QQ 票据验证时（含校外 / 企业身份），提交注册需图形验证码防刷 */
+const captchaRequired = computed(() => !thirdPartyAuthEnabled || form.role !== 'student')
 
-const options = ref<RegisterOptions>({ colleges: [], majors: [], tutors: [] })
-/** 注册流程：教师端已下线，直接进入学生信息填写 */
-const step = ref<'role' | 'form'>('form')
+const options = ref<RegisterOptions>({
+  colleges: [],
+  majors: [],
+  tutors: [],
+  schools: [],
+  educations: ['研究生', '本科', '专科'],
+})
+/** 注册流程：先选择身份（学生 / 校外人员 / 企业）再填写信息 */
+const step = ref<'role' | 'form'>('role')
 const form = reactive({
-  role: 'student' as 'student',
+  role: 'student' as RegisterRole,
+  companyName: '',
+  schoolId: 0,
   studentNo: '',
   name: '',
   password: '',
@@ -444,8 +508,30 @@ const form = reactive({
   qq: '',
 })
 
-/** 当前身份对应的账号称谓 */
-const accountLabel = '学号'
+/** 当前身份对应的角色称谓 */
+const roleLabel = computed(() => ({ student: '学生', external: '校外人员', enterprise: '企业' }[form.role]))
+const roleDesc = computed(() => {
+  if (form.role === 'enterprise') return '使用手机号作为登录账号，填写企业名称与联系人信息后即可进入企业工作台'
+  if (form.role === 'external') return '使用手机号作为登录账号，注册后仅可查看通用资讯与公开内容'
+  return `学号作为登录账号，需选择学校与学历${selectedSchool.value?.has_org ? '，并补全学院与专业' : ''}，填写手机号与 QQ 号`
+})
+const selectedSchool = computed(() => (options.value.schools || []).find((s) => s.id === form.schoolId) || null)
+const schoolOptions = computed(() =>
+  (options.value.schools || []).map((s) => ({
+    id: s.id,
+    label: s.city ? `${s.name}（${s.city}）` : s.name,
+  })),
+)
+const educationList = computed(() =>
+  options.value.educations && options.value.educations.length ? options.value.educations : ['研究生', '本科', '专科'],
+)
+const educationOptions = computed(() => educationList.value.map((e, i) => ({ id: i + 1, label: e })))
+const educationIndex = computed({
+  get: () => Math.max(1, educationList.value.indexOf(form.education) + 1),
+  set: (v: number) => {
+    form.education = educationList.value[v - 1] || '本科'
+  },
+})
 
 const verifyMode = ref<'phone' | 'qq'>('phone')
 /** 密码默认掩码显示，可切换明文查看 */
@@ -486,12 +572,31 @@ function goLogin() {
   router.replace('/login')
 }
 
-/** 选择身份后进入注册信息填写（仅学生） */
-function chooseRole(role: 'student') {
+/** 选择身份后进入注册信息填写 */
+function chooseRole(role: RegisterRole) {
   form.role = role
   step.value = 'form'
   formError.value = ''
   hint.value = ''
+  if (role === 'student' && !form.schoolId && schoolOptions.value.length) {
+    const org = (options.value.schools || []).find((s) => s.has_org) || options.value.schools?.[0]
+    if (org) form.schoolId = org.id
+  }
+}
+
+function backToRole() {
+  step.value = 'role'
+  formError.value = ''
+  hint.value = ''
+}
+
+function onSchoolChange() {
+  if (!selectedSchool.value?.has_org) {
+    form.collegeId = 0
+    form.majorId = 0
+    form.classGroupId = 0
+    form.tutorId = 0
+  }
 }
 
 function onCollegeChange() {
@@ -506,9 +611,21 @@ function onMajorChange() {
 
 async function loadOptions() {
   try {
-    options.value = await getRegisterOptions()
+    const res = await getRegisterOptions()
+    options.value = {
+      ...res,
+      schools: res.schools || [],
+      educations: res.educations && res.educations.length ? res.educations : ['研究生', '本科', '专科'],
+    }
+    if (!form.schoolId && options.value.schools && options.value.schools.length) {
+      const org = options.value.schools.find((s) => s.has_org) || options.value.schools[0]
+      form.schoolId = org.id
+    }
+    if (!educationList.value.includes(form.education)) {
+      form.education = educationList.value.includes('本科') ? '本科' : educationList.value[0]
+    }
   } catch {
-    formError.value = '学院、专业、导师信息加载失败，请稍后刷新重试'
+    formError.value = '学院、专业、学校信息加载失败，请稍后刷新重试'
   }
 }
 
@@ -594,6 +711,8 @@ function saveDraft() {
       DRAFT_KEY,
       JSON.stringify({
         role: form.role,
+        companyName: form.companyName,
+        schoolId: form.schoolId,
         studentNo: form.studentNo,
         name: form.name,
         collegeId: form.collegeId,
@@ -619,7 +738,10 @@ function restoreDraft() {
     const raw = sessionStorage.getItem(DRAFT_KEY)
     if (!raw) return
     const draft = JSON.parse(raw)
-    form.role = 'student'
+    const savedRole = draft.role
+    form.role = savedRole === 'student' || savedRole === 'external' || savedRole === 'enterprise' ? savedRole : 'student'
+    form.companyName = draft.companyName || ''
+    form.schoolId = draft.schoolId || 0
     form.studentNo = draft.studentNo || ''
     form.name = draft.name || ''
     form.collegeId = draft.collegeId || 0
@@ -654,23 +776,34 @@ async function handleQqAuth() {
 }
 
 function validate(): string {
-  if (!/^\d{5,15}$/.test(form.studentNo)) return `${accountLabel}必须为 5-15 位数字`
+  if (form.role === 'student') {
+    if (!/^\d{5,15}$/.test(form.studentNo)) return '学号必须为 5-15 位数字'
+    if (!form.schoolId) return '请选择学校'
+    if (selectedSchool.value?.has_org) {
+      if (!form.collegeId) return '请选择学院'
+      if (!form.majorId) return '请选择专业'
+    }
+  }
   if (!/^(?=.*[A-Za-z])(?=.*[0-9])[\x21-\x7e]{8,20}$/.test(form.password)) {
     return '密码需为 8-20 位，且同时包含字母和数字'
   }
   if (form.password !== form.confirm) return '两次输入的密码不一致'
-  if (form.name.trim().length < 2) return '请填写真实姓名'
-  if (!form.collegeId) return '请选择学院'
-  if (!form.majorId) return '请选择专业'
-  if (thirdPartyAuthEnabled) {
+  if (form.name.trim().length < 2) return form.role === 'enterprise' ? '请填写联系人姓名' : '请填写真实姓名'
+  if (form.role === 'enterprise') {
+    const company = form.companyName.trim()
+    if (company.length < 2 || company.length > 60) return '请填写 2-60 个字的企业名称'
+  } else if (!educationList.value.includes(form.education)) {
+    return '请选择学历'
+  }
+  if (form.role === 'student' && thirdPartyAuthEnabled) {
     if (verifyMode.value === 'phone' && !phoneTicket.value) return '请先完成手机号验证'
     if (verifyMode.value === 'qq' && !qqTicket.value) return '请先完成 QQ 授权'
     if (!form.qq) return '请填写 QQ 号'
     if (!/^\d{5,12}$/.test(form.qq)) return 'QQ 号格式不正确'
   } else {
     if (!/^1[3-9]\d{9}$/.test(form.phone)) return '请输入正确的 11 位手机号'
-    if (!form.qq) return '请填写 QQ 号'
-    if (!/^\d{5,12}$/.test(form.qq)) return '请填写有效的 QQ 号（5-12 位数字）'
+    if (form.role === 'student' && !form.qq) return '请填写 QQ 号'
+    if (form.qq && !/^\d{5,12}$/.test(form.qq)) return '请填写有效的 QQ 号（5-12 位数字）'
     if (!captchaCode.value.trim()) return '请输入图形验证码'
   }
   return ''
@@ -685,28 +818,35 @@ async function handleSubmit() {
     return
   }
   submitting.value = true
+  const isStudent = form.role === 'student'
+  const needOrg = isStudent && !!selectedSchool.value?.has_org
+  const directMode = !thirdPartyAuthEnabled || !isStudent
   try {
     const res: any = await registerApi({
-      role: 'student',
-      student_no: form.studentNo,
+      role: form.role,
+      student_no: isStudent ? form.studentNo : undefined,
+      school_id: isStudent ? form.schoolId : null,
+      company_name: form.role === 'enterprise' ? form.companyName.trim() : undefined,
       password: form.password,
       name: form.name.trim(),
-      college_id: form.collegeId,
-      major_id: form.majorId,
-      class_group_id: form.classGroupId || 0,
+      college_id: needOrg ? form.collegeId : 0,
+      major_id: needOrg ? form.majorId : 0,
+      class_group_id: needOrg ? form.classGroupId || 0 : 0,
       tutor_id: 0,
-      grade: form.grade || null,
-      education: form.education || null,
-      interests: form.interestsText
-        .split(/[,，、\s]+/)
-        .map(x => x.trim())
-        .filter(Boolean),
-      short_term_goal: form.shortGoal || null,
-      long_term_goal: form.longGoal || null,
-      phone: thirdPartyAuthEnabled ? phoneVerifiedPhone.value || null : form.phone,
+      grade: isStudent && needOrg ? form.grade || null : null,
+      education: form.role === 'enterprise' ? null : form.education,
+      interests: isStudent
+        ? form.interestsText
+            .split(/[,，、\s]+/)
+            .map(x => x.trim())
+            .filter(Boolean)
+        : [],
+      short_term_goal: isStudent ? form.shortGoal || null : null,
+      long_term_goal: isStudent ? form.longGoal || null : null,
+      phone: directMode ? form.phone : phoneVerifiedPhone.value || null,
       qq: form.qq || null,
-      phone_ticket: thirdPartyAuthEnabled ? phoneTicket.value || null : null,
-      qq_ticket: thirdPartyAuthEnabled ? qqTicket.value || null : null,
+      phone_ticket: !directMode ? phoneTicket.value || null : null,
+      qq_ticket: !directMode ? qqTicket.value || null : null,
       // 图形验证码一次性使用，后端校验失败时需刷新重填
       captcha_id: captchaRequired.value ? captchaId.value : undefined,
       captcha_code: captchaRequired.value ? captchaCode.value : undefined,
@@ -715,8 +855,8 @@ async function handleSubmit() {
     auth.login(res.access_token, res.user)
     saveQuickAccountFromLogin(res)
     sessionStorage.removeItem(DRAFT_KEY)
-    ElMessage.success('注册成功，正在进入校园空间')
-    router.replace('/student')
+    ElMessage.success(form.role === 'enterprise' ? '注册成功，正在进入企业工作台' : '注册成功，正在进入校园空间')
+    router.replace(form.role === 'enterprise' ? '/enterprise' : '/student')
   } catch (e: any) {
     formError.value = e?.response?.data?.detail || '注册失败，请稍后重试'
     if (captchaRequired.value) await loadCaptcha()
@@ -733,6 +873,7 @@ onMounted(async () => {
     qqNickname.value = nickname
     verifyMode.value = 'qq'
     restoreDraft()
+    form.role = 'student'
     step.value = 'form'
   }
   if (thirdPartyAuthEnabled && route.query.error === 'qq_occupied') {
@@ -1206,5 +1347,29 @@ onBeforeUnmount(() => {
   .reg-back {
     margin-bottom: 10px;
   }
+}
+
+.role-back {
+  border: 0;
+  background: transparent;
+  padding: 0;
+  margin-bottom: 8px;
+  font-size: 13px;
+  color: #6b7280;
+  cursor: pointer;
+}
+
+.role-back:hover {
+  color: #5b8def;
+}
+
+.role-tip {
+  margin: 0 0 14px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: #f5f7fb;
+  color: #6b7280;
+  font-size: 12.5px;
+  line-height: 1.6;
 }
 </style>

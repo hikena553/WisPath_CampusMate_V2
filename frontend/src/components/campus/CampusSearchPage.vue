@@ -6,7 +6,7 @@
        统一交给脚本里的 onKeydown。 -->
   <SubPageShell
     v-model="visible"
-    aria-label="搜索校园资讯"
+    aria-label="搜索资讯中心"
     :close-on-esc="false"
     @after-leave="emit('closed')"
   >
@@ -214,7 +214,7 @@
                 class="csp-input"
                 type="search"
                 enterkeyhint="search"
-                placeholder="搜索校园资讯"
+                placeholder="搜索资讯中心"
                 @keyup.enter="runSearch"
               />
               <!-- 结果页的 × 只清空输入框，不退层：结果留在这里，等用户敲下一个词 -->
@@ -396,7 +396,7 @@ let knowledgeReqId = 0
 /** 占位符兜底文案：资讯池还没到位（或一条帖子都没有）时才显示。
  * 正常情况下输入框里显示的是「热度最高的那条帖子标题」——见「热榜」段的 placeholderFull。
  * 实际渲染值由 fitPlaceholder() 按可用宽度裁好（窄屏补「…」）。 */
-const PLACEHOLDER_FALLBACK = '搜索校园资讯，如：放假通知'
+const PLACEHOLDER_FALLBACK = '搜索资讯中心，如：放假通知'
 const placeholder = ref(PLACEHOLDER_FALLBACK)
 const ELLIPSIS = '…'
 let measureCtx: CanvasRenderingContext2D | null = null

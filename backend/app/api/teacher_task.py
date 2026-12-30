@@ -91,6 +91,11 @@ def update_task(
         teacher_task_service.update_task(db, task, payload.model_dump(exclude_unset=True))
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc))
+    # 办结 → 关怀类成长留痕（任务未关联学生时自动跳过），旁路失败不影响办结
+    if task.status.value == "done":
+        from app.services.growth_sync import sync_task_done
+        sync_task_done(db, task)
+        db.commit()
     # 办结/改期都会影响「本周办结」「逾期」「今日待跟进」
     realtime_hub.publish(user.id, ["teacher-tasks", "teacher-dashboard"])
     return teacher_task_service.serialize_one(db, task)

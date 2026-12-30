@@ -374,3 +374,92 @@ def _query_my_help_requests(db: Session, args: dict, user: User) -> dict:
             for r in records
         ],
     }
+
+
+# ============ 阶段五：材料档案查询 / 意见反馈提交 ============
+
+_MATERIAL_CATEGORY_LABELS = {
+    "identity": "证件",
+    "statement": "证明",
+    "grade": "成绩单",
+    "register": "学籍",
+    "other": "其他",
+}
+_MATERIAL_STATUS_LABELS = {
+    "pending": "归档中（待审核）",
+    "approved": "已归档",
+    "rejected": "未通过",
+}
+
+
+def _query_materials(db: Session, args: dict, user: User) -> dict:
+    """查询学生自己的材料档案（证件 / 证明 / 成绩单 / 学籍等）。"""
+    from app.models.material import MaterialArchive
+
+    category = (args.get("category") or "").strip().lower()
+    status = (args.get("status") or "").strip().lower()
+    query = db.query(MaterialArchive).filter(MaterialArchive.student_id == user.id)
+    if category and category != "all":
+        query = query.filter(MaterialArchive.category == category.upper())
+    if status and status in _MATERIAL_STATUS_LABELS:
+        query = query.filter(MaterialArchive.status == status.upper())
+    rows = query.order_by(MaterialArchive.created_at.desc(), MaterialArchive.id.desc()).limit(20).all()
+    items = [
+        {
+            "id": m.id,
+            "title": m.title,
+            "category": _MATERIAL_CATEGORY_LABELS.get(safe_enum_str(m.category), safe_enum_str(m.category)),
+            "status": _MATERIAL_STATUS_LABELS.get(safe_enum_str(m.status), safe_enum_str(m.status)),
+            "file_name": m.file_name or "",
+            "reject_reason": m.reject_reason or "",
+            "created_at": m.created_at.strftime("%Y-%m-%d") if m.created_at else "",
+        }
+        for m in rows
+    ]
+    return {
+        "success": True,
+        "total": len(items),
+        "materials": items,
+        "message": (
+            f"你的材料档案里共有 {len(items)} 份材料，可在「材料档案」页查看与上传。"
+            if items else "材料档案里还没有材料，可到「材料档案」页上传录取通知书、成绩单、在读证明等归档。"
+        ),
+    }
+
+
+def _submit_feedback(db: Session, args: dict, user: User) -> dict:
+    """代学生提交一条意见反馈（类型 / 标题 / 内容 / 联系方式）。"""
+    from app.models.feedback import Feedback, FeedbackStatus, FeedbackType
+
+    title = (args.get("title") or "").strip()[:200]
+    content = (args.get("content") or "").strip()
+    ftype_raw = (args.get("type") or "other").strip().lower()
+    if not content:
+        return {"success": False, "message": "请先说明你要反馈的具体内容。"}
+    if not title:
+        title = content[:30] + ("…" if len(content) > 30 else "")
+    type_map = {
+        "bug": FeedbackType.BUG, "feature": FeedbackType.FEATURE,
+        "complaint": FeedbackType.COMPLAINT, "other": FeedbackType.OTHER,
+    }
+    ftype = type_map.get(ftype_raw, FeedbackType.OTHER)
+    row = Feedback(
+        user_id=user.id,
+        type=ftype,
+        title=title,
+        content=content[:2000],
+        contact=(args.get("contact") or "").strip()[:100] or None,
+        status=FeedbackStatus.PENDING,
+    )
+    db.add(row)
+    db.commit()
+    db.refresh(row)
+    type_labels = {"bug": "问题反馈", "feature": "功能建议", "complaint": "投诉", "other": "其他"}
+    return {
+        "success": True,
+        "feedback_id": row.id,
+        "type": type_labels.get(ftype_raw, "其他"),
+        "title": row.title,
+        "status": "pending",
+        "message": f"✅ 反馈已提交（编号 #{row.id}），类型：{type_labels.get(ftype_raw, '其他')}。管理员处理后会回复你。",
+    }

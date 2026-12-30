@@ -125,8 +125,8 @@ import {
   House, Library,
   Users, Building2, ClipboardCheck, HeartHandshake, FileQuestion, Megaphone,
   CalendarDays, MessageSquare, Settings, Bot,
-  LogOut, PanelLeftClose, PanelLeftOpen, X, Rss, Activity, KeyRound, BookOpen, RotateCcw,
-  Award, Contact, ListTodo
+  LogOut, PanelLeftClose, PanelLeftOpen, X, Rss, Activity, KeyRound,
+  Award, Briefcase, School
 } from 'lucide-vue-next'
 
 const route = useRoute()
@@ -163,6 +163,7 @@ const ADMIN_PAGE_LOADERS: Array<() => Promise<unknown>> = [
   () => import('@/views/admin/CourseSchedulePage.vue'),
   () => import('@/views/admin/FeedbackPage.vue'),
   () => import('@/views/admin/SystemOpsPage.vue'),
+  () => import('@/views/admin/CareerAdminPage.vue'),
   () => import('@/views/admin/SettingPage.vue'),
 ]
 
@@ -249,19 +250,16 @@ const navGroups: NavGroup[] = [
       { path: '/admin/care', label: '关怀与求助', icon: HeartHandshake },
       { path: '/admin/surveys', label: '匿名问卷', icon: FileQuestion },
       { path: '/admin/certificates', label: '证书审核', icon: Award },
-      { path: '/admin/guardians', label: '家校台账', icon: Contact },
-      { path: '/admin/tasks', label: '跟进任务', icon: ListTodo },
+      { path: '/admin/career', label: '就业平台', icon: Briefcase },
       { path: '/admin/feedbacks', label: '反馈管理', icon: MessageSquare },
       { path: '/admin/organizations', label: '院系班级', icon: Building2 },
+      { path: '/admin/schools', label: '学校管理', icon: School },
     ],
   },
   {
     label: '教务管理',
     items: [
       { path: '/admin/courses', label: '课程与成绩', icon: CalendarDays },
-      { path: '/admin/curriculum', label: '培养方案', icon: BookOpen },
-      { path: '/admin/retakes', label: '重修意向', icon: RotateCcw },
-      { path: '/admin/platforms', label: '学习平台', icon: Rss },
     ],
   },
   {

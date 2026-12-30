@@ -131,6 +131,13 @@
                   <span class="adp-attachment-action">下载</span>
                 </a>
               </div>
+
+              <!-- 正文底部：AI 摘要卡 + 全文译文卡（仅正文文章展示） -->
+              <ArticleAssistFooter
+                v-if="data.kind === 'article' && currentUrl"
+                :url="currentUrl"
+                :title="data.title"
+              />
             </article>
 
             <!-- ④ 评论区 -->
@@ -285,6 +292,7 @@
  */
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { ElMessage } from 'element-plus'
+import ArticleAssistFooter from './ArticleAssistFooter.vue'
 import {
   ArrowLeft, ArrowRight, ChatDotRound, Close, DocumentDelete, Download, Link, Refresh, Share, Star, StarFilled,
 } from '@element-plus/icons-vue'

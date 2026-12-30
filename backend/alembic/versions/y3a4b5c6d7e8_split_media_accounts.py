@@ -15,7 +15,7 @@ from typing import Sequence, Union
 
 import sqlalchemy as sa
 from alembic import op
-from sqlalchemy.orm import Session, load_only
+from sqlalchemy.orm import Session, load_only, noload
 
 from app.core.security import generate_random_password, hash_password
 from app.models.community import CommunityComment, CommunityLike, CommunityPost
@@ -62,10 +62,13 @@ def upgrade() -> None:
         pairs = (
             db.query(MediaAccount, User)
             .join(User, User.id == MediaAccount.user_id)
-            .options(load_only(
-                User.id, User.username, User.name, User.signature,
-                User.role, User.password_hash, User.password_changed,
-            ))
+            .options(
+                noload(User.school),
+                load_only(
+                    User.id, User.username, User.name, User.signature,
+                    User.role, User.password_hash, User.password_changed,
+                ),
+            )
             .all()
         )
         # 只拆分「单个账号且未限定内容方向」的历史形态

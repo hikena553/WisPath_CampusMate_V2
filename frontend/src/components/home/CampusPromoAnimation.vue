@@ -141,8 +141,8 @@ const copy = {
   features: [
     { key: 'chat', title: '智能对话', desc: '绵小城有问必答', chips: ['流式回复', '文件上传'] },
     { key: 'voice', title: '语音交互', desc: '开口即达轻松办事', chips: ['语音输入', '实时播报'] },
-    { key: 'schedule', title: '学业管理', desc: '课表成绩一目了然', chips: ['课表查询', '成绩分析'] },
-    { key: 'service', title: '办事服务', desc: '请假审批线上流转', chips: ['在线申请', '审批流转'] },
+    { key: 'schedule', title: 'CAP管理', desc: '课表成绩一目了然', chips: ['课表查询', '成绩分析'] },
+    { key: 'service', title: 'OA审批', desc: '审批事项线上流转', chips: ['在线申请', '审批流转'] },
   ],
   test: {
     kicker: '测试与质量',

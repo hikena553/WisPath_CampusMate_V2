@@ -4,32 +4,34 @@
     <SubPageHeader title="我的文件" :fallback="messagesPath" />
 
     <div class="files-inner">
-      <h2 class="files-title">我的文件</h2>
+      <div class="files-head">
+        <h2 class="files-title">我的文件</h2>
 
-      <div class="files-toolbar">
-        <div class="files-search">
-          <el-input
-            v-model="keyword"
-            placeholder="搜索文件名"
-            clearable
-            :prefix-icon="Search"
-            @input="onSearch"
-            @focus="assistOpen = true"
-            @blur="closeAssist"
-            @keyup.enter="submitSearch"
-            @keydown.esc="assistOpen = false"
-          />
-          <SearchAssistPanel
-            v-if="assistOpen && (history.length || fileRecommendations.length)"
-            :history="history"
-            :recommendations="fileRecommendations"
-            recommend-title="最近文件"
-            @pick="pickSearch"
-            @remove-history="removeHistory"
-            @clear-history="clearHistory"
-          />
+        <div class="files-toolbar">
+          <div class="files-search">
+            <el-input
+              v-model="keyword"
+              placeholder="搜索文件名"
+              clearable
+              :prefix-icon="Search"
+              @input="onSearch"
+              @focus="assistOpen = true"
+              @blur="closeAssist"
+              @keyup.enter="submitSearch"
+              @keydown.esc="assistOpen = false"
+            />
+            <SearchAssistPanel
+              v-if="assistOpen && (history.length || fileRecommendations.length)"
+              :history="history"
+              :recommendations="fileRecommendations"
+              recommend-title="最近文件"
+              @pick="pickSearch"
+              @remove-history="removeHistory"
+              @clear-history="clearHistory"
+            />
+          </div>
+          <span v-if="files.length" class="files-summary">{{ summaryText }}</span>
         </div>
-        <span v-if="files.length" class="files-summary">{{ summaryText }}</span>
       </div>
 
       <div v-if="loading" class="files-skeleton" aria-hidden="true">
@@ -364,18 +366,29 @@ onUnmounted(() => {
 }
 
 /* 桌面端标题：移动端由 SubPageHeader 承担，这里隐藏避免重复 */
-.files-title {
+.files-head {
+  display: flex;
+  align-items: center;
+  gap: 16px;
   margin: 0 0 14px;
+}
+
+.files-title {
+  flex-shrink: 0;
+  margin: 0;
   font-size: 20px;
   font-weight: 680;
   letter-spacing: -0.2px;
   color: var(--dt-text, #1f2430);
+  white-space: nowrap;
 }
 
 .files-toolbar {
   display: flex;
   align-items: center;
   gap: 12px;
+  flex: 1;
+  min-width: 0;
 }
 .files-search { position: relative; flex: 1; min-width: 0; }
 .files-search :deep(.el-input) { width: 100%; }
@@ -651,6 +664,7 @@ onUnmounted(() => {
 
 @media (max-width: 767px) {
   .files-title { display: none; }
+  .files-head { gap: 0; margin-bottom: 0; }
   .files-inner { padding: 12px 12px 96px; }
   .files-toolbar { gap: 10px; }
   .files-group:first-child .files-group-title { margin-top: 14px; }

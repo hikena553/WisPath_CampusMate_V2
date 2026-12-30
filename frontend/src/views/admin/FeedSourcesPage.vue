@@ -62,6 +62,14 @@
           <el-table-column label="分类" width="120">
             <template #default="{ row }">{{ typeLabel(row.source_type) }}</template>
           </el-table-column>
+          <el-table-column label="归属学校" width="130">
+            <template #default="{ row }">
+              <el-tag v-if="row.school_id" size="small" type="primary" effect="light">
+                {{ row.school_name || `学校 #${row.school_id}` }}
+              </el-tag>
+              <span v-else class="school-general">通用</span>
+            </template>
+          </el-table-column>
           <el-table-column label="地址" min-width="220" show-overflow-tooltip>
             <template #default="{ row }"><span class="src-url">{{ row.url }}</span></template>
           </el-table-column>
@@ -339,6 +347,17 @@
             </el-select>
           </div>
         </el-form-item>
+        <el-form-item label="归属学校">
+          <el-select v-model="form.school_id" clearable placeholder="通用源（所有用户可见）" style="width: 100%">
+            <el-option
+              v-for="s in schoolList"
+              :key="s.id"
+              :label="`${s.name}（仅本校学生可见）`"
+              :value="s.id"
+            />
+          </el-select>
+          <span class="form-hint">留空为通用源；绑定学校后仅该校学生可见，校外人员 / 企业只能看到通用源</span>
+        </el-form-item>
         <el-form-item label="地址" required>
           <el-input v-model="form.url" placeholder="https:// RSS 订阅或网页地址" />
         </el-form-item>
@@ -389,11 +408,13 @@ import MediaAccountBoard from '@/components/admin/MediaAccountBoard.vue'
 import { getCircles, type CommunityCircle } from '@/api/community'
 import {
   getAdminFeedSources, createAdminFeedSource, updateAdminFeedSource, deleteAdminFeedSource,
+  getAdminSchools,
   getAdminFeedItems, updateAdminFeedItem, deleteAdminFeedItem, refreshAdminFeeds,
   getMediaGraph, updateMediaStation, setMediaAccountStationLink, createMediaSourceLink,
   deleteMediaSourceLink, createAdminMediaAccount, updateAdminMediaAccount,
   deleteAdminMediaAccount, publishMediaDigest,
   type AdminFeedSource, type AdminFeedItem, type FeedSourceType, type MediaAccount,
+  type AdminSchool,
   type MediaAccountGraph, type MediaGraph, type MediaStationConfig, type MediaSourceLink,
 } from '@/api/admin'
 
@@ -408,6 +429,8 @@ const FEED_TYPES: { key: FeedSourceType; label: string }[] = [
   { key: 'ai_news', label: 'AI 行业' },
   { key: 'rankings', label: '权威排行榜' },
   { key: 'cn_ai', label: '国产模型' },
+  { key: 'career', label: '招考公告' },
+  { key: 'gig', label: '兼职接单' },
 ]
 
 const KIND_OPTIONS = [
@@ -454,6 +477,15 @@ const sources = ref<AdminFeedSource[]>([])
 const loading = ref(false)
 const sourceTypeFilter = ref<FeedSourceType | ''>('')
 const refreshing = ref(false)
+const schoolList = ref<AdminSchool[]>([])
+
+async function loadSchools() {
+  try {
+    schoolList.value = await getAdminSchools()
+  } catch {
+    schoolList.value = []
+  }
+}
 
 const enabledCount = computed(() => sources.value.filter((s) => s.enabled).length)
 
@@ -489,6 +521,7 @@ const form = ref({
   name: '',
   kind: 'rss',
   source_type: 'ai_news' as FeedSourceType,
+  school_id: null as number | null,
   url: '',
   query: '',
   filter_kw_text: '',
@@ -500,7 +533,7 @@ const form = ref({
 
 function resetForm() {
   form.value = {
-    name: '', kind: 'rss', source_type: 'ai_news', url: '', query: '', filter_kw_text: '',
+    name: '', kind: 'rss', source_type: 'ai_news', school_id: null, url: '', query: '', filter_kw_text: '',
     per_page: 10, enabled: true, account_id: null, link_name: '',
   }
 }
@@ -526,6 +559,7 @@ function showEditDialog(row: AdminFeedSource) {
     name: row.name,
     kind: row.kind,
     source_type: row.source_type,
+    school_id: row.school_id ?? null,
     url: row.url,
     query: row.query || '',
     filter_kw_text: (row.filter_kw || []).join(','),
@@ -556,6 +590,7 @@ async function handleSave() {
         filter_kw,
         per_page: form.value.per_page,
         enabled: form.value.enabled,
+        school_id: form.value.school_id || null,
       })
       ElMessage.success('已更新')
     } else {
@@ -563,6 +598,7 @@ async function handleSave() {
         name: form.value.name.trim(),
         kind: form.value.kind as AdminFeedSource['kind'],
         source_type: form.value.source_type,
+        school_id: form.value.school_id || null,
         url: form.value.url.trim(),
         query: form.value.query.trim() || null,
         filter_kw,
@@ -1039,6 +1075,7 @@ function formatTime(t: string | null) {
 onMounted(() => {
   reloadAll()
   void loadStudentCircles()
+  void loadSchools()
 })
 </script>
 

@@ -241,4 +241,63 @@ public class LearningAlertService {
         out.put("matched", matched);
         return out;
     }
+
+    /**
+     * 教师范围的智能评估（复刻 Python alert_pipeline_service.scan_for_teacher）：
+     * 只扫描该教师名下学生，命中规则即建任务（同日「规则 + 学生」幂等）；
+     * 不写「每日一次」标记、不做全库扫描，供任务清单页「智能生成」即时评估。
+     */
+    public Map<String, Object> scanForTeacher(int teacherId, LocalDate day) {
+        LocalDate effectiveDay = day == null ? LocalDate.now() : day;
+        List<Map<String, Object>> rules = loadRules();
+        List<User> students = userMapper.selectList(new LambdaQueryWrapper<User>()
+                .eq(User::getRole, "STUDENT")
+                .eq(User::getTutorId, teacherId)
+                .orderByAsc(User::getId));
+
+        int created = 0;
+        List<Map<String, Object>> matched = new ArrayList<>();
+        for (User student : students) {
+            for (Map<String, Object> rule : rules) {
+                Object[] result = evaluate(rule, student.getId());
+                if (!(Boolean) result[1]) {
+                    continue;
+                }
+                String code = String.valueOf(rule.get("code"));
+                if (alreadyCreatedToday(teacherId, student.getId(), code, effectiveDay)) {
+                    continue;
+                }
+                double value = (Double) result[0];
+                String label = rule.get("metric_label") == null || String.valueOf(rule.get("metric_label")).isEmpty()
+                        ? "指标" : String.valueOf(rule.get("metric_label"));
+                int dueInDays = intOf(rule.get("due_in_days"), 1);
+                LocalDate due = effectiveDay.plusDays(dueInDays);
+                teacherTaskService.createTask(
+                        teacherId,
+                        String.valueOf(rule.get("name")) + "：" + student.getName(),
+                        label + "为 " + fmt(value) + "，命中规则 " + code + "，请及时跟进",
+                        student.getId(),
+                        due,
+                        "ALERT",
+                        null,
+                        code,
+                        "HIGH",
+                        due);
+                created++;
+                Map<String, Object> hit = new LinkedHashMap<>();
+                hit.put("student_id", student.getId());
+                hit.put("student_name", student.getName());
+                hit.put("rule", code);
+                hit.put("value", value);
+                matched.add(hit);
+            }
+        }
+        log.info("[ALERT-PIPELINE] teacher={} scanned={} created={}", teacherId, students.size(), created);
+        Map<String, Object> out = new LinkedHashMap<>();
+        out.put("date", effectiveDay.toString());
+        out.put("scanned", students.size());
+        out.put("created", created);
+        out.put("matched", matched);
+        return out;
+    }
 }

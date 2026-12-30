@@ -1,6 +1,7 @@
 package com.mian02.campus.module.auth.service;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.mian02.campus.common.constant.AuthConstants;
 import com.mian02.campus.common.exception.BizException;
@@ -35,6 +36,9 @@ import com.mian02.campus.module.message.service.NotificationService;
 import com.mian02.campus.module.plan.entity.GrowthGoal;
 import com.mian02.campus.module.plan.mapper.GrowthGoalMapper;
 import com.mian02.campus.module.profile.service.StudentProfileService;
+import com.mian02.campus.module.school.entity.School;
+import com.mian02.campus.module.school.mapper.SchoolMapper;
+import com.mian02.campus.module.school.service.SchoolService;
 import com.mian02.campus.module.user.entity.User;
 import com.mian02.campus.module.user.mapper.UserMapper;
 import io.jsonwebtoken.Claims;
@@ -73,10 +77,13 @@ public class AuthFlowService {
     private static final Pattern STUDENT_NO_RE = Pattern.compile("[0-9]{5,15}");
     private static final Pattern PASSWORD_RE = Pattern.compile("^(?=.*[A-Za-z])(?=.*[0-9])[\\x21-\\x7e]{8,20}$");
     private static final Pattern QQ_RE = Pattern.compile("[0-9]{5,12}");
+    /** 阶段三：学历枚举（兼容历史自由文本，注册时强校验） */
+    private static final List<String> ALLOWED_EDUCATIONS = List.of("研究生", "本科", "专科");
     private static final int PASSWORD_RESET_ETA_HOURS = 2;
     private static final String PASSWORD_RESET_INITIAL_PASSWORD = "123456";
 
     private final UserMapper userMapper;
+    private final SchoolMapper schoolMapper;
     private final CollegeMapper collegeMapper;
     private final MajorMapper majorMapper;
     private final ClassGroupMapper classGroupMapper;
@@ -105,6 +112,20 @@ public class AuthFlowService {
                 && !QQ_RE.matcher(data.getQq().trim()).matches()) {
             throw BizException.badRequest("QQ 号格式不正确");
         }
+        if (data.getName() != null) {
+            String name = data.getName().trim();
+            if (name.isEmpty() || name.length() > 30) {
+                throw BizException.badRequest("姓名不能为空且不超过 30 个字符");
+            }
+            user.setName(name);
+        }
+        if (data.isTutorIdPresent() && data.getTutorId() != null) {
+            User tutor = userMapper.selectById(data.getTutorId());
+            if (tutor == null || !"ADMIN".equals(tutor.getRole())) {
+                throw BizException.badRequest("所选管理员不存在");
+            }
+            user.setTutorId(tutor.getId());
+        }
         if (data.getMajorId() != null) {
             Major major = majorMapper.selectById(data.getMajorId());
             if (major == null) {
@@ -127,6 +148,12 @@ public class AuthFlowService {
         if (data.getAge() != null) user.setAge(data.getAge());
         if (data.getSignature() != null) user.setSignature(data.getSignature());
         userMapper.updateById(user);
+        if (data.isTutorIdPresent() && data.getTutorId() == null) {
+            // updateById 默认忽略 null 字段，清空「管理员」需显式 set null
+            userMapper.update(null, new LambdaUpdateWrapper<User>()
+                    .eq(User::getId, userId)
+                    .set(User::getTutorId, null));
+        }
         return assembler.toUserInfo(userMapper.selectById(userId));
     }
 
@@ -360,6 +387,26 @@ public class AuthFlowService {
         out.put("majors", majors);
         out.put("classes", classes);
         out.put("tutors", List.of());
+        // 阶段三：学校选择、学历枚举与注册身份
+        List<Map<String, Object>> schools = new ArrayList<>();
+        for (School s : schoolMapper.selectList(new LambdaQueryWrapper<School>()
+                .eq(School::getStatus, "active")
+                .orderByAsc(School::getSortOrder).orderByAsc(School::getId))) {
+            Map<String, Object> m = new LinkedHashMap<>();
+            m.put("id", s.getId());
+            m.put("name", s.getName());
+            m.put("code", s.getCode());
+            m.put("province", s.getProvince());
+            m.put("city", s.getCity());
+            m.put("has_org", SchoolService.ORG_SCHOOL_CODE.equalsIgnoreCase(s.getCode()));
+            schools.add(m);
+        }
+        out.put("schools", schools);
+        out.put("educations", ALLOWED_EDUCATIONS);
+        out.put("roles", List.of(
+                Map.of("value", "student", "label", "学生"),
+                Map.of("value", "external", "label", "校外人员"),
+                Map.of("value", "enterprise", "label", "企业")));
         return out;
     }
 
@@ -402,15 +449,20 @@ public class AuthFlowService {
     public LoginResponse register(RegisterRequest req, String clientIp, HttpServletResponse response) {
         loginRateLimiter.checkLogin(clientIp);
         String roleKey = (req.getRole() == null ? "student" : req.getRole().trim().toLowerCase(Locale.ROOT));
-        if (!"student".equals(roleKey)) {
-            throw BizException.forbidden("教师端已下线，仅支持学生注册");
+        if (!"student".equals(roleKey) && !"external".equals(roleKey) && !"enterprise".equals(roleKey)) {
+            throw BizException.badRequest("仅支持学生、校外人员或企业注册");
         }
+        boolean inCampus = "student".equals(roleKey);
+        boolean external = "external".equals(roleKey);
+        boolean enterprise = "enterprise".equals(roleKey);
         String studentNo = req.getStudentNo() == null ? "" : req.getStudentNo().trim();
-        if (!STUDENT_NO_RE.matcher(studentNo).matches()) {
-            throw BizException.badRequest("学号必须为 5-15 位数字");
-        }
-        if (userMapper.selectCount(new LambdaQueryWrapper<User>().eq(User::getUsername, studentNo)) > 0) {
-            throw BizException.conflict("该学号已存在，请直接登录");
+        if (inCampus) {
+            if (!STUDENT_NO_RE.matcher(studentNo).matches()) {
+                throw BizException.badRequest("学号必须为 5-15 位数字");
+            }
+            if (userMapper.selectCount(new LambdaQueryWrapper<User>().eq(User::getUsername, studentNo)) > 0) {
+                throw BizException.conflict("该学号已存在，请直接登录");
+            }
         }
         if (!PASSWORD_RE.matcher(req.getPassword() == null ? "" : req.getPassword()).matches()) {
             throw BizException.badRequest("密码需为 8-20 位，且同时包含字母和数字");
@@ -419,29 +471,77 @@ public class AuthFlowService {
         if (name.length() < 2 || name.length() > 20) {
             throw BizException.badRequest("请填写 2-20 个字的真实姓名");
         }
-        College college = req.getCollegeId() == null ? null : collegeMapper.selectById(req.getCollegeId());
-        if (college == null) {
-            throw BizException.badRequest("所选学院不存在");
+
+        // ---------- 阶段三：学校维度 / 学历枚举 / 企业名称 ----------
+        School school = null;
+        if (inCampus) {
+            Integer schoolId = req.getSchoolId();
+            if (schoolId == null || schoolId <= 0) {
+                school = schoolMapper.selectOne(new LambdaQueryWrapper<School>()
+                        .eq(School::getCode, SchoolService.ORG_SCHOOL_CODE).last("LIMIT 1"));
+            } else {
+                school = schoolMapper.selectById(schoolId);
+            }
+            if (school == null) {
+                throw BizException.badRequest("所选学校不存在");
+            }
+            if (!"active".equalsIgnoreCase(school.getStatus())) {
+                throw BizException.badRequest("所选学校已停用");
+            }
         }
-        Major major = req.getMajorId() == null ? null : majorMapper.selectById(req.getMajorId());
-        if (major == null || !Objects.equals(major.getCollegeId(), college.getId())) {
-            throw BizException.badRequest("所选专业不属于该学院");
-        }
-        ClassGroup classGroup = null;
-        if (req.getClassGroupId() != null && req.getClassGroupId() != 0) {
-            classGroup = classGroupMapper.selectById(req.getClassGroupId());
-            if (classGroup == null || !Objects.equals(classGroup.getMajorId(), major.getId())) {
-                throw BizException.badRequest("所选班级不属于该专业");
+        String edu = req.getEducation() == null ? "" : req.getEducation().trim();
+        if (!enterprise) {
+            if (edu.isEmpty()) {
+                edu = "本科";
+            }
+            if (!ALLOWED_EDUCATIONS.contains(edu)) {
+                throw BizException.badRequest("学历仅支持 专科 / 本科 / 研究生");
             }
         } else {
-            Matcher m = Pattern.compile("(\\d{4})").matcher(req.getGrade() == null ? "" : req.getGrade());
-            if (m.find()) {
-                List<ClassGroup> candidates = classGroupMapper.selectList(new LambdaQueryWrapper<ClassGroup>()
-                        .eq(ClassGroup::getMajorId, major.getId())
-                        .eq(ClassGroup::getGrade, Integer.parseInt(m.group(1))).last("LIMIT 2"));
-                if (candidates.size() == 1) {
-                    classGroup = candidates.get(0);
+            edu = null;
+        }
+        String companyName = req.getCompanyName() == null ? "" : req.getCompanyName().trim();
+        if (enterprise && (companyName.length() < 2 || companyName.length() > 60)) {
+            throw BizException.badRequest("请填写 2-60 个字的企业名称");
+        }
+
+        boolean needOrg = inCampus && school != null
+                && SchoolService.ORG_SCHOOL_CODE.equalsIgnoreCase(school.getCode());
+        College college = null;
+        Major major = null;
+        ClassGroup classGroup = null;
+        if (needOrg) {
+            college = req.getCollegeId() == null ? null : collegeMapper.selectById(req.getCollegeId());
+            if (college == null) {
+                throw BizException.badRequest("所选学院不存在");
+            }
+            major = req.getMajorId() == null ? null : majorMapper.selectById(req.getMajorId());
+            if (major == null || !Objects.equals(major.getCollegeId(), college.getId())) {
+                throw BizException.badRequest("所选专业不属于该学院");
+            }
+            if (req.getClassGroupId() != null && req.getClassGroupId() != 0) {
+                classGroup = classGroupMapper.selectById(req.getClassGroupId());
+                if (classGroup == null || !Objects.equals(classGroup.getMajorId(), major.getId())) {
+                    throw BizException.badRequest("所选班级不属于该专业");
                 }
+            } else {
+                Matcher m = Pattern.compile("(\\d{4})").matcher(req.getGrade() == null ? "" : req.getGrade());
+                if (m.find()) {
+                    List<ClassGroup> candidates = classGroupMapper.selectList(new LambdaQueryWrapper<ClassGroup>()
+                            .eq(ClassGroup::getMajorId, major.getId())
+                            .eq(ClassGroup::getGrade, Integer.parseInt(m.group(1))).last("LIMIT 2"));
+                    if (candidates.size() == 1) {
+                        classGroup = candidates.get(0);
+                    }
+                }
+            }
+        } else if (inCampus && req.getCollegeId() != null && req.getCollegeId() > 0
+                && req.getMajorId() != null && req.getMajorId() > 0) {
+            // 非本校但有院系信息的学校：填写了就校验，不填不强制
+            college = collegeMapper.selectById(req.getCollegeId());
+            major = majorMapper.selectById(req.getMajorId());
+            if (college == null || major == null || !Objects.equals(major.getCollegeId(), college.getId())) {
+                throw BizException.badRequest("所选学院或专业不存在");
             }
         }
 
@@ -478,6 +578,11 @@ public class AuthFlowService {
         if (userMapper.selectCount(new LambdaQueryWrapper<User>().eq(User::getPhone, verifiedPhone)) > 0) {
             throw BizException.conflict("该手机号已绑定校园账号，请直接登录");
         }
+        // 校外人员 / 企业以手机号作为登录账号
+        String username = inCampus ? studentNo : verifiedPhone;
+        if (!inCampus && userMapper.selectCount(new LambdaQueryWrapper<User>().eq(User::getUsername, username)) > 0) {
+            throw BizException.conflict("该手机号已注册，请直接登录");
+        }
         String manualQq = req.getQq() == null || req.getQq().trim().isEmpty() ? null : req.getQq().trim();
         if (manualQq != null && !QQ_RE.matcher(manualQq).matches()) {
             throw BizException.badRequest("QQ 号格式不正确");
@@ -498,26 +603,34 @@ public class AuthFlowService {
             }
         }
         User user = new User();
-        user.setUsername(studentNo);
+        user.setUsername(username);
         user.setName(name);
-        user.setRole("STUDENT");
+        user.setRole(enterprise ? "ENTERPRISE" : "STUDENT");
         user.setPasswordHash(passwordEncoder.encode(req.getPassword()));
-        user.setCollege(college.getName());
-        user.setDepartment(major.getName());
-        user.setMajorId(major.getId());
-        if (classGroup != null) {
-            user.setClassGroupId(classGroup.getId());
-            user.setClassName(classGroup.getName());
-        }
-        String grade = req.getGrade() == null ? "" : req.getGrade().trim();
-        if (grade.isEmpty() && classGroup != null) {
-            grade = String.valueOf(classGroup.getGrade());
-        }
-        user.setGrade(grade.isEmpty() ? null : grade);
-        String edu = req.getEducation() == null ? "" : req.getEducation().trim();
-        user.setEducation(edu.isEmpty() ? "本科" : edu);
-        if (admin != null) {
-            user.setTutorId(admin.getId());
+        user.setSchoolId(inCampus && school != null ? school.getId() : null);
+        if (enterprise) {
+            user.setCompanyName(companyName);
+            user.setCollege(null);
+            user.setTutorId(null);
+        } else {
+            user.setTutorId(admin == null ? null : admin.getId());
+            if (college != null) {
+                user.setCollege(college.getName());
+            }
+            if (major != null) {
+                user.setDepartment(major.getName());
+                user.setMajorId(major.getId());
+            }
+            if (classGroup != null) {
+                user.setClassGroupId(classGroup.getId());
+                user.setClassName(classGroup.getName());
+            }
+            String grade = req.getGrade() == null ? "" : req.getGrade().trim();
+            if (grade.isEmpty() && classGroup != null) {
+                grade = String.valueOf(classGroup.getGrade());
+            }
+            user.setGrade(grade.isEmpty() ? null : grade);
+            user.setEducation(edu);
         }
         if (!interests.isEmpty()) {
             Map<String, Object> skills = new LinkedHashMap<>();
@@ -536,22 +649,26 @@ public class AuthFlowService {
         user.setIsActive(true);
         userMapper.insert(user);
 
-        try {
-            LocalDate today = LocalDate.now();
-            if (req.getShortTermGoal() != null && !req.getShortTermGoal().trim().isEmpty()) {
-                user.setId(user.getId());
-                insertGoal(user.getId(), "short", req.getShortTermGoal().trim(), today.plusDays(90));
+        if (!enterprise) {
+            try {
+                LocalDate today = LocalDate.now();
+                if (req.getShortTermGoal() != null && !req.getShortTermGoal().trim().isEmpty()) {
+                    user.setId(user.getId());
+                    insertGoal(user.getId(), "short", req.getShortTermGoal().trim(), today.plusDays(90));
+                }
+                if (req.getLongTermGoal() != null && !req.getLongTermGoal().trim().isEmpty()) {
+                    insertGoal(user.getId(), "long", req.getLongTermGoal().trim(), null);
+                }
+            } catch (Exception e) {
+                log.warn("注册后写入成长目标失败: {}", e.getMessage());
             }
-            if (req.getLongTermGoal() != null && !req.getLongTermGoal().trim().isEmpty()) {
-                insertGoal(user.getId(), "long", req.getLongTermGoal().trim(), null);
-            }
-        } catch (Exception e) {
-            log.warn("注册后写入成长目标失败: {}", e.getMessage());
         }
-        try {
-            profileService.ensureInitialProfile(user.getId());
-        } catch (Exception e) {
-            log.warn("注册后建立初始画像失败 user_id={}: {}", user.getId(), e.getMessage());
+        if (inCampus) {
+            try {
+                profileService.ensureInitialProfile(user.getId());
+            } catch (Exception e) {
+                log.warn("注册后建立初始画像失败 user_id={}: {}", user.getId(), e.getMessage());
+            }
         }
         return issueLoginResponse(userMapper.selectById(user.getId()), response);
     }

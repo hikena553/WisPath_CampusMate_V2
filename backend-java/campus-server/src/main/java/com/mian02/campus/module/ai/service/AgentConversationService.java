@@ -98,8 +98,12 @@ public class AgentConversationService {
         return LocalDateTime.now(ZoneOffset.UTC);
     }
 
+    private static final java.time.format.DateTimeFormatter ISO_SECONDS =
+            java.time.format.DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ss");
+
     private static String iso(LocalDateTime value) {
-        return value == null ? null : value.toString();
+        // 固定补全秒位：LocalDateTime.toString() 在秒为 0 时会省略 ":00"，与 Python isoformat 不一致
+        return value == null ? null : value.format(ISO_SECONDS);
     }
 
     // ==================== 会话列表 ====================
@@ -173,6 +177,20 @@ public class AgentConversationService {
         List<Integer> ids = new ArrayList<>();
         for (Conversation c : old) {
             ids.add(c.getId());
+        }
+        // message_citations 外键引用 conversation_messages，必须先删引用再删消息，
+        // 否则存在引用记录的旧会话会让整个列表接口 500。
+        List<ConversationMessage> expiredMessages = conversationMessageMapper.selectList(
+                new LambdaQueryWrapper<ConversationMessage>()
+                        .select(ConversationMessage::getId)
+                        .in(ConversationMessage::getConversationId, ids));
+        if (!expiredMessages.isEmpty()) {
+            List<Integer> messageIds = new ArrayList<>();
+            for (ConversationMessage m : expiredMessages) {
+                messageIds.add(m.getId());
+            }
+            messageCitationMapper.delete(new LambdaQueryWrapper<MessageCitation>()
+                    .in(MessageCitation::getMessageId, messageIds));
         }
         conversationMessageMapper.delete(new LambdaQueryWrapper<ConversationMessage>()
                 .in(ConversationMessage::getConversationId, ids));

@@ -243,7 +243,7 @@ export function getDashboardStats() {
 
 // ==================== 外部资讯统一管理（管理端） ====================
 
-export type FeedSourceType = 'papers' | 'agents' | 'opensource' | 'news' | 'ai_news' | 'rankings' | 'cn_ai'
+export type FeedSourceType = 'papers' | 'agents' | 'opensource' | 'news' | 'ai_news' | 'rankings' | 'cn_ai' | 'career' | 'gig'
 
 export interface AdminFeedSource {
   id: number
@@ -261,6 +261,10 @@ export interface AdminFeedSource {
   sort_order: number
   item_count: number
   last_ingested_at: string | null
+  /** 阶段三：归属学校（空 = 通用源） */
+  school_id?: number | null
+  school_name?: string | null
+  feed_key?: string | null
 }
 
 export interface AdminFeedItem {
@@ -294,6 +298,61 @@ export function updateAdminFeedSource(id: number, body: Partial<AdminFeedSource>
 
 export function deleteAdminFeedSource(id: number) {
   return request.delete<{ ok: boolean; message?: string }>(`/admin/feeds/sources/${id}`)
+}
+
+// ==================== 学校管理（阶段三） ====================
+
+export interface AdminSchool {
+  id: number
+  name: string
+  code: string
+  province: string | null
+  city: string | null
+  status: 'active' | 'disabled'
+  is_builtin: boolean
+  sort_order: number
+  has_org?: boolean
+  student_count?: number
+  website_url?: string | null
+  news_url?: string | null
+}
+
+export function getAdminSchools() {
+  return request.get<AdminSchool[]>('/admin/schools')
+}
+
+export function createAdminSchool(body: Partial<AdminSchool>) {
+  return request.post<AdminSchool>('/admin/schools', body)
+}
+
+export function updateAdminSchool(id: number, body: Partial<AdminSchool>) {
+  return request.put<AdminSchool>(`/admin/schools/${id}`, body)
+}
+
+export function deleteAdminSchool(id: number) {
+  return request.delete<{ ok: boolean; message?: string }>(`/admin/schools/${id}`)
+}
+
+// ==================== 企业账号（管理员维护企业官网） ====================
+
+export interface AdminEnterprise {
+  id: number
+  username: string
+  name: string
+  company_name: string | null
+  website_url: string | null
+  phone: string | null
+  is_active: boolean
+}
+
+export function getAdminEnterprises(search?: string) {
+  return request.get<{ items: AdminEnterprise[]; total: number }>('/admin/enterprises', {
+    params: search ? { search } : {},
+  })
+}
+
+export function updateAdminEnterprise(id: number, body: { company_name?: string; website_url?: string }) {
+  return request.put<AdminEnterprise>(`/admin/enterprises/${id}`, body)
 }
 
 export function getAdminFeedItems(params: {

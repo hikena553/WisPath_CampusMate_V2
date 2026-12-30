@@ -58,17 +58,27 @@ def build_security_rules(ops: list[dict]) -> list[dict]:
         if r["method"] == "WS":
             rules.append({**rule, "method": "GET"})
     # Java 侧新增（Python 没有）的管理端路由：仅管理员可访问（服务商管理等）
-    extra_admin_prefixes = ["/api/admin/ai/**"]
+    extra_admin_prefixes = ["/api/admin/ai/**", "/api/admin/career/**", "/api/admin/schools/**", "/api/admin/enterprises/**"]
     for method in ("GET", "POST", "PUT", "PATCH", "DELETE"):
         for path in extra_admin_prefixes:
             rules.append({"method": method, "path": path, "auth": "required", "roles": ["admin"]})
+    # 阶段三 Java 新增：公开学校目录 + 企业端工作台
+    rules.append({"method": "GET", "path": "/api/schools", "auth": "none", "roles": []})
+    for method in ("GET", "POST", "PUT", "PATCH", "DELETE"):
+        rules.append({"method": method, "path": "/api/enterprise/**", "auth": "required",
+                      "roles": ["enterprise", "admin"]})
     # 更具体的字面量路径优先匹配（如 /api/admin/students/export 先于 /api/admin/students/{id}）
     rules.sort(key=lambda x: (-literal_count(x["path"]), -len(x["path"]), x["path"], x["method"]))
     return rules
 
 
+def _in_prefix(path: str, prefix: str) -> bool:
+    return path == prefix or path.startswith(prefix.rstrip("/") + "/")
+
+
 def build_strangler_routes(ops: list[dict], java_phases: set[str], java_prefixes: list[str], python_prefixes: list[str] | None = None) -> list[dict]:
     candidates = [r for r in ops if r["phase"] not in ("DELETE", "LEGACY")]
+    py_explicit = list(python_prefixes or [])
 
     def split_segs(path: str) -> list[str]:
         return [s for s in path.strip("/").split("/") if s]
@@ -119,7 +129,7 @@ def build_strangler_routes(ops: list[dict], java_phases: set[str], java_prefixes
         }
 
     # Python 保留覆盖：即使该阶段已切 Java，这些前缀仍固定走 Python（如 /api/settings/tts/test）
-    for p in (python_prefixes or []):
+    for p in py_explicit:
         matched = [r for r in candidates if r["path"] == p or r["path"].startswith(p.rstrip("/") + "/")]
         if matched:
             result[p] = {
@@ -134,8 +144,25 @@ def build_strangler_routes(ops: list[dict], java_phases: set[str], java_prefixes
         literal = sum(1 for s in segs if not s.startswith("{"))
         return (-literal, -len(segs), item["prefix"])
 
+    def prefix_matches(path: str, prefix: str) -> bool:
+        if "{" not in prefix:
+            return _in_prefix(path, prefix)
+        return re.match(regex_of_prefix(prefix), path) is not None
+
     # 前缀顺序：字面量多、层级深的在前，便于 Vite/Nginx/正则按顺序匹配
-    return sorted(result.values(), key=sort_key)
+    ordered = sorted(result.values(), key=sort_key)
+
+    # 去掉永远不会命中的自动分组（已被更具体前缀遮蔽，例如 P10 切流后残留的
+    # /api/admin/courses/sync、/api/admin/courses/xique、/api/mentor 等 Python 分组）；
+    # 显式登记的前缀（含 Java 新增路由 /api/admin/ai）始终保留。
+    explicit = set(java_prefixes) | set(py_explicit)
+    winners: set[str] = set()
+    for op in candidates:
+        for r in ordered:
+            if prefix_matches(op["path"], r["prefix"]):
+                winners.add(r["prefix"])
+                break
+    return [r for r in ordered if r["prefix"] in explicit or r["prefix"] in winners]
 
 
 def regex_of_prefix(prefix: str) -> str:

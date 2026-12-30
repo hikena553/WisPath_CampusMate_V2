@@ -85,6 +85,9 @@ class XqeClient:
         s = getattr(self._local, "session", None)
         if s is None:
             s = requests.Session()
+            # 与 Java 侧一致：直接连接教务系统，不读取本机 HTTP(S)_PROXY 环境变量，
+            # 否则本机探测（含 127.0.0.1 不可达场景）会被代理改写响应，异常分支也会失真。
+            s.trust_env = False
             s.headers.update({
                 "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
                               "(KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36",

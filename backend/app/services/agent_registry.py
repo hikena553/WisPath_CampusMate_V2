@@ -39,6 +39,7 @@ DEFAULT_AGENTS = [
         "tools": [
             "query_profile_overview", "query_plan_overview", "query_plan_stages",
             "submit_plan_stage", "query_schedule", "analyze_schedule",
+            "query_materials", "ui_navigate", "ui_open_dialog", "ui_prefill_form",
         ],
         "trigger_keywords": "计划,规划,目标,任务,学习安排,阶段,拆解,周计划",
         "sort_order": 1,
@@ -52,7 +53,10 @@ DEFAULT_AGENTS = [
             "从资源库、知识库与社区中筛选最相关的学习资源；说明推荐理由、"
             "使用顺序与预计投入时间。优先推荐管理员已发布资源。"
         ),
-        "tools": ["query_resources", "query_knowledge", "query_community_posts", "query_study_room"],
+        "tools": [
+            "query_resources", "query_knowledge", "query_community_posts", "query_study_room",
+            "ui_navigate", "ui_open_dialog", "ui_prefill_form",
+        ],
         "trigger_keywords": "资源,资料,课程,教材,书,视频,教程,网站,推荐学习,收藏",
         "sort_order": 2,
     },
@@ -68,8 +72,13 @@ DEFAULT_AGENTS = [
         "tools": [
             "query_profile_overview", "query_grades", "analyze_grades",
             "query_resources", "query_portfolio",
+            "query_job_platforms", "recommend_job_notices",
+            "query_my_applications", "create_job_application",
+            "update_job_application_status",
+            "match_jobs", "generate_resume", "export_resume", "query_gig_jobs",
+            "ui_navigate", "ui_open_dialog", "ui_prefill_form",
         ],
-        "trigger_keywords": "就业,考研,考公,公务员,实习,简历,面试,职业,方向,岗位,升学",
+        "trigger_keywords": "就业,考研,考公,公务员,实习,简历,面试,职业,方向,岗位,升学,招考,事业编,国企,央企,兼职,投递,求职,国聘,前程无忧,匹配,求职信,简历导出",
         "sort_order": 3,
     },
     {
@@ -84,8 +93,10 @@ DEFAULT_AGENTS = [
         "tools": [
             "analyze_growth", "query_profile_overview", "query_plan_overview",
             "query_plan_stages", "query_grades", "analyze_grades",
+            "record_emotion", "query_emotion_habits", "query_materials", "submit_feedback",
+            "ui_navigate", "ui_open_dialog", "ui_prefill_form",
         ],
-        "trigger_keywords": "成长,完成情况,完成率,进度,状态,反馈,打卡,坚持,效率",
+        "trigger_keywords": "成长,完成情况,完成率,进度,状态,反馈,打卡,坚持,效率,情绪,心情,树洞,材料,压力,焦虑,难过,开心",
         "sort_order": 4,
     },
 ]
@@ -112,6 +123,46 @@ def ensure_defaults(db: Session) -> None:
         changed = True
     if changed:
         db.commit()
+    _ensure_builtin_tool_updates(db)
+
+
+def _ensure_builtin_tool_updates(db: Session) -> None:
+    """版本升级：为已存在的内置 Agent 补齐新增工具与触发词（只增不减，不覆盖管理端自定义）。"""
+    defaults = {item["code"]: item for item in DEFAULT_AGENTS}
+    rows = db.query(AgentDefinition).filter(AgentDefinition.code.in_(list(defaults.keys()))).all()
+    modified = False
+    for row in rows:
+        default = defaults.get(row.code)
+        if not default:
+            continue
+        try:
+            current_tools = json.loads(row.tools_json or "[]")
+        except (TypeError, ValueError):
+            current_tools = []
+        added = [t for t in (default.get("tools") or []) if t not in current_tools]
+        if added:
+            row.tools_json = json.dumps(current_tools + added, ensure_ascii=False)
+            modified = True
+        default_kw = trigger_keywords_of(default.get("trigger_keywords") or "")
+        current_kw = trigger_keywords(row)
+        kw_added = [k for k in default_kw if k not in current_kw]
+        if kw_added:
+            merged = current_kw + kw_added
+            row.trigger_keywords = ",".join(merged)
+            modified = True
+    if modified:
+        db.commit()
+
+
+def trigger_keywords_of(raw_text: str) -> list[str]:
+    """与 trigger_keywords 相同的分隔解析，但作用于原始字符串。"""
+    raw = (raw_text or "").strip()
+    if not raw:
+        return []
+    for sep in ("，", "、", ";", "；", chr(10)):
+        raw = raw.replace(sep, ",")
+    words = [w.strip() for w in raw.split(",")]
+    return list(dict.fromkeys(w for w in words if w))
 
 
 def list_agents(db: Session, enabled_only: bool = False) -> list[AgentDefinition]:

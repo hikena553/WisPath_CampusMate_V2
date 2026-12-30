@@ -1,10 +1,12 @@
 """我的作品集 API：项目经历（复用成长档案 projects）+ 证书荣誉 + 个人简历。仅 HTTP 语义，业务下沉 services。"""
 import base64
-from datetime import datetime
+import json
+from datetime import datetime, timezone
 from pathlib import Path
 
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
+from sqlalchemy import func
 from sqlalchemy.orm import Session
 
 from app.core.database import get_db
@@ -56,6 +58,21 @@ class CertificateReviewIn(BaseModel):
     note: str | None = None
 
 
+AWARD_LEVEL_ZH = {
+    "school": "校级", "city": "市级", "province": "省级",
+    "national": "国家级", "international": "国际级",
+}
+
+
+def _parse_ai_review(raw: str | None) -> dict | None:
+    if not raw:
+        return None
+    try:
+        return json.loads(raw)
+    except (ValueError, TypeError):
+        return None
+
+
 @router.get("/certificates/admin/list", response_model=list[AdminCertificateOut])
 def list_certificates_for_admin(
     status: str | None = None,
@@ -80,9 +97,179 @@ def list_certificates_for_admin(
             student_username=student.username,
             college=student.college,
             class_name=student.class_name,
+            ai_review=_parse_ai_review(cert.ai_review),
         )
         for cert, student in rows
     ]
+
+
+@router.get("/certificates/admin/stats")
+def certificate_stats(
+    db: Session = Depends(get_db),
+    _admin: User = Depends(require_role(UserRole.ADMIN)),
+):
+    """证书审核统计分析：状态分布 / 奖项等级分布 / 近 12 个月提交趋势 / 审核时长。"""
+    total = db.query(func.count(Certificate.id)).scalar() or 0
+    by_status_rows = db.query(Certificate.status, func.count(Certificate.id)).group_by(Certificate.status).all()
+    by_status = {row[0].value: int(row[1]) for row in by_status_rows}
+
+    by_level_rows = (
+        db.query(Certificate.award_level, func.count(Certificate.id))
+        .filter(Certificate.award_level.isnot(None))
+        .group_by(Certificate.award_level)
+        .all()
+    )
+    by_level = [
+        {"level": row[0].value, "label": AWARD_LEVEL_ZH.get(row[0].value, row[0].value), "count": int(row[1])}
+        for row in by_level_rows
+    ]
+
+    # 近 12 个月提交趋势（按 created_at 分月；MySQL 用 date_format，SQLite 用 strftime）
+    if db.bind is not None and db.bind.dialect.name == "mysql":
+        month_expr = func.date_format(Certificate.created_at, "%Y-%m")
+    else:
+        month_expr = func.strftime("%Y-%m", Certificate.created_at)
+    monthly_rows = (
+        db.query(month_expr, func.count(Certificate.id))
+        .filter(Certificate.created_at.isnot(None))
+        .group_by(month_expr)
+        .order_by(month_expr.desc())
+        .limit(12)
+        .all()
+    )
+    monthly = [{"month": row[0], "count": int(row[1])} for row in reversed(monthly_rows) if row[0]]
+
+    return {
+        "total": total,
+        "pending": by_status.get("pending", 0),
+        "approved": by_status.get("approved", 0),
+        "rejected": by_status.get("rejected", 0),
+        "ai_approved": int(
+            db.query(func.count(Certificate.id))
+            .filter(Certificate.status == CertStatus.APPROVED, Certificate.reviewed_by == "AI")
+            .scalar() or 0
+        ),
+        "by_level": by_level,
+        "monthly": monthly,
+    }
+
+
+CERT_AI_PROMPT = """你是高校奖状证书审核员，请直接对以下学生提交的证书做出审核结论，而不是给建议。
+
+证书标题：{title}
+竞赛/颁发名称：{competition}
+学生自报等级：{award_level}
+获奖日期：{date}
+证书描述：{description}
+是否附有奖状图片：{has_image}
+学生：{student_name}（{student_username}，{college}）
+
+判定标准：
+- 信息自洽（标题/赛事/等级/日期相互匹配）、赛事真实可信、无造假迹象 → decision=approve，reason 给出通过理由（必填，说明为什么认可）；
+- 信息缺失或矛盾、赛事不可考、有明显造假嫌疑 → decision=manual，转人工复核，risk_points 列出具体疑点。
+宁缺毋滥：没有把握时一律转人工，不要猜测性通过。
+严格输出 JSON（不要多余文字），结构：
+{{"decision": "approve|manual", "reason": "审核理由（approve 必填，manual 时写转人工原因）", "risk_points": ["疑点1", ...], "suggest_level": "school|city|province|national|international|null"}}"""
+
+
+@router.post("/certificates/{cert_id}/ai-review")
+async def certificate_ai_review(
+    cert_id: int,
+    db: Session = Depends(get_db),
+    admin: User = Depends(require_role(UserRole.ADMIN)),
+):
+    """AI 直接审核证书：判断可信的直接通过（理由由 AI 生成并通知学生），判断不行的转人工复核。"""
+    cert = db.query(Certificate).filter(Certificate.id == cert_id).first()
+    if not cert:
+        raise HTTPException(404, "证书不存在")
+    if cert.status != CertStatus.PENDING:
+        raise HTTPException(400, "该证书已处理完毕，无需 AI 审核")
+
+    from app.services.llm_service import _get_client, _get_llm_config
+
+    config = _get_llm_config()
+    if not config.get("api_key"):
+        raise HTTPException(503, "未配置 LLM API Key，无法进行 AI 审核")
+
+    student = db.query(User).filter(User.id == cert.student_id).first()
+    prompt = CERT_AI_PROMPT.format(
+        title=cert.title or "—",
+        competition=cert.competition_name or "—",
+        award_level=AWARD_LEVEL_ZH.get(cert.award_level.value, "未填写") if cert.award_level else "未填写",
+        date=cert.date or "未填写",
+        description=(cert.description or "—")[:500],
+        has_image="是" if cert.image_url else "否",
+        student_name=getattr(student, "name", "") or "未知",
+        student_username=getattr(student, "username", "") or "未知",
+        college=getattr(student, "college", "") or "未知",
+    )
+
+    import logging
+    logger = logging.getLogger(__name__)
+    try:
+        resp = await _get_client().chat.completions.create(
+            model=config.get("agent_model") or config["model"],
+            messages=[{"role": "user", "content": prompt}],
+            temperature=0.2,
+            max_tokens=400,
+        )
+        text = (resp.choices[0].message.content or "").strip()
+    except Exception as exc:
+        logger.exception("证书 AI 审核调用失败 cert=%s", cert_id)
+        raise HTTPException(502, f"AI 审核调用失败：{exc}") from exc
+
+    # 容错解析：模型可能带 ```json 围栏
+    if text.startswith("```"):
+        text = text.strip("`").removeprefix("json").strip()
+    try:
+        result = json.loads(text)
+    except ValueError as exc:
+        raise HTTPException(502, "AI 返回内容无法解析，请重试") from exc
+
+    reason = str(result.get("reason", "")).strip()[:300]
+    risk_points = [str(p)[:120] for p in (result.get("risk_points") or [])][:6]
+    auto_approved = result.get("decision") == "approve" and bool(reason)
+
+    payload = {
+        "decision": "approve" if auto_approved else "manual",
+        "reason": reason,
+        "risk_points": risk_points,
+        "suggest_level": result.get("suggest_level") if result.get("suggest_level") in AWARD_LEVEL_ZH else None,
+        "model": config.get("agent_model") or config["model"],
+        "generated_at": datetime.now(timezone.utc).isoformat(),
+        "operator": admin.username,
+        "auto_approved": auto_approved,
+    }
+    cert.ai_review = json.dumps(payload, ensure_ascii=False)
+
+    if auto_approved:
+        # AI 直接通过：通过理由必填（AI 生成），写入成长档案并通知学生
+        cert.status = CertStatus.APPROVED
+        cert.review_note = reason
+        cert.reviewed_by = "AI"
+        cert.reviewed_at = datetime.now(timezone.utc)
+        from app.services.growth_sync import sync_certificate_approved
+        sync_certificate_approved(db, cert)
+        db.commit()
+        db.refresh(cert)
+        try:
+            from app.services.notification_service import send_notification
+            send_notification(
+                db,
+                user_id=cert.student_id,
+                title="证书审核通过",
+                content=f"「{cert.title}」已通过 AI 审核。审核意见：{reason}",
+                link="/student/portfolio",
+                related_id=cert.id,
+                sender_id=admin.id,
+            )
+        except Exception:
+            pass
+    else:
+        # 转人工：保持待审核，AI 疑点供管理员参考
+        db.commit()
+        db.refresh(cert)
+    return payload
 
 
 @router.post("/certificates/{cert_id}/review", response_model=CertificateOut)
@@ -92,27 +279,37 @@ def review_certificate(
     db: Session = Depends(get_db),
     admin: User = Depends(require_role(UserRole.ADMIN)),
 ):
-    """管理员审核学生证书：approve 通过，reject 驳回。"""
+    """管理员审核学生证书：approve 通过（理由必填），reject 驳回。"""
     cert = db.query(Certificate).filter(Certificate.id == cert_id).first()
     if not cert:
         raise HTTPException(404, "证书不存在")
     if body.action not in ("approve", "reject"):
         raise HTTPException(400, "action 必须为 approve 或 reject")
     approved = body.action == "approve"
+    note = (body.note or "").strip()
+    if approved and not note:
+        raise HTTPException(400, "通过审核必须填写审核理由")
     cert.status = CertStatus.APPROVED if approved else CertStatus.REJECTED
+    cert.review_note = note or None
+    cert.reviewed_by = admin.username
+    cert.reviewed_at = datetime.now(timezone.utc)
+    # 审核通过自动写入学生成长档案（honor 记录，附带奖状图片），旁路失败不影响审核
+    if approved:
+        from app.services.growth_sync import sync_certificate_approved
+        sync_certificate_approved(db, cert)
     db.commit()
     db.refresh(cert)
 
     # 审核结果回推学生：消息中心可见，点进去是作品集
     try:
         from app.services.notification_service import send_notification
-        note = (body.note or "").strip()
         send_notification(
             db,
             user_id=cert.student_id,
             title="证书审核通过" if approved else "证书被驳回",
             content=(
-                f"「{cert.title}」已通过审核。" if approved
+                f"「{cert.title}」已通过审核。" + (f"审核意见：{note}" if note else "")
+                if approved
                 else f"「{cert.title}」未通过审核。" + (f"原因：{note}" if note else "")
             ),
             link="/student/portfolio",

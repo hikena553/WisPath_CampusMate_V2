@@ -6,7 +6,7 @@
     @touchend="pull.onEnd"
     @touchcancel="pull.onCancel"
   >
-    <SubPageHeader title="办事服务" fallback="/student" />
+    <SubPageHeader title="OA审批" fallback="/student" />
 
     <!-- left: form area -->
     <div class="form-area">
@@ -14,7 +14,7 @@
       <PullRefreshIndicator :indicator-style="pull.indicatorStyle" :active="pull.active" />
 
       <div class="page-header">
-        <h2>办事服务</h2>
+        <h2>OA审批</h2>
         <p class="subtitle">一站式在线申请，提交后等待管理员审批</p>
       </div>
 

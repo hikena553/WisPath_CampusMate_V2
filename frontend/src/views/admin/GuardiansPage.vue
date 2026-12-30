@@ -1,6 +1,6 @@
 <template>
   <div class="admin-service-page guardian-page">
-    <header class="page-head">
+    <header v-if="!props.embedded" class="page-head">
       <div class="head-left">
         <h1>家校台账</h1>
         <p>家长档案、沟通记录与家长只读链接；台账可与请假 / 预警 / 关怀记录联动。</p>
@@ -157,6 +157,8 @@ import {
   downloadContactLogTemplate, exportContactLogs, getContactLogsPaged, getGuardians, importContactLogs,
   type ContactLog, type Guardian, type GuardianChannel, type GuardianScene,
 } from '@/api/guardian'
+
+const props = withDefaults(defineProps<{ embedded?: boolean }>(), { embedded: false })
 
 const tab = ref<'logs' | 'guardians'>('logs')
 const loading = ref(false)

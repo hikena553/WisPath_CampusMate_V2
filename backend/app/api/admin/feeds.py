@@ -19,14 +19,14 @@ from app.services.feed_ingest import validate_source_url
 
 router = APIRouter(tags=["admin"])
 
-ALLOWED_TYPES = ("papers", "agents", "opensource", "news", "ai_news", "rankings", "cn_ai")
+ALLOWED_TYPES = ("papers", "agents", "opensource", "news", "ai_news", "rankings", "cn_ai", "career", "gig")
 ALLOWED_KINDS = ("rss", "html", "arxiv", "github", "gitee", "lmarena")
 
 
 class FeedSourceCreate(BaseModel):
     name: str = Field(..., min_length=1, max_length=100)
     kind: str = Field(..., pattern="^(rss|html|arxiv|github|gitee|lmarena)$")
-    source_type: str = Field(..., pattern="^(papers|agents|opensource|news|ai_news|rankings|cn_ai)$")
+    source_type: str = Field(..., pattern="^(papers|agents|opensource|news|ai_news|rankings|cn_ai|career|gig)$")
     url: str = Field(..., min_length=5, max_length=700)
     query: str | None = Field(None, max_length=500)
     base_url: str | None = Field(None, max_length=300)
@@ -34,6 +34,8 @@ class FeedSourceCreate(BaseModel):
     date_only: bool = False
     per_page: int = Field(10, ge=1, le=50)
     enabled: bool = True
+    # 阶段三：归属学校（空 / 0 = 通用源）
+    school_id: int | None = None
 
 
 class FeedSourceUpdate(BaseModel):
@@ -45,6 +47,8 @@ class FeedSourceUpdate(BaseModel):
     filter_kw: list[str] | None = None
     date_only: bool | None = None
     per_page: int | None = Field(None, ge=1, le=50)
+    # 阶段三：归属学校，显式传 null 回退为通用源
+    school_id: int | None = None
 
 
 class FeedItemUpdate(BaseModel):
@@ -68,6 +72,10 @@ def _src_to_dict(s: FeedSource, item_count: int, last_ingested_at) -> dict:
         "is_builtin": s.is_builtin,
         "enabled": s.enabled,
         "sort_order": s.sort_order,
+        # 阶段三：与 Java adminSourceOut 对齐
+        "feed_key": s.feed_key,
+        "school_id": s.school_id,
+        "school_name": s.school_name,
         "item_count": item_count,
         "last_ingested_at": last_ingested_at.isoformat() if last_ingested_at else None,
     }
@@ -162,8 +170,18 @@ def create_feed_source(
         url=body.url, query=body.query, base_url=body.base_url,
         filter_kw=body.filter_kw or [], date_only=body.date_only,
         per_page=body.per_page, is_builtin=False, enabled=body.enabled,
+        school_id=body.school_id or None,
     )
     db.add(src)
+    db.commit()
+    db.refresh(src)
+    # 新建即回写稳定 feed_key（域名_源ID），与 Java createSource 同口径
+    host = urlparse(body.url).hostname or "source"
+    key_base = host.replace(".", "_").replace(":", "_")
+    key_suffix = f"_{src.id}"
+    if len(key_base) + len(key_suffix) > 50:
+        key_base = key_base[: 50 - len(key_suffix)]
+    src.feed_key = key_base + key_suffix
     db.commit()
     db.refresh(src)
     return _src_to_dict(src, 0, None)
@@ -185,8 +203,10 @@ def update_feed_source(
             validate_source_url(body.url)
         except ValueError as exc:
             raise HTTPException(status_code=400, detail=str(exc))
+    if "school_id" in body.model_fields_set:
+        src.school_id = body.school_id or None
     for field, value in body.model_dump(exclude_unset=True).items():
-        if value is not None:
+        if value is not None and field != "school_id":
             setattr(src, field, value)
     db.commit()
     db.refresh(src)

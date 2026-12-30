@@ -2,6 +2,7 @@ package com.mian02.campus.module.content.service;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
+import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.mian02.campus.common.exception.BizException;
@@ -15,6 +16,8 @@ import com.mian02.campus.module.content.mapper.FeedSourceMapper;
 import com.mian02.campus.module.content.mapper.MediaAccountMapper;
 import com.mian02.campus.module.content.mapper.MediaSourceLinkMapper;
 import com.mian02.campus.module.content.mapper.MediaStationConfigMapper;
+import com.mian02.campus.module.school.entity.School;
+import com.mian02.campus.module.school.mapper.SchoolMapper;
 import com.mian02.campus.module.user.entity.User;
 import com.mian02.campus.module.user.mapper.UserMapper;
 import lombok.RequiredArgsConstructor;
@@ -46,7 +49,7 @@ import java.util.Set;
 public class FeedService {
 
     private static final Set<String> ALLOWED_TYPES = Set.of(
-            "papers", "agents", "opensource", "news", "ai_news", "rankings", "cn_ai");
+            "papers", "agents", "opensource", "news", "ai_news", "rankings", "cn_ai", "career", "gig");
     private static final Set<String> ALLOWED_KINDS = Set.of(
             "rss", "html", "arxiv", "github", "gitee", "lmarena");
     private static final Set<String> REVIEW_STATUSES = Set.of("pending", "approved", "rejected");
@@ -60,11 +63,12 @@ public class FeedService {
     private final MediaStationConfigMapper stationMapper;
     private final MediaSourceLinkMapper linkMapper;
     private final UserMapper userMapper;
+    private final SchoolMapper schoolMapper;
     private final ObjectMapper objectMapper;
 
     // ==================== 资讯流 ====================
 
-    public List<Map<String, Object>> list(boolean admin, String sourceType, Integer accountId, int limit, String q) {
+    public List<Map<String, Object>> list(boolean admin, Integer userId, String sourceType, Integer accountId, int limit, String q) {
         if (limit < 1 || limit > 50) {
             throw BizException.unprocessable("limit 需在 1-50 之间");
         }
@@ -72,6 +76,27 @@ public class FeedService {
         QueryWrapper<ExternalFeedItem> qw = new QueryWrapper<>();
         if (!admin) {
             qw.eq("review_status", "approved");
+            // 阶段三：资讯源按学校隔离 —— 仅展示「通用源 + 本校源」的内容；
+            // 校外人员 / 企业（school_id 为空）只能看到通用源。
+            Integer userSchoolId = null;
+            if (userId != null) {
+                User user = userMapper.selectById(userId);
+                userSchoolId = user == null ? null : user.getSchoolId();
+            }
+            List<FeedSource> scoped = sourceMapper.selectList(new LambdaQueryWrapper<FeedSource>()
+                    .isNotNull(FeedSource::getSchoolId));
+            List<String> excludedKeys = new ArrayList<>();
+            for (FeedSource s : scoped) {
+                if (s.getFeedKey() == null || s.getFeedKey().isEmpty()) {
+                    continue;
+                }
+                if (userSchoolId == null || !userSchoolId.equals(s.getSchoolId())) {
+                    excludedKeys.add(s.getFeedKey());
+                }
+            }
+            if (!excludedKeys.isEmpty()) {
+                qw.notIn("feed_key", excludedKeys);
+            }
         }
         if (accountId != null) {
             MediaAccount account = visibleAccount(accountId);
@@ -186,11 +211,22 @@ public class FeedService {
         src.setIsBuiltin(false);
         src.setEnabled(admin ? !Boolean.FALSE.equals(body.get("enabled")) : true);
         src.setSortOrder(0);
+        src.setSchoolId(resolveSchoolId(body.get("school_id")));
         // 插入时 created_at / updated_at 均为 UTC（Python 模型默认 datetime.now(timezone.utc)）
         LocalDateTime now = LocalDateTime.now(ZoneOffset.UTC).truncatedTo(ChronoUnit.SECONDS);
         src.setCreatedAt(now);
         src.setUpdatedAt(now);
         sourceMapper.insert(src);
+        // 与 Python _feed_key_for_url 同口径：新建即回写稳定的去重标识（域名_源ID），
+        // 学校隔离 / 账号连线 / 抓取入库都以 feed_key 关联，不能等到首次抓取才补。
+        String host = hostnameOf(url);
+        String keyBase = host == null ? "source" : host.replace(".", "_").replace(":", "_");
+        String keySuffix = "_" + src.getId();
+        if (keyBase.length() + keySuffix.length() > 50) {
+            keyBase = keyBase.substring(0, 50 - keySuffix.length());
+        }
+        src.setFeedKey(keyBase + keySuffix);
+        sourceMapper.updateById(src);
         return admin ? adminSourceOut(src, 0, null) : sourceOut(src);
     }
 
@@ -247,8 +283,20 @@ public class FeedService {
             }
             src.setPerPage(n.intValue());
         }
+        boolean hasSchoolField = body.containsKey("school_id");
+        Integer resolvedSchoolId = hasSchoolField ? resolveSchoolId(body.get("school_id")) : null;
+        if (hasSchoolField && resolvedSchoolId != null) {
+            src.setSchoolId(resolvedSchoolId);
+        }
         src.setUpdatedAt(LocalDateTime.now().truncatedTo(ChronoUnit.SECONDS));
         sourceMapper.updateById(src);
+        if (hasSchoolField && resolvedSchoolId == null) {
+            // MyBatis-Plus updateById 忽略 null 字段：重置为通用源必须显式 set null
+            sourceMapper.update(null, new LambdaUpdateWrapper<FeedSource>()
+                    .eq(FeedSource::getId, sourceId)
+                    .set(FeedSource::getSchoolId, null));
+            src.setSchoolId(null);
+        }
         if (!admin) {
             return sourceOut(src);
         }
@@ -536,7 +584,40 @@ public class FeedService {
         m.put("is_builtin", s.getIsBuiltin());
         m.put("enabled", s.getEnabled());
         m.put("sort_order", s.getSortOrder());
+        m.put("feed_key", s.getFeedKey());
+        m.put("school_id", s.getSchoolId());
+        String schoolName = null;
+        if (s.getSchoolId() != null) {
+            School school = schoolMapper.selectById(s.getSchoolId());
+            schoolName = school == null ? null : school.getName();
+        }
+        m.put("school_name", schoolName);
         return m;
+    }
+
+    /** 学校维度校验：空 / 0 表示通用源；非空必须是已存在学校 */
+    private Integer resolveSchoolId(Object raw) {
+        if (raw == null) {
+            return null;
+        }
+        String text = String.valueOf(raw).trim();
+        if (text.isEmpty() || "0".equals(text) || "null".equalsIgnoreCase(text)) {
+            return null;
+        }
+        int schoolId;
+        try {
+            schoolId = Integer.parseInt(text);
+        } catch (NumberFormatException e) {
+            throw BizException.unprocessable("school_id 不合法");
+        }
+        if (schoolId <= 0) {
+            return null;
+        }
+        School school = schoolMapper.selectById(schoolId);
+        if (school == null) {
+            throw BizException.badRequest("所选学校不存在");
+        }
+        return schoolId;
     }
 
     private Map<String, Object> adminSourceOut(FeedSource s, int itemCount, LocalDateTime lastIngestedAt) {

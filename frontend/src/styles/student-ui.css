@@ -54,7 +54,7 @@
   --stu-content-narrow: 960px;
   --stu-gutter: clamp(16px, 2vw, 40px);
   --stu-header-h: 64px;
-  --stu-side-w: clamp(190px, 13.6vw, 196px);
+  --stu-side-w: clamp(176px, 12.5vw, 192px);
   --stu-radius-card: 16px;
   --stu-card-pad: 16px;
   --stu-grid-gap: 16px;
@@ -138,7 +138,7 @@
 .stu-app .stu-chip.is-success { background: var(--stu-success-weak); color: var(--stu-success); }
 .stu-app .stu-chip.is-warning { background: var(--stu-warning-weak); color: var(--stu-warning); }
 .stu-app .stu-chip.is-danger { background: var(--stu-danger-weak); color: var(--stu-danger); }
-.stu-app .stu-chip.is-neutral { background: #f2f3f5; color: var(--stu-muted); }
+.stu-app .stu-chip.is-neutral { background: var(--stu-surface-soft, #f2f3f5); color: var(--stu-muted); }
 
 /* ===== 内容流页面共用外壳（资源 / 社区）=====
    对齐移动端校园资讯：标题 + 横向分类 + 一条白色内容面。
@@ -292,6 +292,9 @@ html.dark .stu-app {
   --stu-border-strong: #363d49;
   --stu-primary: #7f96ff;
   --stu-primary-weak: rgba(77, 107, 254, .18);
+  --stu-success-weak: rgba(22, 163, 74, .16);
+  --stu-warning-weak: rgba(217, 119, 6, .16);
+  --stu-danger-weak: rgba(220, 38, 38, .16);
   --stu-accent: #a78bfa;
 
   --el-bg-color: #1a1d23;
@@ -560,3 +563,123 @@ html.dark .radar-dot { fill: #1a1d23; }
   overflow: hidden;
 }
 html.dark .ps-overlay { background: var(--stu-bg, #121418); }
+
+/* ============================================================
+   AI 对话面板（ChatPanel / 会话侧栏 Sidebar）深色补齐
+   这些组件历史上写死了浅色值，统一在此按 --stu-* 令牌覆盖。
+   ============================================================ */
+html.dark .chat-modern,
+html.dark .welcome { background: var(--stu-bg, #121418); }
+html.dark .input-bar { background: var(--stu-bg, #121418); }
+html.dark .input-container {
+  background: var(--stu-surface, #1a1d23);
+  border-color: var(--stu-border, #2a2f39);
+  box-shadow: 0 2px 12px rgba(0, 0, 0, .25);
+}
+html.dark .chat-modern.is-welcome .input-container {
+  background: var(--stu-surface-soft, #1f232a);
+  border-color: var(--stu-border, #2a2f39);
+}
+html.dark .chat-modern.is-welcome .input-container:focus-within {
+  background: var(--stu-surface-soft, #1f232a);
+  border-color: var(--stu-primary, #7f96ff);
+}
+html.dark .recommend-bar { background: var(--stu-bg, #121418); }
+html.dark .recommend-item,
+html.dark .chat-modern.is-welcome .recommend-item {
+  background: var(--stu-surface-soft, #1f232a);
+  border-color: transparent;
+  color: var(--stu-ink-2, #c6ccd5);
+}
+html.dark .recommend-item:hover,
+html.dark .chat-modern.is-welcome .recommend-item:hover {
+  background: var(--stu-surface, #262b34);
+  color: var(--stu-ink, #e8eaee);
+}
+html.dark .scroll-bottom-btn {
+  background: var(--stu-surface, #1a1d23);
+  border-color: var(--stu-border, #2a2f39);
+  color: var(--stu-muted, #9aa3af);
+}
+html.dark .scroll-bottom-btn:hover {
+  background: var(--stu-surface-soft, #1f232a);
+  color: var(--stu-primary, #7f96ff);
+  border-color: var(--stu-primary, #7f96ff);
+}
+html.dark .clear-all-btn {
+  background: var(--stu-surface, #1a1d23);
+  border-color: var(--stu-border, #2a2f39);
+  color: var(--stu-muted, #9aa3af);
+}
+html.dark .toggle-btn {
+  background: var(--stu-surface-soft, #1f232a);
+  border-color: var(--stu-border, #2a2f39);
+  color: var(--stu-muted, #9aa3af);
+}
+html.dark .toggle-btn:hover:not(:disabled) {
+  background: var(--stu-surface, #262b34);
+  color: var(--stu-ink, #e8eaee);
+}
+html.dark .toggle-btn.active {
+  background: var(--stu-primary-weak, rgba(77, 107, 254, .18));
+  border-color: var(--stu-primary, #7f96ff);
+  color: var(--stu-primary, #7f96ff);
+}
+html.dark .bubble.assistant {
+  background: transparent;
+  color: var(--stu-ink, #e8eaee);
+}
+html.dark .msg-text :deep(.msg-code-block),
+html.dark .msg-text :deep(.msg-th) { background: var(--stu-surface-soft, #1f232a); }
+html.dark .msg-text :deep(.msg-tr:nth-child(even)) { background: rgba(255, 255, 255, .02); }
+html.dark .chat-textarea { color: var(--stu-ink, #e8eaee); }
+html.dark .chat-textarea::placeholder { color: var(--stu-subtle, #727b87); }
+html.dark .welcome-greeting h1,
+html.dark .chat-modern.is-welcome .welcome-greeting h1 { color: var(--stu-ink, #e8eaee); }
+html.dark .welcome-greeting p { color: var(--stu-muted, #9aa3af); }
+
+/* AI 会话侧栏（Sidebar.vue） */
+html.dark .sidebar-container,
+html.dark .sidebar {
+  background: var(--stu-surface, #1a1d23);
+  border-right-color: var(--stu-border, #2a2f39);
+}
+html.dark .sidebar .search-input :deep(.el-input__wrapper) {
+  background: var(--stu-surface-soft, #1f232a);
+}
+html.dark .sidebar .menu-row:hover,
+html.dark .sidebar .toggle-btn:hover {
+  background: rgba(255, 255, 255, .06);
+  color: var(--stu-ink, #e8eaee);
+}
+
+/* 全局系统公告条：深色下用暗色暖底，保留琥珀色警示语义 */
+html.dark .site-announce {
+  background: rgba(217, 119, 6, .12);
+  border-bottom-color: rgba(217, 119, 6, .25);
+  color: #f3c77a;
+}
+html.dark .sa-icon { color: #f3c77a; }
+html.dark .sa-tag {
+  background: rgba(217, 119, 6, .18);
+  color: #f3c77a;
+}
+html.dark .sa-close { color: #d9a45f; }
+html.dark .sa-close:hover { color: #f3c77a; }
+
+/* 学业中心：课表顶部统计卡 */
+html.dark .schedule-stat {
+  background: var(--stu-surface, #1a1d23);
+  border-color: var(--stu-border, #2a2f39);
+}
+
+/* 校园资讯：顶部标题条 + 功能入口瓷片 */
+html.dark .campus-hero-head { background: var(--stu-bg, #121418); }
+html.dark .entry-item {
+  background: var(--stu-surface, #1a1d23);
+  border-color: var(--stu-border, #2a2f39);
+}
+html.dark .entry-item p { color: var(--stu-ink-2, #c6ccd5); }
+
+/* 消息：三页轨道内的会话视图容器 */
+html.dark .msg-view { background: var(--stu-bg, #121418); }

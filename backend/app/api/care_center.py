@@ -150,6 +150,10 @@ def create_visit(
         follow_up=payload.follow_up,
         sync_to_guardian=payload.sync_to_guardian,
     )
+    # 家访登记同步写入学生成长档案（care 记录），旁路失败不影响登记
+    from app.services.growth_sync import sync_home_visit
+    sync_home_visit(db, record)
+    db.commit()
     return care_center_service.serialize_visit(db, record)
 
 

@@ -11,6 +11,8 @@ class UserRole(str, enum.Enum):
     ADMIN = "admin"
     # 资讯账号（运营用机器人身份）：在交流社区自动发爬取资讯/每日汇总，禁止登录
     MEDIA = "media"
+    # 企业账号（阶段三）：发布 / 对接招聘与兼职信息，不具备学生端数据权限
+    ENTERPRISE = "enterprise"
 
 
 class User(Base):
@@ -22,6 +24,10 @@ class User(Base):
     name: Mapped[str] = mapped_column(String(50))
     role: Mapped[UserRole] = mapped_column(SAEnum(UserRole), index=True)
     college: Mapped[str | None] = mapped_column(String(100))
+    # 学校维度（阶段三）：空表示校外人员 / 企业账号
+    school_id: Mapped[int | None] = mapped_column(ForeignKey("schools.id"), default=None, index=True, comment="所属学校")
+    company_name: Mapped[str | None] = mapped_column(String(100), default=None, comment="企业名称（企业账号）")
+    website_url: Mapped[str | None] = mapped_column(String(500), default=None, comment="企业官网地址（企业账号，管理员维护）")
     avatar: Mapped[str | None] = mapped_column(String(255))
     tutor_id: Mapped[int | None] = mapped_column(ForeignKey("users.id"), default=None, index=True)
     skills_json: Mapped[dict | None] = mapped_column(JSON, default=None)
@@ -51,7 +57,23 @@ class User(Base):
         """是否已完成 QQ 互联授权绑定（OAuth openid 存在）。"""
         return bool(self.qq_openid)
 
+    @property
+    def school_name(self) -> str | None:
+        """所属学校名称（阶段三）：未关联学校时为空。"""
+        return self.school.name if self.school is not None else None
+
+    @property
+    def identity(self) -> str:
+        """对外身份标签（阶段三）：student / external / enterprise / admin / media。"""
+        role = self.role.value if isinstance(self.role, UserRole) else str(self.role or "").lower()
+        if role == "enterprise":
+            return "enterprise"
+        if role == "student":
+            return "external" if self.school_id is None else "student"
+        return role
+
     # 关系
+    school = relationship("School", lazy="joined")
     class_group = relationship("ClassGroup", back_populates="students")
     notifications = relationship("Notification", foreign_keys="Notification.user_id", back_populates="user")
     feedbacks = relationship("Feedback", foreign_keys="Feedback.user_id", back_populates="user")

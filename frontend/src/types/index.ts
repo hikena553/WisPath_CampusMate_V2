@@ -1,4 +1,4 @@
-export type UserRole = 'student' | 'teacher' | 'admin'
+export type UserRole = 'student' | 'teacher' | 'admin' | 'enterprise'
 
 export interface UserInfo {
   id: number
@@ -29,6 +29,15 @@ export interface UserInfo {
   password_changed?: boolean
   /** 个性签名：个人中心可编辑，他人点开个人主页时展示 */
   signature?: string | null
+  /** 阶段三：所属学校（空 = 校外人员 / 企业） */
+  school_id?: number | null
+  school_name?: string | null
+  /** 企业名称（企业账号） */
+  company_name?: string | null
+  /** 企业官网地址（管理员后台维护） */
+  website_url?: string | null
+  /** 身份标签：student / external / enterprise / admin / media */
+  identity?: string
 }
 
 export interface LoginRequest {

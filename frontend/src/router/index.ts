@@ -1,5 +1,6 @@
 import { createRouter, createWebHistory } from 'vue-router'
 import { getUser, setUser, removeToken, isLoggingOut, isForcedLogout } from '@/utils/token'
+import { roleHomeRoute } from '@/utils/home'
 import { isGuestMode } from '@/utils/guest'
 import { getCurrentIdentity } from '@/api/auth'
 import { useAuthStore } from '@/stores/auth'
@@ -69,6 +70,8 @@ const router = createRouter({
         { path: 'today', component: () => import('@/views/student/TodayPage.vue') },
         // AI 成长导师别名：保留原 ChatShell 会话侧栏
         { path: 'ai', component: () => import('@/views/student/HomePage.vue') },
+        // 小城老师引导首页：问候 + 输入框 + 推荐 + 实例，进入后再到对话页
+        { path: 'teacher', name: 'student-teacher', component: () => import('@/views/student/TeacherHomePage.vue'), meta: { keepAlive: false } },
         { path: 'agent', redirect: '/student' },
         { path: 'campus', component: () => import('@/views/student/CampusPage.vue') },
         // 网页端校园资讯聚合页：资讯 / 学习资源 / 交流社区共用一条信息流；移动端进入后回原 CampusPage
@@ -118,6 +121,8 @@ const router = createRouter({
         // v4：学习计划收编为学业中心第 5 个 tab，旧路由直接重定向（不再空壳二次跳转）
         { path: 'plan', name: 'student-plan', redirect: { path: '/student/schedule', query: { tab: 'plan' } } },
         { path: 'portfolio', name: 'student-portfolio', component: () => import('@/views/student/PortfolioView.vue'), meta: { keepAlive: false } },
+        // 求职投递已并入成长档案的「个人简历」板块，不再单开页面；旧地址落到简历板块的「我的投递」
+        { path: 'career', name: 'student-career', redirect: { path: '/student/growth', query: { tab: 'applications' } } },
         // 交流社区从校园资讯页签里独立出来，作为顶层入口；
         // 复用 CampusHubPage 的社区视图（communityOnly），移动端仍回原交流社区页。
         {
@@ -157,16 +162,21 @@ const router = createRouter({
         { path: 'care', meta: { title: '关怀与求助' }, component: () => import('@/views/admin/CareAdminPage.vue') },
         { path: 'surveys', meta: { title: '匿名问卷' }, component: () => import('@/views/admin/SurveyAdminPage.vue') },
         { path: 'certificates', meta: { title: '证书审核' }, component: () => import('@/views/admin/CertificatesPage.vue') },
-        { path: 'guardians', meta: { title: '家校台账' }, component: () => import('@/views/admin/GuardiansPage.vue') },
-        { path: 'tasks', meta: { title: '跟进任务' }, component: () => import('@/views/admin/TasksPage.vue') },
+        { path: 'career', meta: { title: '就业平台' }, component: () => import('@/views/admin/CareerAdminPage.vue') },
+        // 家校台账已并入关怀与求助的「家访记录」页签（内嵌家校台账视角），旧链接重定向
+        { path: 'guardians', redirect: { path: '/admin/care', query: { tab: 'visits' } } },
+        // 跟进任务已并入关怀与求助的「跟进任务」页签，旧链接重定向
+        { path: 'tasks', redirect: { path: '/admin/care', query: { tab: 'follow' } } },
         { path: 'announcements', meta: { title: '公告发布' }, component: () => import('@/views/admin/AnnouncementAdminPage.vue') },
         // 密码重置申请已并入顶栏消息中心，处理入口在学生管理，旧链接重定向
         { path: 'password-requests', redirect: '/admin/students' },
         { path: 'organizations', meta: { title: '院系班级' }, component: () => import('@/views/admin/OrganizationsPage.vue') },
+        { path: 'schools', meta: { title: '学校管理' }, component: () => import('@/views/admin/SchoolsPage.vue') },
         { path: 'courses', meta: { title: '课程与成绩' }, component: () => import('@/views/admin/CourseSchedulePage.vue') },
-        { path: 'curriculum', meta: { title: '培养方案' }, component: () => import('@/views/admin/CurriculumPage.vue') },
-        { path: 'retakes', meta: { title: '重修意向' }, component: () => import('@/views/admin/RetakesPage.vue') },
-        { path: 'platforms', meta: { title: '学习平台' }, component: () => import('@/views/admin/PlatformsPage.vue') },
+        // 培养方案 / 重修意向 / 学习平台已并入课程与成绩的顶级页签，旧链接重定向
+        { path: 'curriculum', redirect: { path: '/admin/courses', query: { tab: 'curriculum' } } },
+        { path: 'retakes', redirect: { path: '/admin/courses', query: { tab: 'retakes' } } },
+        { path: 'platforms', redirect: { path: '/admin/courses', query: { tab: 'platforms' } } },
         { path: 'grades', redirect: '/admin/courses' },
         { path: 'resources', redirect: { path: '/admin/content', query: { tab: 'list', type: 'study' } } },
         { path: 'ai', meta: { title: 'AI 配置' }, component: () => import('@/views/admin/AiAdminPage.vue') },
@@ -184,6 +194,13 @@ const router = createRouter({
         { path: 'system-ops', meta: { title: '系统运维' }, component: () => import('@/views/admin/SystemOpsPage.vue') },
         { path: 'settings', meta: { title: '系统设置' }, component: () => import('@/views/admin/SettingPage.vue') },
       ],
+    },
+    // 企业端工作台（阶段三）：仅企业角色可访问，学生 / 管理员由守卫拦截
+    {
+      path: '/enterprise',
+      name: 'EnterpriseWorkbench',
+      component: () => import('@/views/enterprise/EnterprisePage.vue'),
+      meta: { role: 'enterprise', title: '企业工作台' },
     },
     // 教师端已下线：旧书签统一回管理端，避免落到官网首页
     { path: '/teacher/:pathMatch(.*)*', redirect: '/admin' },
@@ -237,8 +254,8 @@ router.beforeEach(async (to) => {
   const guest = isGuestMode() && !getUser()
   // 游客没有登录凭证：跳过 /auth/me 探活，避免每次导航都打一次必然 401 的请求
   const user = guest ? null : await ensureUser()
-  const roleHome = (u: Record<string, unknown>) =>
-    (u.role === 'admin' ? '/admin' : '/student')
+  const roleHome = (u: Record<string, unknown>, mobile?: boolean) =>
+    roleHomeRoute(u.role as string | null, mobile)
 
   // 移动端壳（Capacitor APK）启动时不要停在官网首页：
   // 已登录直接进对应工作台，未登录进引导页/登录页。
@@ -246,7 +263,8 @@ router.beforeEach(async (to) => {
     typeof window !== 'undefined' &&
     !!(window as unknown as { Capacitor?: { isNativePlatform?: () => boolean } }).Capacitor?.isNativePlatform?.()
   if (isNativeApp && to.path === '/') {
-    if (user) return roleHome(user)
+    // 原生壳按移动端处理，落地原 AI 对话首页
+    if (user) return roleHome(user, true)
     let seenWelcome = false
     try {
       seenWelcome = !!localStorage.getItem(WELCOME_SEEN_KEY)

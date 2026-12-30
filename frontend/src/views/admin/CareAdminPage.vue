@@ -10,6 +10,8 @@
 
     <CareDashboard ref="dashboardRef" @crisis="openCrisis" @open-tab="openTab" />
 
+    <CareRealtimePanel @care="startRealtimeCare" @open-alerts="openCrisis({ filter: 'unresolved', level: '' })" />
+
     <el-tabs v-model="tab" @tab-change="loadTab">
       <el-tab-pane label="心理台账" name="psych">
         <!-- 一个入口，两个视角：人账 / 事账 -->
@@ -128,40 +130,74 @@
         </el-table>
       </el-tab-pane>
 
-      <!-- 家访记录 -->
+      <!-- 家访记录：内嵌家校台账，形成"家访 / 沟通 / 家长档案"一体台账 -->
       <el-tab-pane label="家访记录" name="visits">
-        <div class="toolbar">
-          <el-button type="primary" @click="openVisit()">登记家访</el-button>
-          <el-button :loading="studentsLoading" @click="openVisit(true)">AI 推荐家访对象</el-button>
-          <el-button @click="exportCsv('visits')">导出 CSV</el-button>
-          <span class="toolbar-hint">选择高危/中危学生 → AI 生成家访要点 → 登记家访 → 标记回访，形成干预闭环。</span>
+        <div class="psych-view-bar">
+          <div class="psych-view-switch" role="tablist" aria-label="家访台账视角">
+            <button
+              type="button"
+              role="tab"
+              :aria-selected="visitsView === 'visits'"
+              :class="{ active: visitsView === 'visits' }"
+              @click="visitsView = 'visits'"
+            >家访记录</button>
+            <button
+              type="button"
+              role="tab"
+              :aria-selected="visitsView === 'guardians'"
+              :class="{ active: visitsView === 'guardians' }"
+              @click="visitsView = 'guardians'"
+            >家校台账</button>
+          </div>
+          <span class="psych-view-hint">
+            {{ visitsView === 'visits'
+              ? '家访登记、AI 推荐与回访闭环；留痕自动同步学生成长档案'
+              : '沟通台账与家长档案（原家校台账）' }}
+          </span>
         </div>
-        <el-table v-loading="loading" :data="visits" stripe>
-          <el-table-column prop="visit_date" label="日期" width="110" />
-          <el-table-column prop="student_name" label="学生" width="110" />
-          <el-table-column prop="method" label="方式" width="100">
-            <template #default="{ row }">{{ visitMethodLabel(row.method) }}</template>
-          </el-table-column>
-          <el-table-column prop="content" label="内容" min-width="260" show-overflow-tooltip />
-          <el-table-column prop="follow_up" label="后续计划" min-width="160" show-overflow-tooltip />
-          <el-table-column label="回访" width="90">
-            <template #default="{ row }">
-              <el-tag size="small" :type="row.follow_up_status === 'done' ? 'success' : 'warning'">
-                {{ row.follow_up_status === 'done' ? '已回访' : '待回访' }}
-              </el-tag>
-            </template>
-          </el-table-column>
-          <el-table-column label="操作" width="105">
-            <template #default="{ row }">
-              <el-button
-                v-if="row.follow_up_status !== 'done'"
-                type="primary" link @click="markVisitDone(row)"
-              >标记回访</el-button>
-              <span v-else class="muted">已闭环</span>
-            </template>
-          </el-table-column>
-          <template #empty><el-empty description="暂无家访记录" /></template>
-        </el-table>
+
+        <div v-show="visitsView === 'visits'">
+          <div class="toolbar">
+            <el-button type="primary" @click="openVisit()">登记家访</el-button>
+            <el-button :loading="studentsLoading" @click="openVisit(true)">AI 推荐家访对象</el-button>
+            <el-button @click="exportCsv('visits')">导出 CSV</el-button>
+            <span class="toolbar-hint">选择高危/中危学生 → AI 生成家访要点 → 登记家访 → 标记回访，形成干预闭环。</span>
+          </div>
+          <el-table v-loading="loading" :data="visits" stripe>
+            <el-table-column prop="visit_date" label="日期" width="110" />
+            <el-table-column prop="student_name" label="学生" width="110" />
+            <el-table-column prop="method" label="方式" width="100">
+              <template #default="{ row }">{{ visitMethodLabel(row.method) }}</template>
+            </el-table-column>
+            <el-table-column prop="content" label="内容" min-width="260" show-overflow-tooltip />
+            <el-table-column prop="follow_up" label="后续计划" min-width="160" show-overflow-tooltip />
+            <el-table-column label="回访" width="90">
+              <template #default="{ row }">
+                <el-tag size="small" :type="row.follow_up_status === 'done' ? 'success' : 'warning'">
+                  {{ row.follow_up_status === 'done' ? '已回访' : '待回访' }}
+                </el-tag>
+              </template>
+            </el-table-column>
+            <el-table-column label="操作" width="105">
+              <template #default="{ row }">
+                <el-button
+                  v-if="row.follow_up_status !== 'done'"
+                  type="primary" link @click="markVisitDone(row)"
+                >标记回访</el-button>
+                <span v-else class="muted">已闭环</span>
+              </template>
+            </el-table-column>
+            <template #empty><el-empty description="暂无家访记录" /></template>
+          </el-table>
+        </div>
+        <div v-show="visitsView === 'guardians'">
+          <GuardiansPage embedded />
+        </div>
+      </el-tab-pane>
+
+      <!-- 跟进任务：请假/预警等业务自动生成待办，办结后写入学生成长档案 -->
+      <el-tab-pane label="跟进任务" name="follow">
+        <TasksPage embedded />
       </el-tab-pane>
 
       <!-- 表扬激励 -->
@@ -451,23 +487,27 @@ import {
   getCareVisits, getHelpRequests, replyHelpRequest,
   type HelpRequestItem,
 } from '@/api/adminService'
-import { createHomeVisit, createPraise, updateHomeVisit } from '@/api/careCenter'
+import { createHomeVisit, createPraise, updateHomeVisit, type CareRealtimeCareItem } from '@/api/careCenter'
 import {
   aiHandleHelpRequest, careExportUrl, getPraiseSuggestion, getVisitSuggestion,
   suggestCareEvents, type PraiseSuggestion, type VisitSuggestion,
 } from '@/api/careAi'
 import { getPsychOverview, type PsychStudentRow } from '@/api/carePsychology'
 import CareDashboard from './CareDashboard.vue'
+import CareRealtimePanel from './components/CareRealtimePanel.vue'
 import CarePsychologyPanel from './CarePsychologyPanel.vue'
 import CrisisMonitorPage from './CrisisMonitorPage.vue'
 import AcademicWarningPanel from './AcademicWarningPanel.vue'
+import GuardiansPage from './GuardiansPage.vue'
+import TasksPage from './TasksPage.vue'
 
 use([CanvasRenderer, GraphChart, TooltipComponent])
 
 type HelpFilter = 'all' | 'severe' | 'moderate' | 'mild' | 'none'
 type PsychView = 'students' | 'alerts'
+type VisitsView = 'visits' | 'guardians'
 
-const CARE_TABS = ['psych', 'academic', 'events', 'visits', 'praises', 'help']
+const CARE_TABS = ['psych', 'academic', 'events', 'visits', 'follow', 'praises', 'help']
 const route = useRoute()
 
 function resolveRouteView(value: unknown): { tab: string; view: PsychView } {
@@ -481,6 +521,7 @@ function resolveRouteView(value: unknown): { tab: string; view: PsychView } {
 const initialView = resolveRouteView(route.query.tab)
 const tab = ref(initialView.tab)
 const psychView = ref<PsychView>(initialView.view)
+const visitsView = ref<VisitsView>('visits')
 
 watch(() => route.query.tab, (v) => {
   if (v === 'crisis') {
@@ -517,6 +558,28 @@ function openCrisis(payload: { filter?: CrisisFilter; level?: string }) {
   crisisFocus.token += 1
   psychView.value = 'alerts'
   tab.value = 'psych'
+}
+
+/** 实时关怀雷达 → 一键发起关怀：直接建立一条关怀事项并刷新台账/概览 */
+async function startRealtimeCare(item: CareRealtimeCareItem) {
+  const now = new Date()
+  const pad = (n: number) => String(n).padStart(2, '0')
+  const eventDate = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`
+  const titleMap: Record<string, string> = { alert: '预警跟进', mood: '情绪关怀', inactive: '主动联系' }
+  try {
+    await createCareEvent({
+      title: `实时关怀 · ${titleMap[item.source] || '关怀'} · ${item.student_name}`,
+      event_date: eventDate,
+      event_type: 'other',
+      care_method: item.source === 'alert' ? '心理疏导' : '谈心谈话',
+      student_id: item.student_id || null,
+      note: `${item.reason}（来源：实时关怀雷达 · ${item.student_name}）`,
+    })
+    ElMessage.success(`已为 ${item.student_name} 发起关怀事项，可在「关怀事项」中跟进`)
+    await refreshAll()
+  } catch (e: any) {
+    ElMessage.error(e?.response?.data?.detail || '发起关怀失败')
+  }
 }
 
 /** 概览阶段卡 → 对应页签 / 视角 */

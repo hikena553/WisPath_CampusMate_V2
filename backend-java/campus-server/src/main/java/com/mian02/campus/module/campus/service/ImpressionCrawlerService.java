@@ -47,6 +47,8 @@ import java.util.concurrent.atomic.AtomicBoolean;
 public class ImpressionCrawlerService {
 
     public static final String JWC_BASE = "https://jwc.mycc.edu.cn";
+    /** 内置绵城院 school_id（历史爬虫条目归属） */
+    public static final int BUILTIN_SCHOOL_ID = 1;
     private static final Duration TIMEOUT = Duration.ofSeconds(10);
     private static final String UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
             + "(KHTML, like Gecko) Chrome/124.0 Safari/537.36";
@@ -353,6 +355,8 @@ public class ImpressionCrawlerService {
                 row.setUrl(url);
                 row.setDate(it.date);
                 row.setFetchedAt(now);
+                row.setOwnerType("school");
+                row.setOwnerId(BUILTIN_SCHOOL_ID);
                 itemMapper.insert(row);
                 inserted++;
             }
@@ -386,6 +390,8 @@ public class ImpressionCrawlerService {
             m.put("url", r.getUrl());
             m.put("date", r.getDate());
             m.put("fetched_at", r.getFetchedAt());
+            m.put("owner_type", r.getOwnerType());
+            m.put("owner_id", r.getOwnerId());
             out.add(m);
         }
         return out;

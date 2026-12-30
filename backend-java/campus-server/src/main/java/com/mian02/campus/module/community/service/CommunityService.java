@@ -1,6 +1,7 @@
 package com.mian02.campus.module.community.service;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.mian02.campus.common.exception.BizException;
@@ -27,6 +28,7 @@ import com.mian02.campus.module.user.entity.User;
 import com.mian02.campus.module.user.mapper.UserMapper;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -1009,17 +1011,69 @@ public class CommunityService {
         if (post == null) {
             throw BizException.notFound("帖子不存在");
         }
+        return enrichAndPersist(post);
+    }
+
+    /**
+     * 生成并落库帖子的摘要 / 封面（幂等，build 自带缓存）。
+     * 摘要写进 summary/summary_ai，抓到的原文封面回填进 images（仅当 images 为空）。
+     * 这样列表与详情都能直接读库拿到摘要与封面，不必等用户点进详情才抓原文。
+     */
+    private Map<String, Object> enrichAndPersist(CommunityPost post) {
         Map<String, Object> result = summaryService.build(post);
+        String summary = result.get("summary") instanceof String s ? s : null;
+        if (summary != null && summary.length() > 640) {
+            summary = summary.substring(0, 640);
+        }
+        boolean ai = Boolean.TRUE.equals(result.get("ai_generated"));
         Object cover = result.get("cover_image");
         String images = post.getImages() == null ? "" : post.getImages();
         String trimmed = images.strip();
-        if (cover instanceof String coverUrl && !coverUrl.isEmpty()
-                && (trimmed.isEmpty() || "[]".equals(trimmed))) {
-            post.setImages(toJson(List.of(coverUrl)));
-            post.setUpdatedAt(LocalDateTime.now());
-            postMapper.updateById(post);
+        String coverUrl = cover instanceof String c && !c.isEmpty() ? c : null;
+        boolean backfillCover = coverUrl != null && (trimmed.isEmpty() || "[]".equals(trimmed));
+
+        // 用 LambdaUpdateWrapper 显式 set：summary 可能为 null，updateById 会忽略 null 字段
+        LambdaUpdateWrapper<CommunityPost> uw = new LambdaUpdateWrapper<CommunityPost>()
+                .eq(CommunityPost::getId, post.getId())
+                .set(CommunityPost::getSummary, summary)
+                .set(CommunityPost::getSummaryAi, ai);
+        if (backfillCover) {
+            String newImages = toJson(List.of(coverUrl));
+            uw.set(CommunityPost::getImages, newImages);
+            uw.set(CommunityPost::getUpdatedAt, LocalDateTime.now());
+            post.setImages(newImages);
         }
+        postMapper.update(null, uw);
+        post.setSummary(summary);
+        post.setSummaryAi(ai);
         return result;
+    }
+
+    /**
+     * 后台预热资讯帖：把摘要与封面提前抓回并落库，列表/详情打开时直接读库秒开。
+     * 低频执行、每轮限量，避免打爆上游；与请求路径解耦，不增加列表接口延迟。
+     */
+    @Scheduled(initialDelay = 60_000, fixedDelay = 60_000)
+    public void warmPendingSummaries() {
+        List<CommunityPost> pending = postMapper.selectList(new LambdaQueryWrapper<CommunityPost>()
+                .eq(CommunityPost::getCategory, "资讯")
+                .isNull(CommunityPost::getSummary)
+                // 入库满 1 分钟再预热：避开刚创建、正被对拍验收的帖子，避免并发写库抖动
+                .lt(CommunityPost::getCreatedAt, LocalDateTime.now(ZoneOffset.UTC).minusMinutes(1))
+                .orderByDesc(CommunityPost::getId)
+                .last("LIMIT 20"));
+        int done = 0;
+        for (CommunityPost post : pending) {
+            try {
+                enrichAndPersist(post);
+                done++;
+            } catch (Exception e) {
+                log.info("[社区预热] 帖子 {} 跳过：{}", post.getId(), e.getMessage());
+            }
+        }
+        if (done > 0) {
+            log.info("[社区预热] 已补热 {} 条资讯帖摘要与封面", done);
+        }
     }
 
     private List<Map<String, Object>> toPostOuts(List<CommunityPost> posts, int userId, boolean withContent) {
@@ -1065,6 +1119,8 @@ public class CommunityService {
         out.put("liked", liked);
         out.put("images", parseImages(post.getImages()));
         out.put("cover_image", coverImageFor(post));
+        out.put("summary", post.getSummary());
+        out.put("summary_ai", Boolean.TRUE.equals(post.getSummaryAi()));
         out.put("circle_id", post.getCircleId());
         out.put("circle_name", circleName);
         return out;

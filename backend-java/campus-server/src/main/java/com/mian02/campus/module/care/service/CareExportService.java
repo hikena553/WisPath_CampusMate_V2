@@ -263,8 +263,9 @@ public class CareExportService {
             row.add(item.get("username") == null ? "" : String.valueOf(item.get("username")));
             row.add(item.get("class_name") == null ? "" : String.valueOf(item.get("class_name")));
             row.add(item.get("risk_label") == null ? "" : String.valueOf(item.get("risk_label")));
-            row.add(String.valueOf(item.get("risk_score")));
-            row.add(String.valueOf(item.get("psychological_risk")));
+            boolean noSnapshot = item.get("snapshot_date") == null;
+            row.add(csvScore(item.get("risk_score"), noSnapshot));
+            row.add(csvScore(item.get("psychological_risk"), noSnapshot));
             row.add(item.get("snapshot_date") == null ? "" : String.valueOf(item.get("snapshot_date")));
             row.add(item.get("last_emotion_label") == null ? "" : String.valueOf(item.get("last_emotion_label")));
             row.add(String.valueOf(item.get("checkin_7d")));
@@ -276,5 +277,19 @@ public class CareExportService {
         return build("care-psychology-ledger.csv",
                 List.of("学生", "学号", "班级", "风险等级", "综合风险", "心理风险", "最近评估",
                         "最近情绪", "7天打卡", "30天打卡", "处理进度", "最新预警"), rows);
+    }
+
+    /**
+     * Python 心理台账：无快照时 risk_score / psychological_risk 为 int 0（str → "0"），
+     * 有快照时为 float（str → "0.0"），这里按同一口径格式化 CSV 单元格。
+     */
+    private static String csvScore(Object value, boolean noSnapshot) {
+        if (value == null) {
+            return "0";
+        }
+        if (noSnapshot && value instanceof Number n && n.doubleValue() == 0.0) {
+            return "0";
+        }
+        return String.valueOf(value);
     }
 }

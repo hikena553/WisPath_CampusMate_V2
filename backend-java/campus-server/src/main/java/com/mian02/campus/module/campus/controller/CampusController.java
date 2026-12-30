@@ -3,6 +3,7 @@ package com.mian02.campus.module.campus.controller;
 import com.mian02.campus.common.exception.BizException;
 import com.mian02.campus.infra.security.AuthenticatedUser;
 import com.mian02.campus.module.campus.service.ArticleReaderService;
+import com.mian02.campus.module.campus.service.CampusArticleAssistService;
 import com.mian02.campus.module.campus.service.CampusEmbedService;
 import com.mian02.campus.module.campus.service.CampusService;
 import com.mian02.campus.module.campus.service.CampusSocialService;
@@ -26,7 +27,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * 校园资讯 15 个接口：景点/图集/公告/印象（公开）+ 阅读器/原页渲染 + 资讯互动。
+ * 校园资讯 17 个接口：景点/图集/公告/印象（公开）+ 阅读器/原页渲染 + 资讯互动。
  * 路径与 Python 端逐条一致（/api/campus/*）。
  */
 @RestController
@@ -37,6 +38,7 @@ public class CampusController {
     private final CampusService campusService;
     private final CampusSocialService socialService;
     private final CampusEmbedService embedService;
+    private final CampusArticleAssistService assistService;
 
     public record UrlRequest(String url) {
     }
@@ -60,13 +62,13 @@ public class CampusController {
     }
 
     @GetMapping("/announcements")
-    public List<Map<String, Object>> announcements() {
-        return campusService.listAnnouncements();
+    public List<Map<String, Object>> announcements(Authentication authentication) {
+        return campusService.listAnnouncements(userId(authentication));
     }
 
     @GetMapping("/impression")
-    public List<Map<String, Object>> impression() {
-        return campusService.listImpression();
+    public List<Map<String, Object>> impression(Authentication authentication) {
+        return campusService.listImpression(userId(authentication));
     }
 
     // ==================== 阅读器 / 原页渲染 ====================
@@ -74,6 +76,25 @@ public class CampusController {
     @GetMapping("/reader")
     public Map<String, Object> reader(@RequestParam("url") String url) {
         return campusService.readArticle(url);
+    }
+
+    /** 正文底部 AI 摘要卡：LLM 优先，本地抽取降级，结果缓存并定时预热。 */
+    @GetMapping("/reader/summary")
+    public Map<String, Object> readerSummary(@RequestParam("url") String url) {
+        return assistService.summary(url);
+    }
+
+    /** 正文底部全文译文卡：逐段中英对照，自动识别源语言，可指定 target_lang(zh/en)。 */
+    @PostMapping("/reader/translate")
+    public Map<String, Object> readerTranslate(@RequestBody Map<String, Object> body) {
+        Object u = body.get("url");
+        String url = u == null ? "" : String.valueOf(u);
+        Object tl = body.get("target_lang");
+        if (tl == null) {
+            tl = body.get("targetLang");
+        }
+        String targetLang = tl == null ? null : String.valueOf(tl);
+        return assistService.translate(url, targetLang);
     }
 
     @GetMapping("/embed")
@@ -160,6 +181,9 @@ public class CampusController {
     }
 
     private static long userId(Authentication authentication) {
+        if (authentication == null || authentication.getPrincipal() == null) {
+            throw BizException.unauthorized("未登录或登录已失效");
+        }
         return ((AuthenticatedUser) authentication.getPrincipal()).id();
     }
 }

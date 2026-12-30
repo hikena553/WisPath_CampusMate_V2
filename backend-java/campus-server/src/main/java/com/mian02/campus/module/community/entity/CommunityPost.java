@@ -62,4 +62,12 @@ public class CommunityPost {
 
     @TableField("shared_from_id")
     private Integer sharedFromId;
+
+    /** 预生成摘要：列表/详情直接读库，避免每次点进详情才抓原文生成 */
+    @TableField("summary")
+    private String summary;
+
+    /** 摘要是否由 AI 生成 */
+    @TableField("summary_ai")
+    private Boolean summaryAi;
 }

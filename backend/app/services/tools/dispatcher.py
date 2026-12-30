@@ -11,6 +11,18 @@ from .community import (
     _query_resources,
 )
 from .lost_found import _create_lost_found, _search_lost_found
+from .career import (
+    _create_job_application,
+    _export_resume,
+    _generate_resume,
+    _match_jobs,
+    _query_gig_jobs,
+    _query_job_platforms,
+    _query_my_applications,
+    _recommend_job_notices,
+    _update_job_application_status,
+)
+from .emotion import _query_emotion_habits, _record_emotion
 from .plan import (
     _query_plan_overview,
     _query_plan_stages,
@@ -31,12 +43,15 @@ from .student import (
     _query_exams,
     _query_grades,
     _query_knowledge,
+    _query_materials,
     _query_my_help_requests,
     _query_sceneries,
     _query_schedule,
+    _submit_feedback,
     _submit_service_request,
     _update_project_stage,
 )
+from .ui_action import _ui_navigate, _ui_open_dialog, _ui_prefill_form
 from .teacher import (
     _analyze_leave,
     _approve_leave,
@@ -123,6 +138,27 @@ async def execute_tool(name: str, args: dict, user: User, conv_id: int | None = 
             # 求助辅导员（学生 → 辅导员帮扶闭环）
             "create_help_request": _create_help_request,
             "query_my_help_requests": _query_my_help_requests,
+            # 就业投递（求职中心）
+            "query_job_platforms": _query_job_platforms,
+            "recommend_job_notices": _recommend_job_notices,
+            "query_my_applications": _query_my_applications,
+            "create_job_application": _create_job_application,
+            "update_job_application_status": _update_job_application_status,
+            # 阶段五：简历 / 岗位匹配 / 兼职
+            "match_jobs": _match_jobs,
+            "generate_resume": _generate_resume,
+            "export_resume": _export_resume,
+            "query_gig_jobs": _query_gig_jobs,
+            # 阶段五：情绪记录与节律
+            "record_emotion": _record_emotion,
+            "query_emotion_habits": _query_emotion_habits,
+            # 阶段五：材料档案 / 意见反馈
+            "query_materials": _query_materials,
+            "submit_feedback": _submit_feedback,
+            # 阶段五：接管 UI（只提议，需前端确认条）
+            "ui_navigate": _ui_navigate,
+            "ui_open_dialog": _ui_open_dialog,
+            "ui_prefill_form": _ui_prefill_form,
             # 教师工具
             "query_pending_leaves": _query_pending_leaves,
             "analyze_leave": _analyze_leave,

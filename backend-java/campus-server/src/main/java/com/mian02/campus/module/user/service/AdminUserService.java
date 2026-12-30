@@ -239,6 +239,63 @@ public class AdminUserService {
         return toBrief(fresh, true);
     }
 
+    // ==================== 企业账号（管理员维护企业官网） ====================
+
+    /** 列出全部企业账号，供管理员维护企业名称与官网地址。 */
+    public Map<String, Object> listEnterprises(String search) {
+        LambdaQueryWrapper<User> q = new LambdaQueryWrapper<User>().eq(User::getRole, "ENTERPRISE");
+        if (search != null && !search.isBlank()) {
+            String s = search.trim();
+            q.and(w -> w.like(User::getCompanyName, s).or().like(User::getName, s).or().like(User::getUsername, s));
+        }
+        q.orderByAsc(User::getId);
+        List<User> rows = userMapper.selectList(q);
+        List<Map<String, Object>> items = new ArrayList<>();
+        for (User u : rows) {
+            items.add(enterpriseBrief(u));
+        }
+        Map<String, Object> out = new LinkedHashMap<>();
+        out.put("items", items);
+        out.put("total", items.size());
+        return out;
+    }
+
+    /** 管理员更新企业名称 / 官网地址；仅允许操作企业账号。 */
+    public Map<String, Object> updateEnterprise(int enterpriseId, String companyName, String websiteUrl) {
+        User ent = userMapper.selectById(enterpriseId);
+        if (ent == null || !"ENTERPRISE".equals(ent.getRole())) {
+            throw BizException.notFound("企业账号不存在");
+        }
+        if (companyName != null) {
+            String c = companyName.trim();
+            if (c.length() < 2 || c.length() > 60) {
+                throw BizException.unprocessable("企业名称长度需 2-60 字");
+            }
+            ent.setCompanyName(c);
+        }
+        if (websiteUrl != null) {
+            String w = websiteUrl.trim();
+            if (!w.isEmpty() && w.length() > 500) {
+                throw BizException.unprocessable("官网地址长度不能超过 500 字");
+            }
+            ent.setWebsiteUrl(w.isEmpty() ? null : w);
+        }
+        userMapper.updateById(ent);
+        return enterpriseBrief(userMapper.selectById(enterpriseId));
+    }
+
+    private Map<String, Object> enterpriseBrief(User u) {
+        Map<String, Object> item = new LinkedHashMap<>();
+        item.put("id", u.getId());
+        item.put("username", u.getUsername());
+        item.put("name", u.getName());
+        item.put("company_name", u.getCompanyName());
+        item.put("website_url", u.getWebsiteUrl());
+        item.put("phone", u.getPhone());
+        item.put("is_active", !Boolean.FALSE.equals(u.getIsActive()));
+        return item;
+    }
+
     // ==================== 密码重置 ====================
 
     @Transactional

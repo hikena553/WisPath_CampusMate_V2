@@ -32,6 +32,17 @@
       </button>
     </div>
 
+    <!-- 触发事件（选填）：帮情绪节律报告找到情绪的来源 -->
+    <div class="shred-triggers" role="group" aria-label="触发事件（选填）">
+      <span class="shred-triggers-label">触发事件</span>
+      <button
+        v-for="t in TRIGGERS" :key="t.value" type="button"
+        class="shred-trigger" :class="{ on: triggerTag === t.value }"
+        :disabled="phase !== 'edit'"
+        @click="triggerTag = triggerTag === t.value ? '' : t.value"
+      >{{ t.label }}</button>
+    </div>
+
     <!-- 粉碎机 -->
     <button
       type="button" class="shred-bin"
@@ -92,6 +103,15 @@ const MOODS = [
   { emotion: 'fearful', emoji: '😨', label: '害怕' },
 ]
 
+/** 触发事件快捷标签（与后端 EmotionService.TRIGGER_LABELS 对齐） */
+const TRIGGERS = [
+  { value: 'study', label: '学习压力' },
+  { value: 'relation', label: '人际' },
+  { value: 'sleep', label: '睡眠' },
+  { value: 'family', label: '家庭' },
+  { value: 'other', label: '其他' },
+]
+
 /** 安慰文案：按情绪给一句，不评判、不说教 */
 const COMFORT: Record<string, string> = {
   happy: '开心也值得被认真记住，它是你攒下的能量。',
@@ -112,6 +132,7 @@ const ACTIONS: Record<string, { title: string; text: string }> = {
 const phase = ref<'edit' | 'shredding' | 'done'>('edit')
 const emotion = ref('')
 const note = ref('')
+const triggerTag = ref('')
 const actionAdded = ref(false)
 
 const canShred = computed(() => phase.value === 'edit' && !!emotion.value)
@@ -156,7 +177,7 @@ async function shred() {
   playShredSound()
   const text = note.value.trim()
   try {
-    await recordEmotion(emotion.value, 1, 'shredder', null, text || null)
+    await recordEmotion(emotion.value, 1, 'shredder', null, text || null, triggerTag.value || null)
   } catch {
     phase.value = 'edit'
     ElMessage.error('投递失败，请稍后再试')
@@ -186,6 +207,7 @@ function reset() {
   phase.value = 'edit'
   note.value = ''
   emotion.value = ''
+  triggerTag.value = ''
   actionAdded.value = false
 }
 </script>
@@ -272,6 +294,29 @@ function reset() {
 }
 .shred-mood-emoji { font-size: 20px; line-height: 1; }
 .shred-mood:disabled { cursor: default; opacity: .7; }
+
+/* ── 触发事件 ── */
+.shred-triggers { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.shred-triggers-label { font-size: 11px; color: #9aa3af; margin-right: 2px; }
+.shred-trigger {
+  padding: 4px 10px;
+  border: 1px solid #eceef1;
+  border-radius: 999px;
+  background: #fafbfc;
+  color: #7a828f;
+  font-size: 11.5px;
+  font-family: inherit;
+  cursor: pointer;
+  transition: border-color .16s, background .16s, color .16s;
+}
+.shred-trigger:hover { border-color: #d8dde4; }
+.shred-trigger.on {
+  border-color: #c7b3f5;
+  background: #f3efff;
+  color: #6d4fd1;
+  font-weight: 600;
+}
+.shred-trigger:disabled { cursor: default; opacity: .7; }
 
 /* ── 粉碎机 ── */
 .shred-bin {

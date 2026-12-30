@@ -25,6 +25,7 @@
         <StuButton variant="ghost" size="sm" :disabled="aiLoading" @click="openAISuggest">
           <AiMascotMark :size="14" style="margin-right:4px" />AI 优化建议
         </StuButton>
+        <StuButton variant="ghost" size="sm" @click="router.push('/student/growth?tab=applications')">去投递</StuButton>
         <StuButton variant="primary" size="sm" @click="openProjectDialog()">添加项目</StuButton>
       </template>
     </StuPageHeader>
@@ -58,7 +59,7 @@
       </div>
       <div v-if="!projects.length" class="empty-tip">还没有项目经历，点击「添加项目」记录你的第一个项目吧</div>
       <div class="projects-wall">
-        <div v-for="p in projects" :key="p.id" class="project-card" :class="{ 'has-cover': !!projectCover(p) }">
+        <div v-for="p in pagedProjects" :key="p.id" class="project-card" :class="{ 'has-cover': !!projectCover(p) }" @click="openProjectDetail(p)">
           <!-- 移动端作品墙封面（桌面端隐藏，桌面保持原列表卡样式） -->
           <div class="project-cover">
             <el-image
@@ -66,6 +67,7 @@
               :src="projectCover(p)" fit="cover" class="project-cover-img"
               :preview-src-list="p.images && p.images.length ? p.images : [projectCover(p)]"
               preview-teleported
+              @click.stop
             />
             <div v-else class="project-cover-fallback"><span>{{ (p.project_name || '#').slice(0, 1) }}</span></div>
             <div class="project-cover-grad" aria-hidden="true"></div>
@@ -74,19 +76,11 @@
               <b>{{ p.project_name }}</b>
               <i>{{ [p.my_role, p.is_team ? '团队' : ''].filter(Boolean).join(' · ') || formatDate(p.start_date) }}</i>
             </div>
-            <span class="project-cover-acts">
-              <button type="button" @click.stop="openProjectDialog(p)">编辑</button>
-              <button type="button" @click.stop="removeProject(p)">删除</button>
-            </span>
           </div>
           <div class="project-head">
           <div class="project-title">
             {{ p.project_name }}
             <el-tag v-if="p.is_team" size="small" type="primary" effect="light" round>团队</el-tag>
-          </div>
-          <div class="project-actions">
-            <el-button size="small" text type="primary" @click="openProjectDialog(p)">编辑</el-button>
-            <el-button size="small" text type="danger" @click="removeProject(p)">删除</el-button>
           </div>
         </div>
         <div class="project-meta">
@@ -108,6 +102,16 @@
         </div>
       </div>
       </div><!-- /.projects-wall -->
+      <el-pagination
+        v-if="projects.length > PAGE_SIZE"
+        class="pf-pager"
+        layout="prev, pager, next"
+        :total="projects.length"
+        :page-size="PAGE_SIZE"
+        :current-page="projectPage"
+        small
+        @current-change="projectPage = $event"
+      />
     </div>
 
     <!-- 学习经历（来自成长档案的实践 / 实习 / 学习记录） -->
@@ -118,7 +122,7 @@
         <el-button size="small" text type="primary" @click="router.push('/student/growth')">去成长档案维护</el-button>
       </div>
       <div v-if="!experiences.length" class="empty-tip">还没有学习经历，可在成长档案里记录实践、实习与学习项目。</div>
-      <div v-for="e in experiences.slice(0, 6)" :key="e.id" class="experience-row">
+      <div v-for="e in pagedExperiences" :key="e.id" class="experience-row">
         <div class="experience-date">{{ e.date }}</div>
         <div class="experience-main">
           <b>{{ e.title }}</b>
@@ -126,6 +130,16 @@
         </div>
         <el-tag size="small" effect="plain">{{ e.type === 'practice' ? '实践' : '学习' }}</el-tag>
       </div>
+      <el-pagination
+        v-if="experiences.length > PAGE_SIZE"
+        class="pf-pager"
+        layout="prev, pager, next"
+        :total="experiences.length"
+        :page-size="PAGE_SIZE"
+        :current-page="expPage"
+        small
+        @current-change="expPage = $event"
+      />
     </div>
 
     <!-- 证书荣誉 -->
@@ -138,30 +152,41 @@
         </el-badge>
       </div>
       <div v-if="!certificates.length" class="empty-tip">还没有证书荣誉，把获得的奖项记录下来吧</div>
-      <div v-for="c in certificates" :key="c.id" class="cert-card">
-        <div class="cert-head">
+      <div v-for="c in pagedCertificates" :key="c.id" class="cert-card" @click="openCertDetail(c)">
+        <div class="cert-main">
           <div class="cert-title">
             {{ c.title }}
             <el-tag v-if="c.award_level" size="small" type="warning" effect="light" round>{{ awardLevelLabel(c.award_level) }}</el-tag>
           </div>
-          <div class="cert-actions">
-            <el-button size="small" text type="primary" @click="openCertDialog(c)">编辑</el-button>
-            <el-button size="small" text type="danger" @click="removeCert(c)">删除</el-button>
+          <div class="cert-meta">
+            <span v-if="c.competition_name" class="meta-item">{{ c.competition_name }}</span>
+            <span v-if="c.date" class="meta-item">{{ c.date }}</span>
+            <el-tag size="small" :type="(c.status || '').toUpperCase() === 'APPROVED' ? 'success' : (c.status || '').toUpperCase() === 'REJECTED' ? 'danger' : 'info'" effect="light" round>
+              {{ certStatusLabel(c.status) }}
+            </el-tag>
           </div>
+          <p v-if="c.description" class="cert-desc">{{ c.description }}</p>
         </div>
-        <div class="cert-meta">
-          <span v-if="c.competition_name" class="meta-item">{{ c.competition_name }}</span>
-          <span v-if="c.date" class="meta-item">{{ c.date }}</span>
-          <el-tag size="small" :type="c.status === 'APPROVED' ? 'success' : c.status === 'REJECTED' ? 'danger' : 'info'" effect="light" round>
-            {{ certStatusLabel(c.status) }}
-          </el-tag>
-        </div>
-        <p v-if="c.description" class="cert-desc">{{ c.description }}</p>
-        <div v-if="c.image_url" class="cert-img-box">
-          <el-image :src="c.image_url" fit="cover" class="cert-img" :preview-src-list="[c.image_url]" preview-teleported />
-          <span class="cert-img-label">佐证图片</span>
+        <div class="cert-side">
+          <el-image
+            v-if="c.image_url"
+            :src="c.image_url" fit="cover" class="cert-side-img"
+            :preview-src-list="[c.image_url]" preview-teleported
+            @click.stop
+          />
+          <div v-else class="cert-side-placeholder"><el-icon :size="20"><Medal /></el-icon></div>
         </div>
       </div>
+      <el-pagination
+        v-if="certificates.length > PAGE_SIZE"
+        class="pf-pager"
+        layout="prev, pager, next"
+        :total="certificates.length"
+        :page-size="PAGE_SIZE"
+        :current-page="certPage"
+        small
+        @current-change="certPage = $event"
+      />
     </div>
 
     <!-- 个人简历（移动端已抽至「我的资料」页管理，此处桌面端保留） -->
@@ -169,7 +194,7 @@
       <div class="card-head">
         <span class="head-bar"></span>
         <span class="head-title">个人简历</span>
-        <div>
+        <div class="resume-head-acts">
           <el-upload :show-file-list="false" :before-upload="beforeUpload" accept=".pdf,.doc,.docx">
             <el-button size="small" type="primary" plain>上传简历</el-button>
           </el-upload>
@@ -268,6 +293,45 @@
       </template>
     </ResponsivePopup>
 
+    <!-- 项目详情弹窗：列表卡只展示摘要，点击进入后在弹窗内编辑 / 删除 -->
+    <ResponsivePopup v-model="projectDetailVisible" title="项目详情" width="520px">
+      <div v-if="projectDetail" class="project-detail">
+        <div v-if="projectCover(projectDetail)" class="pd-img">
+          <el-image
+            :src="projectCover(projectDetail)" fit="cover" class="pd-img-el"
+            :preview-src-list="projectDetail.images && projectDetail.images.length ? projectDetail.images : [projectCover(projectDetail)]"
+            preview-teleported
+          />
+        </div>
+        <div class="pd-head">
+          <b>{{ projectDetail.project_name }}</b>
+          <el-tag v-if="projectDetail.is_team" size="small" type="primary" effect="light" round>团队</el-tag>
+        </div>
+        <div class="pd-meta">
+          <div>周期：{{ formatDate(projectDetail.start_date) }} ~ {{ projectDetail.end_date ? formatDate(projectDetail.end_date) : '至今' }}</div>
+          <div v-if="projectDetail.my_role">我的角色：{{ projectDetail.my_role }}</div>
+          <div v-if="projectDetail.team_members">团队成员：{{ projectDetail.team_members }}</div>
+        </div>
+        <div v-if="projectDetail.tech_stack" class="pd-tags">
+          <el-tag v-for="t in splitTags(projectDetail.tech_stack)" :key="t" size="small" effect="plain" round class="tag-item">{{ t }}</el-tag>
+        </div>
+        <p v-if="projectDetail.description" class="pd-desc">{{ projectDetail.description }}</p>
+        <div v-if="projectDetail.project_link || projectDetail.attachment_url" class="pd-links">
+          <el-link v-if="projectDetail.project_link" type="primary" :href="projectDetail.project_link" target="_blank" :underline="false">
+            <el-icon style="margin-right:3px"><Link /></el-icon>项目链接
+          </el-link>
+          <el-link v-if="projectDetail.attachment_url" type="primary" :href="projectDetail.attachment_url" target="_blank" :underline="false" style="margin-left:16px">
+            <el-icon style="margin-right:3px"><Paperclip /></el-icon>附件
+          </el-link>
+        </div>
+      </div>
+      <template #footer>
+        <el-button @click="projectDetailVisible = false">取消</el-button>
+        <el-button type="danger" plain @click="removeFromProjectDetail">删除</el-button>
+        <el-button type="primary" @click="editFromProjectDetail">编辑</el-button>
+      </template>
+    </ResponsivePopup>
+
     <!-- 证书弹窗（多字段表单：移动端=全屏子页 / 桌面端=弹窗） -->
     <ResponsivePopup v-model="certDialogVisible" :title="certForm.id ? '编辑证书' : '添加证书'" width="520px">
       <!-- 移动端：荣誉等级改为胶囊单选，佐证图片改为整块上传卡 -->
@@ -333,6 +397,36 @@
       </template>
     </ResponsivePopup>
 
+    <!-- 证书详情弹窗：列表卡只展示摘要，点击进入后在弹窗内编辑 / 删除 -->
+    <ResponsivePopup v-model="certDetailVisible" title="证书详情" width="520px">
+      <div v-if="certDetail" class="cert-detail">
+        <div class="cd-head">
+          <b>{{ certDetail.title }}</b>
+          <el-tag v-if="certDetail.award_level" size="small" type="warning" effect="light" round>{{ awardLevelLabel(certDetail.award_level) }}</el-tag>
+        </div>
+        <div class="cd-meta">
+          <div v-if="certDetail.competition_name">颁发机构：{{ certDetail.competition_name }}</div>
+          <div v-if="certDetail.date">获取日期：{{ certDetail.date }}</div>
+          <div>认证状态：{{ certStatusLabel(certDetail.status) }}</div>
+        </div>
+        <p v-if="certDetail.description" class="cd-desc">{{ certDetail.description }}</p>
+        <div class="cd-img">
+          <el-image
+            v-if="certDetail.image_url"
+            :src="certDetail.image_url" fit="cover"
+            :preview-src-list="[certDetail.image_url]" preview-teleported
+            class="cd-img-el"
+          />
+          <div v-else class="cd-img-empty">暂无佐证图片</div>
+        </div>
+      </div>
+      <template #footer>
+        <el-button @click="certDetailVisible = false">取消</el-button>
+        <el-button type="danger" plain @click="removeFromDetail">删除</el-button>
+        <el-button type="primary" @click="editFromDetail">编辑</el-button>
+      </template>
+    </ResponsivePopup>
+
     <!-- AI 优化建议弹窗（轻内容：移动端=底部动作面板） -->
     <ActionSheet v-model="aiDialogVisible" title="AI 优化建议" width="540px">
       <div class="ai-tip">选择项目后，AI 将基于 STAR 法则生成一段结构化项目描述，并给出简历优化建议。生成的描述可直接填入项目编辑弹窗。</div>
@@ -351,10 +445,10 @@
 </template>
 
 <script setup lang="ts">
-import { ref, reactive, onMounted, nextTick } from 'vue'
+import { ref, reactive, computed, onMounted, nextTick } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
-import { Document, Link, Paperclip, Plus } from '@element-plus/icons-vue'
+import { Document, Link, Paperclip, Plus, Medal } from '@element-plus/icons-vue'
 import AiMascotMark from '@/components/common/AiMascotMark.vue'
 import SubPageHeader from '@/components/common/SubPageHeader.vue'
 import StuPageHeader from '@/components/student/ui/StuPageHeader.vue'
@@ -387,6 +481,15 @@ const certificates = ref<Certificate[]>([])
 const resumes = ref<Resume[]>([])
 const experiences = ref<GrowthRecord[]>([])
 
+// ---------- 分页（项目 / 学习经历 / 证书，每页 6 条） ----------
+const PAGE_SIZE = 6
+const projectPage = ref(1)
+const expPage = ref(1)
+const certPage = ref(1)
+const pagedProjects = computed(() => projects.value.slice((projectPage.value - 1) * PAGE_SIZE, projectPage.value * PAGE_SIZE))
+const pagedExperiences = computed(() => experiences.value.slice((expPage.value - 1) * PAGE_SIZE, expPage.value * PAGE_SIZE))
+const pagedCertificates = computed(() => certificates.value.slice((certPage.value - 1) * PAGE_SIZE, certPage.value * PAGE_SIZE))
+
 const awardLevels = [
   { value: 'school', label: '校级' },
   { value: 'city', label: '市级' },
@@ -395,8 +498,10 @@ const awardLevels = [
   { value: 'international', label: '国际级' },
 ]
 const awardLevelLabel = (v: string) => awardLevels.find(a => a.value === v)?.label || v
-const certStatusLabel = (v: string) =>
-  v === 'APPROVED' ? '已认证' : v === 'REJECTED' ? '未通过' : v === 'PENDING' ? '待认证' : v
+const certStatusLabel = (v: string) => {
+  const upper = (v || '').toUpperCase()
+  return upper === 'APPROVED' ? '已认证' : upper === 'REJECTED' ? '未通过' : upper === 'PENDING' ? '待认证' : v
+}
 
 // ---------- 工具 ----------
 function formatDate(d: string) {
@@ -423,6 +528,9 @@ async function refreshAll() {
     projects.value = ps
     certificates.value = cs
     resumes.value = rs
+    projectPage.value = 1
+    expPage.value = 1
+    certPage.value = 1
   } finally {
     loading.value = false
   }
@@ -462,6 +570,28 @@ function openProjectDialog(p?: StudentProject) {
     ? { ...p, images: Array.isArray(p.images) ? [...p.images] : [] }
     : { id: null, project_name: '', my_role: '', tech_stack: '', start_date: '', end_date: null, is_team: false, team_members: '', project_link: '', attachment_url: '', description: '', images: [] })
   projectDialogVisible.value = true
+}
+
+// ---------- 项目详情（点击卡片打开，弹窗内编辑 / 删除） ----------
+const projectDetailVisible = ref(false)
+const projectDetail = ref<StudentProject | null>(null)
+
+function openProjectDetail(p: StudentProject) {
+  projectDetail.value = p
+  projectDetailVisible.value = true
+}
+
+function editFromProjectDetail() {
+  if (!projectDetail.value) return
+  projectDetailVisible.value = false
+  openProjectDialog(projectDetail.value)
+}
+
+async function removeFromProjectDetail() {
+  if (!projectDetail.value) return
+  const p = projectDetail.value
+  projectDetailVisible.value = false
+  await removeProject(p)
 }
 
 function openProjectDialogForCopy() {
@@ -516,6 +646,28 @@ function openCertDialog(c?: Certificate) {
     ? { ...c }
     : { id: null, title: '', competition_name: '', award_level: '', date: null, description: '', image_url: '' })
   certDialogVisible.value = true
+}
+
+// ---------- 证书详情（点击卡片打开，弹窗内编辑 / 删除） ----------
+const certDetailVisible = ref(false)
+const certDetail = ref<Certificate | null>(null)
+
+function openCertDetail(c: Certificate) {
+  certDetail.value = c
+  certDetailVisible.value = true
+}
+
+function editFromDetail() {
+  if (!certDetail.value) return
+  certDetailVisible.value = false
+  openCertDialog(certDetail.value)
+}
+
+async function removeFromDetail() {
+  if (!certDetail.value) return
+  const c = certDetail.value
+  certDetailVisible.value = false
+  await removeCert(c)
 }
 
 async function uploadCertImage(file: File) {
@@ -704,16 +856,22 @@ html.dark .portfolio-page { background: #14171c; color: #e8eaee; }
 
 .empty-tip { color: #999; font-size: 13px; text-align: center; padding: 22px 0; }
 
-/* 项目 */
+/* 分区分页器 */
+.pf-pager { display: flex; justify-content: flex-end; margin-top: 12px; }
+.pf-pager :deep(.el-pagination) { --el-pagination-font-size: 12.5px; }
+
+/* 项目：点击卡片进详情弹窗 */
 .project-card {
   border: 1px solid rgba(0, 0, 0, 0.06);
   border-radius: 10px;
   padding: 12px 14px;
   margin-bottom: 10px;
+  cursor: pointer;
+  transition: box-shadow .16s ease, border-color .16s ease;
 }
+.project-card:hover { box-shadow: 0 2px 10px rgba(17, 19, 24, 0.07); border-color: rgba(64, 158, 255, 0.35); }
 .project-head { display: flex; align-items: flex-start; justify-content: space-between; }
 .project-title { font-size: 14px; font-weight: 600; color: #1a1a2e; display: flex; align-items: center; gap: 6px; }
-.project-actions { display: flex; gap: 0; }
 .project-meta { display: flex; flex-wrap: wrap; gap: 6px 14px; margin-top: 6px; font-size: 12px; color: #666; }
 .meta-item { display: inline-flex; align-items: center; }
 .project-tags { margin-top: 8px; display: flex; flex-wrap: wrap; gap: 6px; }
@@ -721,21 +879,54 @@ html.dark .portfolio-page { background: #14171c; color: #e8eaee; }
 .project-desc { margin: 8px 0 0; font-size: 13px; color: #444; line-height: 1.6; white-space: pre-wrap; }
 .project-links { margin-top: 8px; display: flex; align-items: center; }
 
-/* 证书 */
+/* 证书：左文右图横向卡片，点击进详情弹窗 */
 .cert-card {
+  display: flex;
+  align-items: stretch;
+  gap: 12px;
   border: 1px solid rgba(0, 0, 0, 0.06);
   border-radius: 10px;
   padding: 12px 14px;
   margin-bottom: 10px;
+  cursor: pointer;
+  transition: box-shadow .16s ease, border-color .16s ease;
 }
-.cert-head { display: flex; align-items: flex-start; justify-content: space-between; }
+.cert-card:hover { box-shadow: 0 2px 10px rgba(17, 19, 24, 0.07); border-color: rgba(64, 158, 255, 0.35); }
+.cert-main { flex: 1; min-width: 0; }
 .cert-title { font-size: 14px; font-weight: 600; color: #1a1a2e; display: flex; align-items: center; gap: 6px; }
-.cert-actions { display: flex; gap: 0; }
 .cert-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; margin-top: 6px; font-size: 12px; color: #666; }
-.cert-desc { margin: 8px 0 0; font-size: 13px; color: #444; line-height: 1.6; }
-.cert-img-box { margin-top: 10px; display: flex; align-items: center; gap: 8px; }
-.cert-img { width: 96px; height: 68px; border-radius: 8px; border: 1px solid rgba(0, 0, 0, 0.06); }
-.cert-img-label { font-size: 12px; color: #999; }
+.cert-desc {
+  margin: 8px 0 0; font-size: 13px; color: #444; line-height: 1.6;
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+}
+.cert-side { flex: 0 0 84px; display: flex; align-items: center; justify-content: center; }
+.cert-side-img { width: 84px; height: 64px; border-radius: 8px; border: 1px solid rgba(0, 0, 0, 0.06); }
+.cert-side-placeholder {
+  width: 84px; height: 64px; border-radius: 8px;
+  display: flex; align-items: center; justify-content: center;
+  background: #f2f4f7; color: #c2c8d1;
+}
+
+/* 证书详情弹窗 */
+.cert-detail .cd-head { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; font-size: 15px; color: #1a1a2e; }
+.cert-detail .cd-meta { display: flex; flex-direction: column; gap: 6px; font-size: 13px; color: #555; }
+.cert-detail .cd-desc { margin: 12px 0 0; font-size: 13px; color: #444; line-height: 1.7; }
+.cert-detail .cd-img { margin-top: 14px; }
+.cert-detail .cd-img-el { width: 100%; height: 220px; border-radius: 12px; border: 1px solid rgba(0, 0, 0, 0.06); }
+.cert-detail .cd-img-empty {
+  height: 120px; border-radius: 12px; border: 1px dashed #d8dde3;
+  display: flex; align-items: center; justify-content: center;
+  color: #9aa0a6; font-size: 13px; background: #fafbfc;
+}
+
+/* 项目详情弹窗 */
+.project-detail .pd-img { margin-bottom: 14px; }
+.project-detail .pd-img-el { width: 100%; height: 200px; border-radius: 12px; border: 1px solid rgba(0, 0, 0, 0.06); }
+.project-detail .pd-head { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; font-size: 15px; color: #1a1a2e; }
+.project-detail .pd-meta { display: flex; flex-direction: column; gap: 6px; font-size: 13px; color: #555; }
+.project-detail .pd-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.project-detail .pd-desc { margin: 12px 0 0; font-size: 13px; color: #444; line-height: 1.7; }
+.project-detail .pd-links { margin-top: 12px; display: flex; align-items: center; }
 
 /* 简历 */
 .resume-card {
@@ -944,15 +1135,6 @@ html.dark .portfolio-page { background: #14171c; color: #e8eaee; }
     color: rgba(255, 255, 255, 0.78);
     overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
   }
-  .portfolio-page .project-cover-acts { position: absolute; top: 6px; right: 6px; display: flex; gap: 4px; }
-  .portfolio-page .project-cover-acts button {
-    padding: 3px 8px;
-    border: 0; border-radius: 999px;
-    background: rgba(255, 255, 255, 0.92); color: #1f7a4d;
-    font-size: 10.5px; font-weight: 600; line-height: 14px;
-    cursor: pointer; -webkit-tap-highlight-color: transparent;
-  }
-  .portfolio-page .project-cover-acts button:active { opacity: 0.75; }
 
   /* 证书卡：同语言，标题不用蓝色（非仓库） */
   .portfolio-page .cert-card {
@@ -965,6 +1147,10 @@ html.dark .portfolio-page { background: #14171c; color: #e8eaee; }
   }
   .portfolio-page .cert-title { font-size: 13.5px; font-weight: 600; color: var(--sp-ink, #14171a); }
   .portfolio-page .cert-meta { margin-top: 5px; font-size: 11px; color: #9aa0a8; }
+  .portfolio-page .cert-card { align-items: center; }
+  .portfolio-page .cert-side { flex-basis: 64px; }
+  .portfolio-page .cert-side-img,
+  .portfolio-page .cert-side-placeholder { width: 64px; height: 48px; }
 
   /* 简历管理已抽至「我的资料」页（ProfilePage），移动端整块隐藏 */
   .portfolio-page .card.resume-section { display: none; }
@@ -1190,12 +1376,12 @@ html.dark .portfolio-page { background: #14171c; color: #e8eaee; }
   .portfolio-page .head-bar { display: none; }
   .portfolio-page .head-title { font-size: 15px; font-weight: 650; letter-spacing: -.01em; }
 
-  /* 项目墙：卡片顶部显示真实封面，无图用首字占位 */
-  .portfolio-page .projects-wall { grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 14px; }
+  /* 项目墙：卡片顶部显示真实封面，无图用首字占位；整体收紧为紧凑卡 */
+  .portfolio-page .projects-wall { grid-template-columns: repeat(auto-fill, minmax(248px, 1fr)); gap: 12px; }
   .portfolio-page .project-card {
     padding: 0;
     border: 1px solid #f0f1f3;
-    border-radius: 14px;
+    border-radius: 12px;
     background: #fff;
     overflow: hidden;
     transition: box-shadow .18s var(--stu-ease, ease), transform .18s var(--stu-ease, ease);
@@ -1207,7 +1393,7 @@ html.dark .portfolio-page { background: #14171c; color: #e8eaee; }
   .portfolio-page .project-cover {
     display: block;
     position: relative;
-    height: 126px;
+    height: 88px;
     border-radius: 0;
     overflow: hidden;
     background: linear-gradient(135deg, #eef2ff, #f6f2ff);
@@ -1222,33 +1408,38 @@ html.dark .portfolio-page { background: #14171c; color: #e8eaee; }
     padding: 1px 6px; border-radius: 6px;
     background: rgba(17, 19, 24, .6); color: #fff; font-size: 10px;
   }
-  .portfolio-page .project-cover-txt,
-  .portfolio-page .project-cover-acts { display: none; }
+  .portfolio-page .project-cover-txt { display: none; }
 
   .portfolio-page .project-card > .project-head,
   .portfolio-page .project-card > .project-meta,
   .portfolio-page .project-card > .project-tags,
   .portfolio-page .project-card > .project-desc,
-  .portfolio-page .project-card > .project-links { padding-left: 16px; padding-right: 16px; }
-  .portfolio-page .project-card > .project-head { padding-top: 14px; }
-  .portfolio-page .project-card > .project-links { padding-bottom: 14px; }
+  .portfolio-page .project-card > .project-links { padding-left: 13px; padding-right: 13px; }
+  .portfolio-page .project-card > .project-head { padding-top: 10px; }
+  .portfolio-page .project-card > .project-links { padding-bottom: 10px; }
 
   .portfolio-page .project-title,
-  .portfolio-page .cert-title { font-size: 14px; }
+  .portfolio-page .cert-title { font-size: 13px; }
   .portfolio-page .project-meta,
-  .portfolio-page .cert-meta { font-size: 12px; color: var(--stu-muted, #6b7280); }
+  .portfolio-page .cert-meta { font-size: 11px; color: var(--stu-muted, #6b7280); }
   .portfolio-page .project-desc,
-  .portfolio-page .cert-desc { font-size: 12.5px; line-height: 1.65; color: var(--stu-muted, #6b7280); }
-  .portfolio-page .project-tags { gap: 6px; margin-top: 8px; }
+  .portfolio-page .cert-desc {
+    font-size: 12px; line-height: 1.6; color: var(--stu-muted, #6b7280);
+    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+  }
+  .portfolio-page .project-tags { gap: 5px; margin-top: 6px; }
 
   .portfolio-page .cert-card {
-    padding: 14px 16px;
+    padding: 12px 14px;
     border-radius: 12px;
     background: #fff;
-    margin-bottom: 12px;
+    margin-bottom: 10px;
+    align-items: center;
   }
   .portfolio-page .cert-card:last-child { margin-bottom: 0; }
-  .portfolio-page .cert-img { width: 112px; height: 76px; border-radius: 9px; border-color: #eceef1; }
+  .portfolio-page .cert-side-img,
+  .portfolio-page .cert-side-placeholder { width: 76px; height: 58px; }
+  .portfolio-page .cert-side { flex-basis: 76px; }
 
   .portfolio-page .resume-card {
     padding: 12px 16px;

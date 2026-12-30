@@ -32,7 +32,7 @@ logger = logging.getLogger(__name__)
 ROUTE_RULES = {
     "planner": ["计划", "规划", "目标", "任务", "怎么学", "学习安排", "阶段", "拆解", "周计划"],
     "resource": ["资源", "资料", "课程", "教材", "书", "视频", "教程", "网站", "推荐学习", "收藏"],
-    "career": ["就业", "考研", "考公", "公务员", "实习", "简历", "面试", "职业", "方向", "岗位", "升学"],
+    "career": ["就业", "考研", "考公", "公务员", "实习", "简历", "面试", "职业", "方向", "岗位", "升学", "招考", "事业编", "国企", "央企", "兼职", "投递", "求职", "国聘", "前程无忧"],
     "growth": ["成长", "完成情况", "完成率", "进度", "状态", "反馈", "打卡", "坚持", "效率", "最近怎么样"],
 }
 
@@ -130,12 +130,19 @@ async def _run_sub_agent(
     conv_id: int | None,
     deep_think: bool,
     answer_mode: str,
+    scene_title: str | None = None,
+    scene_prompt: str | None = None,
+    history_limit: int = 8,
+    ui_actions: list[dict] | None = None,
 ) -> str:
     from app.services.conversation_memory import get_relevant_memories
 
     system_parts = [build_system_prompt(user)]
     if agent.system_prompt:
         system_parts.append(f"\n\n## 你的子 Agent 职责（{agent.name}）\n{agent.system_prompt}")
+    if scene_title or scene_prompt:
+        scene_bits = [b for b in (scene_title, scene_prompt) if b]
+        system_parts.append("\n\n## 当前场景\n" + "\n".join(scene_bits))
     profile_text = _profile_context(db, user)
     if profile_text:
         system_parts.append(f"\n\n## 学生画像摘要\n{profile_text}")
@@ -206,6 +213,9 @@ async def _run_sub_agent(
                 except Exception as exc:
                     success = False
                     result = {"error": f"工具 {tc.function.name} 暂时不可用：{exc}"}
+                if isinstance(result, dict) and isinstance(result.get("ui_action"), dict) and ui_actions is not None:
+                    if all(a.get("id") != result["ui_action"].get("id") for a in ui_actions):
+                        ui_actions.append(result["ui_action"])
                 messages.append({
                     "role": "tool",
                     "tool_call_id": tc.id,
@@ -253,12 +263,31 @@ async def orchestrate_chat(
             yield event
         return
 
+    # 阶段五：明确的「打开 / 帮我填…」接管指令优先走本地规则，不依赖 LLM 可用性
+    from app.services.ui_actions import match_local_ui_intent
+
+    local_action, local_reply = match_local_ui_intent(message)
+    if local_action:
+        yield {"type": "content", "content": local_reply}
+        yield {"type": "ui_action", "content": local_action}
+        saved_title = _save_assistant_response(conv_id, local_reply, message, user, "", [])
+        yield {
+            "type": "meta",
+            "conversation_id": conv_id,
+            "title": saved_title,
+            "saved": saved_title is not None,
+            "citations": [],
+            "agents": ["master"],
+        }
+        return
+
     scene_row = _load_scene(db, scene)
     agents = route_agents(db, message, scene=scene, agent_code=agent_code)
     if not agents:
         agents = [agent_registry.get_agent(db, "growth")]
 
     results: list[tuple[str, str]] = []
+    ui_actions: list[dict] = []
     for agent in agents:
         yield {"type": "agent", "content": {"code": agent.code, "name": agent.name}}
         try:
@@ -267,11 +296,15 @@ async def orchestrate_chat(
                 scene_title=scene_row.title if scene_row else None,
                 scene_prompt=scene_row.prompt if scene_row else None,
                 history_limit=history_limit,
+                ui_actions=ui_actions,
             )
         except Exception:
             continue
         if text:
             results.append((agent.name, text))
+
+    for action in ui_actions:
+        yield {"type": "ui_action", "content": action}
 
     if not results:
         raise RuntimeError("所有子 Agent 均未返回结果")

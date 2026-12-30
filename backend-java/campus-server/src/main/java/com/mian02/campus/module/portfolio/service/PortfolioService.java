@@ -2,6 +2,7 @@ package com.mian02.campus.module.portfolio.service;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.mian02.campus.common.exception.BizException;
 import com.mian02.campus.module.growth.entity.Certificate;
 import com.mian02.campus.module.growth.entity.StudentResume;
@@ -178,6 +179,7 @@ public class PortfolioService {
             item.put("student_username", student.getUsername());
             item.put("college", student.getCollege());
             item.put("class_name", student.getClassName());
+            item.put("ai_review", parseAiReview(cert.getAiReview()));
             out.add(item);
         }
         return out;
@@ -318,6 +320,18 @@ public class PortfolioService {
     }
 
     // ==================== 解析 ====================
+
+    /** 对应 Python _parse_ai_review：空串返回 null，JSON 解析失败也返回 null。 */
+    private static Object parseAiReview(String raw) {
+        if (raw == null || raw.isEmpty()) {
+            return null;
+        }
+        try {
+            return new ObjectMapper().readValue(raw, Object.class);
+        } catch (Exception e) {
+            return null;
+        }
+    }
 
     private static String parseAwardLevel(String raw) {
         if (raw == null || raw.isEmpty()) {

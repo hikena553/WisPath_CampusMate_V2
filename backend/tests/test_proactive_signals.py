@@ -155,7 +155,7 @@ def _attach_own_class(db, stu, *, name: str = "信号测试课"):
         start_period=5,
         end_period=6,
         week_start=1,
-        week_end=16,
+        week_end=19,
         semester=FROZEN_SEMESTER,
         credit=2,
     )

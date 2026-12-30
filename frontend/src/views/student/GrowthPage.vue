@@ -547,7 +547,7 @@ function viewRecord(r: GrowthRecord) {
 
 // 成长记录表单
 function typeLabel(t: string) {
-  const labels: Record<string, string> = { honor: '荣誉', competition: '竞赛', practice: '实践', paper: '论文', achievement: '成果' }
+  const labels: Record<string, string> = { honor: '荣誉', competition: '竞赛', practice: '实践', paper: '论文', achievement: '成果', care: '关怀留痕' }
   return labels[t] || t
 }
 
@@ -675,7 +675,7 @@ const lineOption = computed(() => {
   const months = [...new Set(trend.map(t => t.month))].sort()
   const types = [...new Set(trend.map(t => t.type))]
   const colors: Record<string, string> = { honor: '#e6a23c', competition: '#409eff', practice: '#67c23a', paper: '#f56c6c', achievement: '#909399' }
-  const typeLabels: Record<string, string> = { honor: '荣誉', competition: '竞赛', practice: '实践', paper: '论文', achievement: '成果' }
+  const typeLabels: Record<string, string> = { honor: '荣誉', competition: '竞赛', practice: '实践', paper: '论文', achievement: '成果', care: '关怀留痕' }
 
   return {
     tooltip: { trigger: 'axis' },

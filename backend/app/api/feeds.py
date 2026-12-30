@@ -15,7 +15,7 @@ from app.models.feed import ExternalFeedItem, FeedSource
 
 router = APIRouter(prefix="/api/feeds", tags=["外部资讯"])
 
-ALLOWED_TYPES = ("papers", "agents", "opensource", "news", "ai_news", "rankings", "cn_ai")
+ALLOWED_TYPES = ("papers", "agents", "opensource", "news", "ai_news", "rankings", "cn_ai", "career", "gig")
 ALLOWED_KINDS = ("rss", "html", "arxiv", "github", "gitee", "lmarena")
 
 _last_refresh: dict[str, float] = {}
@@ -25,8 +25,10 @@ REFRESH_COOLDOWN = 60  # 秒，冷却期内拒绝手动刷新，避免触发源�
 class FeedSourceCreate(BaseModel):
     name: str = Field(..., min_length=1, max_length=100)
     kind: str = Field(..., pattern="^(rss|html|arxiv|github|gitee|lmarena)$")
-    source_type: str = Field(..., pattern="^(papers|agents|opensource|news|ai_news|rankings|cn_ai)$")
+    source_type: str = Field(..., pattern="^(papers|agents|opensource|news|ai_news|rankings|cn_ai|career|gig)$")
     url: str = Field(..., min_length=5, max_length=700)
+    # 阶段三：归属学校（空 / 0 = 通用源）
+    school_id: int | None = None
     query: str | None = Field(None, max_length=500)
     base_url: str | None = Field(None, max_length=300)
     filter_kw: list[str] | None = None
@@ -43,6 +45,8 @@ class FeedSourceUpdate(BaseModel):
     filter_kw: list[str] | None = None
     date_only: bool | None = None
     per_page: int | None = Field(None, ge=1, le=50)
+    # 阶段三：归属学校，显式传 null 表示回退为通用源
+    school_id: int | None = None
 
 
 def _src_to_dict(s: FeedSource) -> dict:
@@ -60,6 +64,10 @@ def _src_to_dict(s: FeedSource) -> dict:
         "is_builtin": s.is_builtin,
         "enabled": s.enabled,
         "sort_order": s.sort_order,
+        # 阶段三：稳定去重标识与学校归属（与 Java sourceOut 对齐）
+        "feed_key": s.feed_key,
+        "school_id": s.school_id,
+        "school_name": s.school_name,
     }
 
 
@@ -194,8 +202,17 @@ def create_source(
         url=body.url, query=body.query, base_url=body.base_url,
         filter_kw=body.filter_kw or [], date_only=body.date_only,
         per_page=body.per_page, is_builtin=False, enabled=True,
+        school_id=body.school_id or None,
     )
     db.add(src)
+    db.commit()
+    db.refresh(src)
+    # 阶段三：新建即回写稳定 feed_key（域名_源ID），与 Java createSource 同口径
+    key_base = (host or "source").replace(".", "_").replace(":", "_")
+    key_suffix = f"_{src.id}"
+    if len(key_base) + len(key_suffix) > 50:
+        key_base = key_base[: 50 - len(key_suffix)]
+    src.feed_key = key_base + key_suffix
     db.commit()
     db.refresh(src)
     return _src_to_dict(src)
@@ -233,6 +250,9 @@ def update_source(
         src.date_only = body.date_only
     if body.per_page is not None:
         src.per_page = body.per_page
+    if "school_id" in body.model_fields_set:
+        # 显式传 null 回退为通用源
+        src.school_id = body.school_id or None
     db.commit()
     db.refresh(src)
     return _src_to_dict(src)

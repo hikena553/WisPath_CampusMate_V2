@@ -1,4 +1,5 @@
 import request from '@/utils/request'
+import { getToken } from '@/utils/token'
 
 export type CareEventType = 'birthday' | 'difficulty' | 'academic' | 'other'
 export type HomeVisitMethod = 'home' | 'phone' | 'video' | 'school' | 'other'
@@ -169,4 +170,86 @@ export function createPraise(data: {
 
 export function deletePraise(id: number) {
   return request.delete(`/care-center/praises/${id}`)
+}
+
+// ===== 实时关怀雷达（阶段二：SSE 信号快照） =====
+export interface CareRealtimeAlert {
+  id: number
+  student_id: number
+  student_name: string
+  level: 'severe' | 'moderate' | string
+  level_label: string
+  summary: string
+  created_at: string | null
+  waiting_minutes: number
+  overdue: boolean
+}
+
+export interface CareRealtimeMoodWave {
+  student_id: number
+  student_name: string
+  class_name: string | null
+  consecutive_days: number
+  negative_count_3d: number
+  negative_count_7d: number
+  last_emotion: string
+  last_emotion_label: string
+  last_at: string | null
+  level: 'high' | 'medium' | string
+  level_label: string
+}
+
+export interface CareRealtimeInactive {
+  student_id: number
+  student_name: string
+  class_name: string | null
+  last_active_at: string | null
+  days_inactive: number
+  level: 'high' | 'medium' | string
+  reason: string
+}
+
+export interface CareRealtimeTimeliness {
+  open_total: number
+  overdue_24h: number
+  overdue_48h: number
+  resolved_7d: number
+  avg_resolve_hours_7d: number | null
+  avg_first_contact_hours_7d: number | null
+  response_rate_7d: number | null
+  created_7d: number
+  responded_7d: number
+}
+
+export interface CareRealtimeSignals {
+  generated_at: string
+  alerts: CareRealtimeAlert[]
+  mood_waves: CareRealtimeMoodWave[]
+  inactive: CareRealtimeInactive[]
+  timeliness: CareRealtimeTimeliness
+  counts: {
+    alerts: number
+    mood_waves: number
+    inactive: number
+    inactive_total: number
+    total_signals: number
+  }
+}
+
+export interface CareRealtimeCareItem {
+  student_id: number
+  student_name: string
+  source: 'alert' | 'mood' | 'inactive'
+  reason: string
+}
+
+export function fetchCareRealtimeSignals() {
+  return request.get<CareRealtimeSignals>('/care-center/realtime/signals')
+}
+
+/** SSE 流地址：EventSource 不能带自定义头，token 走查询参数（与 /api/realtime/stream 一致） */
+export function careRealtimeStreamUrl(): string {
+  const token = getToken()
+  if (!token) return '/api/care-center/realtime/stream'
+  return '/api/care-center/realtime/stream?token=' + encodeURIComponent(token)
 }

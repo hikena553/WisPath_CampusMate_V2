@@ -245,6 +245,20 @@
   "columns": 9
  },
  {
+  "module": "career",
+  "table": "job_applications",
+  "entity": "JobApplication",
+  "model": "career.py",
+  "columns": 16
+ },
+ {
+  "module": "career",
+  "table": "job_platforms",
+  "entity": "JobPlatform",
+  "model": "career.py",
+  "columns": 14
+ },
+ {
   "module": "community",
   "table": "community_circle_members",
   "entity": "CommunityCircleMember",
@@ -438,7 +452,7 @@
   "table": "certificates",
   "entity": "Certificate",
   "model": "certificate.py",
-  "columns": 10
+  "columns": 14
  },
  {
   "module": "growth",

@@ -38,6 +38,10 @@ public class EmotionRecord {
     @TableField("note")
     private String note;
 
+    /** 情绪触发事件标签：study / relation / sleep / family / other */
+    @TableField("trigger_tag")
+    private String triggerTag;
+
     @TableField("resolved_at")
     private LocalDateTime resolvedAt;
 }

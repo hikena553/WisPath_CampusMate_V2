@@ -108,7 +108,8 @@ def main() -> int:
                   set(p0) == {"id", "student_id", "category", "title", "content", "cover_text",
                               "view_count", "like_count", "comment_count", "created_at",
                               "author_name", "author_avatar", "author_is_following", "liked",
-                              "images", "cover_image", "circle_id", "circle_name"},
+                              "images", "cover_image", "summary", "summary_ai",
+                              "circle_id", "circle_name"},
                   str(list(p0)))
             check("列表正文截断 120 字",
                   len(p0["content"]) <= 121, f"len={len(p0['content'])}")

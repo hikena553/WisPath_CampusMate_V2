@@ -12,6 +12,7 @@ class RecordType(str, enum.Enum):
     PRACTICE = "practice"
     PAPER = "paper"
     ACHIEVEMENT = "achievement"
+    CARE = "care"  # 关怀类留痕：家访 / 家校沟通 / 跟进任务办结，由管理端动作旁路写入
 
 
 class GrowthRecord(Base):
@@ -19,7 +20,9 @@ class GrowthRecord(Base):
 
     id: Mapped[int] = mapped_column(primary_key=True)
     student_id: Mapped[int] = mapped_column(index=True)
-    type: Mapped[RecordType] = mapped_column(SAEnum(RecordType))
+    type: Mapped[RecordType] = mapped_column(
+        SAEnum(RecordType, values_callable=lambda e: [m.value for m in e])
+    )
     title: Mapped[str] = mapped_column(String(200))
     description: Mapped[str | None] = mapped_column(Text)
     date: Mapped[date] = mapped_column(Date)

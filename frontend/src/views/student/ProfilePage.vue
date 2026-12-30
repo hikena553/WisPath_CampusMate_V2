@@ -121,7 +121,7 @@
                 </button>
                 <button type="button" class="pf-quick-item" @click="router.push('/student/plan')">
                   <span class="pf-quick-icon"><el-icon :size="25"><Calendar /></el-icon></span>
-                  <span class="pf-quick-label">学习计划</span>
+                  <span class="pf-quick-label">个人计划</span>
                 </button>
                 <button type="button" class="pf-quick-item" @click="router.push('/student/portfolio')">
                   <span class="pf-quick-icon"><el-icon :size="25"><FolderOpened /></el-icon></span>
@@ -227,7 +227,7 @@
                   >
                     <div class="pf-media-cover" :class="`tone-${fav.id % 5}`">
                       <img v-if="fav.image_url" :src="fav.image_url" alt="" loading="lazy" />
-                      <span v-else class="pf-media-cover-text">{{ fav.title || '校园资讯' }}</span>
+                      <span v-else class="pf-media-cover-text">{{ fav.title || '资讯中心' }}</span>
                       <span v-if="fav.source" class="pf-media-tag">{{ favSourceLabel(fav.source) }}</span>
                     </div>
                     <div class="pf-media-title">{{ fav.title }}</div>
@@ -433,6 +433,11 @@
               </span>
             </div>
             <div v-if="!resumes.length" class="pf-resume-empty">还没有简历：可上传文件，或用下方「导出简历」一键生成专属简历</div>
+            <button type="button" class="pf-resume-upload pf-resume-career" @click="openPage('career')">
+              <span class="pf-resume-uplus"><el-icon :size="16"><Tickets /></el-icon></span>
+              <span class="pf-resume-utext"><b>求职投递</b><i>投递记录 · 招考公告 · 兼职接单 · 就业平台</i></span>
+              <el-icon class="set-row-arrow" :size="14"><ArrowRight /></el-icon>
+            </button>
             <input ref="resumeInputRef" type="file" accept=".pdf,.doc,.docx" style="display:none" @change="onResumeFileChange" />
           </div>
 
@@ -441,6 +446,32 @@
             <button type="button" class="pf-export-btn" @click="resumeWizardVisible = true">
               <el-icon :size="15"><Document /></el-icon>导出简历
             </button>
+            <button type="button" class="pf-export-btn" @click="openPage('career')">
+              <el-icon :size="15"><Tickets /></el-icon>求职投递
+            </button>
+          </div>
+        </div>
+
+        <!-- 求职投递：成长档案直出简历 + 投递记录 / 招考公告 / 兼职接单 / 就业平台 -->
+        <div v-if="currentPage === 'career'" class="sub-page-content pf-career-page">
+          <div class="pf-career-bar">
+            <div class="pf-career-bar-main">
+              <b>个人简历</b>
+              <p v-if="currentResume">当前简历：{{ currentResume.filename }}</p>
+              <p v-else>还没有简历，先生成一份再投递</p>
+            </div>
+            <el-button type="primary" size="small" round @click="resumeWizardVisible = true">
+              {{ currentResume ? '重新生成' : '生成简历' }}
+            </el-button>
+          </div>
+          <CareerWorkspace v-model="profileCareerTab" :resumes="resumes" @need-resume="resumeWizardVisible = true" />
+          <div class="pf-career-rank-wrap">
+            <HotRankBoard
+              type="career"
+              :resumes="resumes"
+              @open-applications="profileCareerTab = 'applications'"
+              @need-resume="resumeWizardVisible = true"
+            />
           </div>
         </div>
 
@@ -692,7 +723,7 @@
               <div class="feature-item">成长记录</div>
               <div class="feature-item">校园通知</div>
               <div class="feature-item">学业分析</div>
-              <div class="feature-item">办事服务</div>
+              <div class="feature-item">OA审批</div>
             </div>
           </div>
 
@@ -882,6 +913,9 @@ import {
 } from '@element-plus/icons-vue'
 import { getResumes, createResume, setCurrentResume, deleteResume, type Resume } from '@/api/portfolio'
 import ResumeExportWizard from '@/components/resume/ResumeExportWizard.vue'
+import CareerWorkspace from '@/components/career/CareerWorkspace.vue'
+import HotRankBoard from '@/components/career/HotRankBoard.vue'
+import type { CareerTab } from '@/api/career'
 
 const router = useRouter()
 const route = useRoute()
@@ -1060,7 +1094,7 @@ const FAV_SOURCE_LABELS: Record<string, string> = {
   college_news: '学院动态',
 }
 function favSourceLabel(source: string) {
-  return FAV_SOURCE_LABELS[source] || source || '校园资讯'
+  return FAV_SOURCE_LABELS[source] || source || '资讯中心'
 }
 
 // ---------- 收藏 → 站内资讯详情 ----------
@@ -1278,7 +1312,8 @@ const pageTitle = computed(() => {
     help: '使用帮助',
     theme: '主题设置',
     about: `关于${agentName.value}`,
-    banner: '更换背景'
+    banner: '更换背景',
+    career: '求职投递'
   }
   return titles[currentPage.value || ''] || ''
 })
@@ -1308,6 +1343,7 @@ function openPage(page: string) {
   if (page === 'favorites') loadFavorites()
   // 帖子也一样：可能刚在交流社区发完/删完就点回来
   if (page === 'myposts') loadMyPosts()
+  if (page === 'career') void loadResumes()
   slideDirection.value = 'slide-left'
   currentPage.value = page
 }
@@ -1323,6 +1359,8 @@ useBackLayer(computed(() => isMobile.value && !!currentPage.value), closePage)
 
 // ==================== 我的简历（资料页内管理 + 导出向导入口） ====================
 const resumes = ref<Resume[]>([])
+const profileCareerTab = ref<CareerTab>('hunter')
+const currentResume = computed(() => resumes.value.find((r) => r.is_current) || resumes.value[0] || null)
 const resumeInputRef = ref<HTMLInputElement>()
 const resumeWizardVisible = ref(false)
 
@@ -1657,7 +1695,7 @@ onMounted(async () => {
   else currentTheme.value = isDark.value ? 'dark' : 'light'
   // 支持外部跳转直达子页（如工作台"意见反馈"入口、校园资讯旧收藏链接 → 我的收藏）
   const page = route.query.page as string | undefined
-  if (page && ['settings', 'profile', 'badges', 'favorites', 'myposts', 'password', 'feedback', 'help', 'theme', 'about', 'banner'].includes(page)) {
+  if (page && ['settings', 'profile', 'badges', 'favorites', 'myposts', 'password', 'feedback', 'help', 'theme', 'about', 'banner', 'career'].includes(page)) {
     openPage(page)
     // 落到子页后把参数摘掉：否则从子页退回主页，刷新一次又会被弹回收藏页
     void router.replace({ path: route.path })
@@ -3211,4 +3249,38 @@ onMounted(async () => {
   .pf-quick-item { gap: 8px; }
   .pf-quick-track { grid-auto-columns: calc((100% - 32px) / 5); }
 }
+
+/* ── 求职投递子页（简历板块内嵌投递工作台） ── */
+.pf-career-page {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding-bottom: 28px;
+}
+.pf-career-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 16px;
+  border-radius: 14px;
+  background: linear-gradient(135deg, #eef2ff, #f5f7ff);
+  border: 1px solid #e0e7ff;
+}
+.pf-career-bar-main { min-width: 0; }
+.pf-career-bar-main b { display: block; font-size: 14px; color: #1a1a2e; }
+.pf-career-bar-main p {
+  margin: 4px 0 0;
+  font-size: 12px;
+  color: #6b7280;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+html.dark .pf-career-bar { background: #1f2433; border-color: #2f3648; }
+html.dark .pf-career-bar-main b { color: #e8e8ea; }
+html.dark .pf-career-bar-main p { color: #a0a0a8; }
+.pf-resume-career { margin-top: 8px; }
+.pf-career-rank-wrap { border-radius: 16px; overflow: hidden; }
+
 </style>

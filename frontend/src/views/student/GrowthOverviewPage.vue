@@ -50,91 +50,46 @@
       </button>
     </div>
 
-    <!-- 简历工坊：成长档案的直接出口，移动端在「我的」里，网页端落到成长页 -->
-    <section class="resume-studio">
-      <span class="resume-studio-icon" aria-hidden="true"><el-icon :size="22"><Document /></el-icon></span>
-      <div class="resume-studio-main">
-        <div class="resume-studio-title">
-          <h2>简历工坊</h2>
-          <span class="resume-studio-badge">成长档案直出</span>
+    <!-- 个人简历：简历直出 + 一排就业平台 + 智能投递 / 我的投递 / 兼职热榜（招考公告单独放在下方每日热榜） -->
+    <section ref="resumeSectionRef" class="resume-studio">
+      <div class="resume-studio-head">
+        <span class="resume-studio-icon" aria-hidden="true"><el-icon :size="22"><Document /></el-icon></span>
+        <div class="resume-studio-main">
+          <div class="resume-studio-title">
+            <h2>个人简历</h2>
+            <span class="resume-studio-badge">成长档案直出</span>
+          </div>
+          <p>把课程、荣誉、实践与项目整理成简历；在弹窗里浏览热榜岗位、选好简历即可直接投递，也可以让智能投递按安全节奏代你安排。</p>
+          <div class="resume-studio-feats">
+            <span>成长档案直出</span>
+            <span>弹窗选岗 · 一键投递</span>
+            <span>就业平台一排浏览</span>
+            <span>投递速度可调</span>
+          </div>
         </div>
-        <p>把课程、荣誉、实践与项目一键整理成能投递的简历：先看岗位匹配度，再挑版式导出。</p>
-        <div class="resume-studio-feats">
-          <span>岗位匹配度诊断</span>
-          <span>模板真实预览</span>
-          <span>导出 DOCX / PDF</span>
+        <div class="resume-studio-side">
+          <p v-if="resumes.length" class="resume-studio-count"><b>{{ resumes.length }}</b> 份已生成</p>
+          <p v-else class="resume-studio-count is-empty">还没有生成过</p>
+          <p v-if="latestResume" class="resume-studio-latest" :title="latestResume.filename">{{ latestResume.filename }}</p>
+          <StuButton variant="primary" size="sm" @click="resumeWizardVisible = true">生成 / 换简历 →</StuButton>
         </div>
       </div>
-      <div class="resume-studio-side">
-        <p v-if="resumes.length" class="resume-studio-count"><b>{{ resumes.length }}</b> 份已生成</p>
-        <p v-else class="resume-studio-count is-empty">还没有生成过</p>
-        <p v-if="latestResume" class="resume-studio-latest" :title="latestResume.filename">{{ latestResume.filename }}</p>
-        <StuButton variant="primary" size="sm" @click="resumeWizardVisible = true">开始生成 →</StuButton>
-      </div>
+      <CareerWorkspace ref="careerRef" v-model="careerTab" :resumes="resumes" class="resume-studio-workspace" @need-resume="resumeWizardVisible = true" />
+    </section>
+
+    <!-- 招考公告单独成区：每日热榜（与个人投递页签分离） -->
+    <section ref="careerRankRef" class="career-rank-standalone">
+      <HotRankBoard
+        type="career"
+        :resumes="resumes"
+        @applied="onHotRankApplied"
+        @open-applications="onHotRankOpenApplications"
+        @need-resume="resumeWizardVisible = true"
+      />
     </section>
 
     <div v-show="!loading" class="growth-grid">
       <div class="growth-main">
-        <StuCard v-if="layout.radar.visible" :style="{ order: layout.radar.order }">
-          <StuSectionHeader title="五维能力" subtitle="基于成长记录、项目与技能计算">
-            <template #actions>
-              <span v-if="radar.length" class="radar-level" :class="`is-${levelTone}`">{{ levelLabel }}</span>
-            </template>
-          </StuSectionHeader>
-
-          <div v-if="radar.length" class="radar-wrap">
-            <!-- 五维雷达：轴线/网格/数据面全用 SVG 绘制，随维度分数比例缩放 -->
-            <div class="radar-chart">
-              <svg viewBox="0 0 240 208" role="img" :aria-label="`五维能力雷达图，综合 ${totalScore} 分`">
-                <polygon
-                  v-for="(ring, i) in ringPolygons" :key="`g-${i}`"
-                  :points="ring" class="radar-grid"
-                />
-                <line
-                  v-for="(p, i) in axisPoints" :key="`a-${i}`"
-                  :x1="RADAR_CX" :y1="RADAR_CY" :x2="p.x" :y2="p.y" class="radar-axis"
-                />
-                <polygon :points="valuePolygon" class="radar-area" />
-                <polyline :points="valuePolygon" class="radar-line" />
-                <circle
-                  v-for="(p, i) in valuePoints" :key="`d-${i}`"
-                  :cx="p.x" :cy="p.y" :r="active === i ? 5 : 3.2"
-                  class="radar-dot" :class="{ on: active === i }"
-                />
-                <text
-                  v-for="(t, i) in axisLabels" :key="`t-${i}`"
-                  :x="t.x" :y="t.y" :text-anchor="t.anchor"
-                  class="radar-label" :class="{ on: active === i }"
-                >{{ t.name }}</text>
-              </svg>
-            </div>
-
-            <div class="radar-dims">
-              <button
-                v-for="(r, i) in radar" :key="r.name" type="button"
-                class="radar-dim" :class="{ on: active === i }"
-                @mouseenter="active = i" @mouseleave="active = -1" @focus="active = i" @blur="active = -1"
-                @click="onDimensionClick(r, i)"
-              >
-                <span class="radar-dim-top">
-                  <span class="radar-dim-name">{{ r.name }}</span>
-                  <i class="radar-dim-tag" :class="`is-${dimTone(r.value)}`">{{ dimLabel(r.value) }}</i>
-                  <b>{{ Math.round(r.value) }}</b>
-                </span>
-                <span class="radar-track"><i :style="{ width: `${Math.min(100, Math.max(0, r.value))}%` }" /></span>
-              </button>
-            </div>
-          </div>
-
-          <div v-if="radar.length" class="radar-foot">
-            <p class="radar-insight">{{ insight }}</p>
-            <p class="radar-source">
-              数据来自 {{ profile?.total_records ?? 0 }} 条成长记录、{{ profile?.total_skills ?? 0 }} 个技能标签；继续积累会让雷达更饱满。
-            </p>
-          </div>
-          <StuEmpty v-else title="还没有能力数据" description="记录一条荣誉、实践或项目，五维雷达就会开始生长。" />
-        </StuCard>
-
         <StuCard v-if="layout.records.visible" :style="{ order: layout.records.order }">
           <StuSectionHeader title="成长记录" :subtitle="`${records.length} 条`">
             <template #actions>
@@ -225,32 +180,35 @@
       </div>
 
       <aside class="growth-side">
-        <StuCard v-if="layout.goals.visible" :style="{ order: layout.goals.order }">
-          <StuSectionHeader title="发展目标" :subtitle="`${goals.length} 个目标`">
-            <template #actions>
-              <button type="button" class="growth-link" @click="go('/student/plan')">计划 →</button>
-            </template>
-          </StuSectionHeader>
-          <div v-if="goals.length" class="goal-list">
-            <div
-              v-for="g in goals.slice(0, 5)"
-              :key="g.id"
-              class="goal-row is-clickable"
-              role="button"
-              tabindex="0"
-              @click="go('/student/plan')"
-              @keydown.enter.prevent="go('/student/plan')"
-              @keydown.space.prevent="go('/student/plan')"
-            >
-              <div class="goal-top">
-                <b>{{ g.title }}</b>
-                <span>{{ g.progress }}%</span>
-              </div>
-              <div class="goal-track"><i :style="{ width: `${Math.min(100, Math.max(0, g.progress))}%` }" /></div>
-              <em>{{ g.goal_type }}<template v-if="g.target_date"> · {{ g.target_date }}</template></em>
+        <StuCard v-if="layout.radar.visible" :style="{ order: layout.radar.order }" class="radar-side-card">
+          <StuSectionHeader title="五维能力" subtitle="基于成长记录、项目与技能计算" />
+          <div v-if="radar.length" class="radar-wrap radar-wrap-side">
+            <div class="radar-chart radar-chart-side">
+              <svg viewBox="0 0 240 208" role="img" :aria-label="`五维能力雷达图，综合 ${totalScore} 分`">
+                <polygon
+                  v-for="(ring, i) in ringPolygons" :key="`g-${i}`"
+                  :points="ring" class="radar-grid"
+                />
+                <line
+                  v-for="(p, i) in axisPoints" :key="`a-${i}`"
+                  :x1="RADAR_CX" :y1="RADAR_CY" :x2="p.x" :y2="p.y" class="radar-axis"
+                />
+                <polygon :points="valuePolygon" class="radar-area" />
+                <polyline :points="valuePolygon" class="radar-line" />
+                <circle
+                  v-for="(p, i) in valuePoints" :key="`d-${i}`"
+                  :cx="p.x" :cy="p.y" :r="active === i ? 5 : 3.2"
+                  class="radar-dot" :class="{ on: active === i }"
+                />
+                <text
+                  v-for="(t, i) in axisLabels" :key="`t-${i}`"
+                  :x="t.x" :y="t.y" :text-anchor="t.anchor"
+                  class="radar-label" :class="{ on: active === i }"
+                >{{ t.name }}</text>
+              </svg>
             </div>
           </div>
-          <StuEmpty v-else title="还没有发展目标" description="在计划页设定就业、考研或技能目标。" />
+          <StuEmpty v-else title="还没有能力数据" description="记录一条荣誉、实践或项目，五维雷达就会开始生长。" />
         </StuCard>
 
         <StuCard v-if="layout.portrait.visible" :style="{ order: layout.portrait.order }">
@@ -445,7 +403,7 @@
           </div>
           <p class="layout-note">隐藏只影响主页展示，不会删除数据。</p>
           <footer class="gm-foot layout-foot">
-            <button type="button" class="gm-btn ghost" @click="go('/student/schedule?tab=growth')">编辑个人资料</button>
+            <button type="button" class="gm-btn ghost" @click="go('/student/profile')">编辑个人资料</button>
             <span class="gm-spacer" />
             <button type="button" class="gm-btn ghost" @click="resetLayoutDraft">恢复默认</button>
             <button type="button" class="gm-btn ghost" @click="layoutVisible = false">取消</button>
@@ -502,7 +460,7 @@
 
 <script setup lang="ts">
 import { computed, nextTick, onMounted, reactive, ref, watch } from 'vue'
-import { useRouter } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import StuPageHeader from '@/components/student/ui/StuPageHeader.vue'
 import StuCard from '@/components/student/ui/StuCard.vue'
@@ -512,10 +470,13 @@ import StuStat from '@/components/student/ui/StuStat.vue'
 import StuChip from '@/components/student/ui/StuChip.vue'
 import StuEmpty from '@/components/student/ui/StuEmpty.vue'
 import ResumeExportWizard from '@/components/resume/ResumeExportWizard.vue'
+import CareerWorkspace from '@/components/career/CareerWorkspace.vue'
+import HotRankBoard from '@/components/career/HotRankBoard.vue'
 import { Document, Search } from '@element-plus/icons-vue'
 import { createGrowthRecord, updateGrowthRecord, deleteGrowthRecord, getGrowthProfile, getGrowthRecords, getMyPortrait, getProjects, type GrowthProfile, type MyPortrait, type StudentProject } from '@/api/growth'
 import { getGoals, type GrowthGoal } from '@/api/plan'
 import { getResumes, type Resume } from '@/api/portfolio'
+import type { CareerTab } from '@/api/career'
 import { createPost } from '@/api/community'
 import { uploadFile } from '@/api/upload'
 import { useAuthStore } from '@/stores/auth'
@@ -529,6 +490,7 @@ import { actionConfirm } from '@/composables/useActionSheet'
 import { useSiteConfig } from '@/composables/useSiteConfig'
 
 const router = useRouter()
+const route = useRoute()
 const { isMobile } = useResponsive()
 const { t } = useLocale()
 const { siteMascot } = useSiteConfig()
@@ -542,6 +504,68 @@ const goals = ref<GrowthGoal[]>([])
 const resumes = ref<Resume[]>([])
 const resumeWizardVisible = ref(false)
 const latestResume = computed(() => resumes.value[0] || null)
+// 个人简历板块内嵌的投递工作台：智能投递 / 我的投递 / 兼职热榜（招考公告独立为下方每日热榜）
+const careerTab = ref<CareerTab>('hunter')
+const careerRef = ref<InstanceType<typeof CareerWorkspace> | null>(null)
+const resumeSectionRef = ref<HTMLElement | null>(null)
+const careerRankRef = ref<HTMLElement | null>(null)
+const CAREER_TABS: CareerTab[] = ['hunter', 'applications', 'gig']
+
+function applyCareerQueryTab() {
+  const q = typeof route.query.tab === 'string' ? route.query.tab : ''
+  if ((CAREER_TABS as string[]).includes(q)) {
+    careerTab.value = q as CareerTab
+    void nextTick(() => {
+      resumeSectionRef.value?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    })
+  } else if (q === 'career') {
+    void nextTick(() => {
+      careerRankRef.value?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    })
+  } else if (q === 'platforms') {
+    careerTab.value = 'hunter'
+    void nextTick(() => {
+      careerRef.value?.scrollPlatformSection()
+      resumeSectionRef.value?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    })
+  }
+}
+
+function onHotRankApplied() {
+  void careerRef.value?.reload()
+}
+
+function onHotRankOpenApplications() {
+  careerTab.value = 'applications'
+  void nextTick(() => {
+    resumeSectionRef.value?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  })
+}
+
+/** 阶段五：智能体接管 UI —— 消费 dialog / prefill_* 参数打开简历向导或投递弹窗，并清理一次性参数 */
+function applyUiActionQuery() {
+  const dialog = typeof route.query.dialog === 'string' ? route.query.dialog : ''
+  if (!dialog) return
+  if (dialog === 'resume-export') {
+    resumeWizardVisible.value = true
+  } else if (dialog === 'job-application') {
+    const str = (v: unknown) => (typeof v === 'string' ? v : '')
+    const prefill = {
+      job_title: str(route.query.prefill_job_title),
+      platform_name: str(route.query.prefill_platform_name),
+      company: str(route.query.prefill_company),
+      city: str(route.query.prefill_city),
+      note: str(route.query.prefill_note),
+    }
+    void nextTick(() => { void careerRef.value?.openCreateByPrefill(prefill) })
+  }
+  const rest: Record<string, string | string[]> = {}
+  for (const [k, v] of Object.entries(route.query)) {
+    if (k === 'dialog' || k.startsWith('prefill_') || typeof v === 'undefined') continue
+    rest[k] = Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : String(v ?? '')
+  }
+  void router.replace({ path: route.path, query: rest })
+}
 
 const latestGpa = computed(() => {
   const trend = profile.value?.gpa_trend || []
@@ -655,10 +679,6 @@ function searchSkill(skill: string) {
   focusSection('records')
 }
 
-function onDimensionClick(r: { name: string; value: number }, i: number) {
-  active.value = i
-  ElMessage.info(`${r.name} ${Math.round(r.value)} 分 · ${dimLabel(r.value)}`)
-}
 watch([recordFilter, recordQuery], () => { recordPage.value = 1 })
 watch(filteredRecords, () => {
   if (recordPage.value > recordPageCount.value) recordPage.value = recordPageCount.value
@@ -804,27 +824,6 @@ const axisLabels = computed(() =>
   }),
 )
 
-const levelLabel = computed(() => scoreLevel(totalScore.value))
-function scoreLevel(v: number) {
-  if (v >= 85) return '优秀'
-  if (v >= 70) return '良好'
-  if (v >= 55) return '稳步成长'
-  return '待提升'
-}
-function levelTone(v: number) {
-  if (v >= 85) return 'strong'
-  if (v >= 70) return 'good'
-  if (v >= 55) return 'mid'
-  return 'weak'
-}
-function dimTone(v: number) { return levelTone(v) }
-function dimLabel(v: number) {
-  if (v >= 85) return '强项'
-  if (v >= 70) return '稳固'
-  if (v >= 55) return '成长中'
-  return '待提升'
-}
-
 const strongest = computed(() => radar.value.length ? radar.value.reduce((a, b) => (b.value > a.value ? b : a)) : null)
 const weakest = computed(() => radar.value.length ? radar.value.reduce((a, b) => (b.value < a.value ? b : a)) : null)
 
@@ -838,10 +837,11 @@ const insight = computed(() => {
 })
 
 const RECORD_LABELS: Record<string, string> = {
-  honor: '荣誉', competition: '竞赛', practice: '实践', paper: '论文', achievement: '成果',
+  honor: '荣誉', competition: '竞赛', practice: '实践', paper: '论文', achievement: '成果', care: '关怀留痕',
 }
 function recordLabel(t: string) { return RECORD_LABELS[t] || t }
 function recordTone(t: string): 'primary' | 'success' | 'warning' | 'danger' | 'neutral' {
+  if (t === 'care') return 'primary'
   if (t === 'honor') return 'warning'
   if (t === 'competition') return 'danger'
   if (t === 'practice') return 'success'
@@ -1342,9 +1342,8 @@ const LAYOUT_COLS: { key: 'main' | 'side'; label: string }[] = [
   { key: 'side', label: '侧栏' },
 ]
 const LAYOUT_SECTIONS: { key: LayoutKey; label: string; desc: string; col: 'main' | 'side' }[] = [
-  { key: 'radar', label: '五维能力', desc: '雷达图与维度明细', col: 'main' },
+  { key: 'radar', label: '五维能力', desc: '雷达图', col: 'side' },
   { key: 'records', label: '成长记录', desc: '时间轴与筛选', col: 'main' },
-  { key: 'goals', label: '发展目标', desc: '目标进度', col: 'side' },
   { key: 'portrait', label: '我的画像', desc: 'AI 学情画像', col: 'side' },
   { key: 'skills', label: '技能与兴趣', desc: 'AI 归纳的标签', col: 'side' },
   { key: 'projects', label: '项目与作品', desc: '作品集缩略', col: 'side' },
@@ -1431,7 +1430,12 @@ async function load() {
   } finally {
     loading.value = false
   }
+  applyCareerQueryTab()
+  applyUiActionQuery()
 }
+
+watch(() => route.query.tab, () => { if (!loading.value) applyCareerQueryTab() })
+watch(() => route.query.dialog, () => { if (!loading.value) applyUiActionQuery() })
 
 onMounted(load)
 </script>
@@ -1449,9 +1453,9 @@ onMounted(load)
 .resume-studio {
   position: relative;
   display: flex;
-  align-items: center;
+  flex-direction: column;
   gap: 16px;
-  padding: 18px 20px;
+  padding: 18px 20px 20px;
   margin-bottom: 18px;
   border: 1px solid #e6ebff;
   border-radius: 18px;
@@ -1459,7 +1463,18 @@ onMounted(load)
     radial-gradient(120% 180% at 0% 0%, #eef2ff 0%, rgba(238, 242, 255, 0) 55%),
     linear-gradient(100deg, #fbfcff 0%, #fff 62%);
   overflow: hidden;
+  scroll-margin-top: 112px;
 }
+.resume-studio-head {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+.resume-studio-workspace {
+  padding-top: 16px;
+  border-top: 1px solid rgba(77, 107, 254, .12);
+}
+html.dark .resume-studio-workspace { border-top-color: var(--stu-border, #2a2f39); }
 .resume-studio-icon {
   flex: none;
   width: 46px; height: 46px;
@@ -1510,6 +1525,10 @@ onMounted(load)
 }
 .resume-studio-side :deep(.stu-btn) { margin-top: 2px; }
 
+.career-rank-standalone {
+  margin: -4px 0 18px;
+  scroll-margin-top: 112px;
+}
 html.dark .resume-studio {
   border-color: var(--stu-border, #2a2f39);
   background:
@@ -1564,6 +1583,8 @@ html.dark :deep(.stu-page-head-actions .stu-btn.is-primary) {
 
 .radar-wrap { display: flex; align-items: center; gap: 14px; }
 .radar-chart { flex: none; width: 240px; }
+.radar-wrap-side { justify-content: center; }
+.radar-side-card .radar-chart-side { width: 188px; }
 .radar-chart svg { display: block; width: 100%; height: auto; overflow: visible; }
 .radar-grid, .radar-axis { fill: none; stroke: #eef1f5; stroke-width: 1; }
 .radar-area { fill: rgba(77, 107, 254, .14); }

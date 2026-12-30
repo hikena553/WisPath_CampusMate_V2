@@ -6,41 +6,65 @@
   "P3"
  ],
  "java_prefixes": [
-  "/api/agent/conversations",
   "/api/admin/ai",
+  "/api/admin/career",
   "/api/admin/contents",
+  "/api/admin/enterprises",
+  "/api/admin/courses/sync/xique",
+  "/api/admin/courses/xique/config",
+  "/api/admin/dashboard",
   "/api/admin/feeds",
   "/api/admin/media",
+  "/api/admin/mentor",
+  "/api/admin/messages",
   "/api/admin/platforms",
+  "/api/admin/schools",
   "/api/admin/study-resources",
+  "/api/admin/system",
+  "/api/agent/analyze",
+  "/api/agent/conversations",
+  "/api/agent/daily-report",
+  "/api/agent/proactive",
+  "/api/agent/recommendations",
+  "/api/agent/speech-to-text",
+  "/api/agent/teacher-daily-report",
   "/api/approval",
   "/api/badges",
+  "/api/butler",
   "/api/campus",
   "/api/care-center",
   "/api/care-records",
+  "/api/career",
   "/api/community",
+  "/api/crisis",
   "/api/emotions",
+  "/api/enterprise",
   "/api/feedbacks",
   "/api/feeds",
-  "/api/growth",
   "/api/groups",
+  "/api/growth",
+  "/api/guardians",
   "/api/help-requests",
   "/api/leave",
   "/api/lost-found",
   "/api/materials",
+  "/api/mentor/scenes",
   "/api/messages",
   "/api/notifications",
   "/api/peer-surveys",
+  "/api/plan",
   "/api/platforms",
   "/api/portfolio",
-  "/api/plan",
   "/api/proactive",
   "/api/resources",
+  "/api/schools",
   "/api/service",
+  "/api/settings/wechat-mp",
   "/api/social",
   "/api/student/announcements",
   "/api/student/care",
   "/api/study-room",
+  "/api/teacher-tasks",
   "/api/teacher/announcement-classes",
   "/api/teacher/announcements",
   "/api/teacher/schedules"
@@ -48,19 +72,24 @@
  "python_prefixes": [
   "/api/settings/tts/test",
   "/api/agent/chat",
-  "/api/agent/analyze",
-  "/api/agent/speech-to-text",
-  "/api/agent/recommendations",
-  "/api/agent/daily-report",
-  "/api/agent/proactive",
-  "/api/agent/proactive/insight",
-  "/api/agent/teacher-daily-report",
   "/api/feedbacks/word-cloud",
   "/api/feeds/refresh",
   "/api/admin/feeds/refresh",
   "/api/community/translate"
  ],
  "routes": [
+  {
+   "prefix": "/api/admin/courses/sync/xique",
+   "phase": "PILOT",
+   "backend": "java",
+   "count": 1
+  },
+  {
+   "prefix": "/api/admin/courses/xique/config",
+   "phase": "PILOT",
+   "backend": "java",
+   "count": 2
+  },
   {
    "prefix": "/api/admin/courses/batch",
    "phase": "P3",
@@ -80,26 +109,8 @@
    "count": 1
   },
   {
-   "prefix": "/api/admin/courses/sync",
-   "phase": "P10",
-   "backend": "python",
-   "count": 1
-  },
-  {
-   "prefix": "/api/admin/courses/xique",
-   "phase": "P10",
-   "backend": "python",
-   "count": 2
-  },
-  {
    "prefix": "/api/admin/feeds/refresh",
    "phase": "P5",
-   "backend": "python",
-   "count": 1
-  },
-  {
-   "prefix": "/api/agent/proactive/insight",
-   "phase": "P2",
    "backend": "python",
    "count": 1
   },
@@ -114,12 +125,6 @@
    "phase": "P1",
    "backend": "java",
    "count": 2
-  },
-  {
-   "prefix": "/api/admin/class-groups/{class_group_id}",
-   "phase": "P3",
-   "backend": "java",
-   "count": 1
   },
   {
    "prefix": "/api/admin/courses/{course_id}",
@@ -147,6 +152,12 @@
   },
   {
    "prefix": "/api/admin/ai",
+   "phase": "CUSTOM",
+   "backend": "java",
+   "count": 0
+  },
+  {
+   "prefix": "/api/admin/career",
    "phase": "CUSTOM",
    "backend": "java",
    "count": 0
@@ -183,9 +194,15 @@
   },
   {
    "prefix": "/api/admin/dashboard",
-   "phase": "P10",
-   "backend": "python",
+   "phase": "PILOT",
+   "backend": "java",
    "count": 2
+  },
+  {
+   "prefix": "/api/admin/enterprises",
+   "phase": "CUSTOM",
+   "backend": "java",
+   "count": 0
   },
   {
    "prefix": "/api/admin/exams",
@@ -237,14 +254,14 @@
   },
   {
    "prefix": "/api/admin/mentor",
-   "phase": "P10",
-   "backend": "python",
+   "phase": "PILOT",
+   "backend": "java",
    "count": 5
   },
   {
    "prefix": "/api/admin/messages",
-   "phase": "P10",
-   "backend": "python",
+   "phase": "PILOT",
+   "backend": "java",
    "count": 1
   },
   {
@@ -278,6 +295,12 @@
    "count": 2
   },
   {
+   "prefix": "/api/admin/schools",
+   "phase": "CUSTOM",
+   "backend": "java",
+   "count": 0
+  },
+  {
    "prefix": "/api/admin/semesters",
    "phase": "P3",
    "backend": "java",
@@ -297,8 +320,8 @@
   },
   {
    "prefix": "/api/admin/system",
-   "phase": "P10",
-   "backend": "python",
+   "phase": "PILOT",
+   "backend": "java",
    "count": 7
   },
   {
@@ -309,8 +332,8 @@
   },
   {
    "prefix": "/api/agent/analyze",
-   "phase": "P2",
-   "backend": "python",
+   "phase": "PILOT",
+   "backend": "java",
    "count": 1
   },
   {
@@ -327,32 +350,32 @@
   },
   {
    "prefix": "/api/agent/daily-report",
-   "phase": "P2",
-   "backend": "python",
+   "phase": "PILOT",
+   "backend": "java",
    "count": 1
   },
   {
    "prefix": "/api/agent/proactive",
-   "phase": "P2",
-   "backend": "python",
+   "phase": "PILOT",
+   "backend": "java",
    "count": 2
   },
   {
    "prefix": "/api/agent/recommendations",
-   "phase": "P2",
-   "backend": "python",
+   "phase": "PILOT",
+   "backend": "java",
    "count": 1
   },
   {
    "prefix": "/api/agent/speech-to-text",
-   "phase": "P2",
-   "backend": "python",
+   "phase": "PILOT",
+   "backend": "java",
    "count": 1
   },
   {
    "prefix": "/api/agent/teacher-daily-report",
-   "phase": "P2",
-   "backend": "python",
+   "phase": "PILOT",
+   "backend": "java",
    "count": 1
   },
   {
@@ -374,6 +397,12 @@
    "count": 1
   },
   {
+   "prefix": "/api/mentor/scenes",
+   "phase": "PILOT",
+   "backend": "java",
+   "count": 1
+  },
+  {
    "prefix": "/api/settings/branding",
    "phase": "P1",
    "backend": "java",
@@ -386,12 +415,6 @@
    "count": 1
   },
   {
-   "prefix": "/api/settings/tts",
-   "phase": "P1",
-   "backend": "java",
-   "count": 1
-  },
-  {
    "prefix": "/api/settings/voice",
    "phase": "P1",
    "backend": "java",
@@ -399,8 +422,8 @@
   },
   {
    "prefix": "/api/settings/wechat-mp",
-   "phase": "P10",
-   "backend": "python",
+   "phase": "PILOT",
+   "backend": "java",
    "count": 3
   },
   {
@@ -458,6 +481,12 @@
    "count": 14
   },
   {
+   "prefix": "/api/agent-actions",
+   "phase": "P10",
+   "backend": "python",
+   "count": 1
+  },
+  {
    "prefix": "/api/approval",
    "phase": "PILOT",
    "backend": "java",
@@ -477,15 +506,15 @@
   },
   {
    "prefix": "/api/butler",
-   "phase": "P10",
-   "backend": "python",
+   "phase": "PILOT",
+   "backend": "java",
    "count": 3
   },
   {
    "prefix": "/api/campus",
    "phase": "PILOT",
    "backend": "java",
-   "count": 15
+   "count": 17
   },
   {
    "prefix": "/api/care-center",
@@ -500,6 +529,12 @@
    "count": 5
   },
   {
+   "prefix": "/api/career",
+   "phase": "CUSTOM",
+   "backend": "java",
+   "count": 0
+  },
+  {
    "prefix": "/api/community",
    "phase": "PILOT",
    "backend": "java",
@@ -507,8 +542,8 @@
   },
   {
    "prefix": "/api/crisis",
-   "phase": "P9",
-   "backend": "python",
+   "phase": "PILOT",
+   "backend": "java",
    "count": 13
   },
   {
@@ -516,6 +551,12 @@
    "phase": "PILOT",
    "backend": "java",
    "count": 6
+  },
+  {
+   "prefix": "/api/enterprise",
+   "phase": "CUSTOM",
+   "backend": "java",
+   "count": 0
   },
   {
    "prefix": "/api/feedbacks",
@@ -549,8 +590,8 @@
   },
   {
    "prefix": "/api/guardians",
-   "phase": "P9",
-   "backend": "python",
+   "phase": "PILOT",
+   "backend": "java",
    "count": 16
   },
   {
@@ -590,12 +631,6 @@
    "count": 4
   },
   {
-   "prefix": "/api/mentor",
-   "phase": "P10",
-   "backend": "python",
-   "count": 1
-  },
-  {
    "prefix": "/api/messages",
    "phase": "PILOT",
    "backend": "java",
@@ -617,7 +652,7 @@
    "prefix": "/api/plan",
    "phase": "PILOT",
    "backend": "java",
-   "count": 32
+   "count": 36
   },
   {
    "prefix": "/api/platforms",
@@ -629,7 +664,7 @@
    "prefix": "/api/portfolio",
    "phase": "PILOT",
    "backend": "java",
-   "count": 14
+   "count": 16
   },
   {
    "prefix": "/api/proactive",
@@ -654,6 +689,12 @@
    "phase": "PILOT",
    "backend": "java",
    "count": 8
+  },
+  {
+   "prefix": "/api/schools",
+   "phase": "CUSTOM",
+   "backend": "java",
+   "count": 0
   },
   {
    "prefix": "/api/service",
@@ -681,8 +722,8 @@
   },
   {
    "prefix": "/api/teacher-tasks",
-   "phase": "P10",
-   "backend": "python",
+   "phase": "PILOT",
+   "backend": "java",
    "count": 6
   },
   {

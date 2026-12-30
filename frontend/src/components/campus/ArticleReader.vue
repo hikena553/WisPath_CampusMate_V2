@@ -75,6 +75,8 @@
                   <div v-if="data.date" class="art-date">{{ data.date }}</div>
                   <!-- 后端已做正文净化（去脚本/事件属性、相对地址转绝对） -->
                   <div class="art-content" v-html="data.content_html || ''" />
+                  <!-- 正文底部：AI 摘要卡 + 全文译文卡（中英对照） -->
+                  <ArticleAssistFooter :url="currentUrl" :title="data.title" />
                 </div>
 
                 <!-- 链接清单（列表页） -->
@@ -125,6 +127,7 @@
 import { computed, onBeforeUnmount, onMounted, ref, watch, nextTick } from 'vue'
 import { ArrowLeft, ArrowRight, Document, DocumentDelete, Refresh } from '@element-plus/icons-vue'
 import { readCampusArticle, type CampusArticle } from '@/api/campus'
+import ArticleAssistFooter from './ArticleAssistFooter.vue'
 import { useBackLayer } from '@/composables/useBackLayer'
 import { lockBodyScroll, unlockBodyScroll } from '@/utils/bodyScrollLock'
 

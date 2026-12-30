@@ -1226,7 +1226,7 @@
      "campus"
     ],
     "summary": "List Announcements",
-    "description": "校园公告（教务处通知公告）：抓取整页列表，按时间降序取前若干条。\n\n前端「校园公告」卡片在固定高度内滚动展示，因此这里多返回一些（十余条），\n由前端展示靠前的几条、其余滚动查看。",
+    "description": "校园公告：按单位开放；未绑定单位不予开放。仅内置绵城院有现成公告爬虫。",
     "operationId": "list_announcements_api_campus_announcements_get",
     "responses": {
      "200": {
@@ -1243,7 +1243,12 @@
        }
       }
      }
-    }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ]
    }
   },
   "/api/campus/impression": {
@@ -1252,7 +1257,7 @@
      "campus"
     ],
     "summary": "Get Impression",
-    "description": "绵城印象聚合数据：缓存 → 数据库 → 实时爬取兜底",
+    "description": "资讯聚合数据：按当前用户单位过滤；未绑定单位不予开放。缓存 → 数据库 → 实时爬取兜底。",
     "operationId": "get_impression_api_campus_impression_get",
     "responses": {
      "200": {
@@ -1263,7 +1268,12 @@
        }
       }
      }
-    }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ]
    }
   },
   "/api/campus/reader": {
@@ -1314,6 +1324,103 @@
       }
      }
     }
+   }
+  },
+  "/api/campus/reader/summary": {
+   "get": {
+    "tags": [
+     "campus"
+    ],
+    "summary": "Campus Reader Summary",
+    "description": "正文底部 AI 摘要卡：LLM 摘要优先，失败降级本地抽取摘要。",
+    "operationId": "campus_reader_summary_api_campus_reader_summary_get",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "url",
+      "in": "query",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "minLength": 8,
+       "maxLength": 700,
+       "title": "Url"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/CampusArticleSummaryOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/campus/reader/translate": {
+   "post": {
+    "tags": [
+     "campus"
+    ],
+    "summary": "Campus Reader Translate",
+    "description": "正文底部全文译文卡：逐段中英对照，自动识别源语言，可指定 target_lang(zh/en)。",
+    "operationId": "campus_reader_translate_api_campus_reader_translate_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/CampusArticleTranslateIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/CampusArticleTranslateOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ]
    }
   },
   "/api/campus/embed": {
@@ -17068,6 +17175,184 @@
     }
    }
   },
+  "/api/plan/workflow": {
+   "get": {
+    "tags": [
+     "学习计划"
+    ],
+    "summary": "Get Workflow",
+    "description": "画布数据：最终工作节点（计划）+ 子任务节点 + 依赖边 + 统计 + 推荐平台。",
+    "operationId": "get_workflow_api_plan_workflow_get",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "plan_id",
+      "in": "query",
+      "required": true,
+      "schema": {
+       "type": "integer",
+       "title": "Plan Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/plan/workflow/nodes": {
+   "post": {
+    "tags": [
+     "学习计划"
+    ],
+    "summary": "Save Workflow Nodes",
+    "operationId": "save_workflow_nodes_api_plan_workflow_nodes_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/_WorkflowNodesIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ]
+   }
+  },
+  "/api/plan/workflow/edges": {
+   "post": {
+    "tags": [
+     "学习计划"
+    ],
+    "summary": "Save Workflow Edges",
+    "operationId": "save_workflow_edges_api_plan_workflow_edges_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/_WorkflowEdgesIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ]
+   }
+  },
+  "/api/plan/workflow/progress": {
+   "post": {
+    "tags": [
+     "学习计划"
+    ],
+    "summary": "Adjust Workflow Progress",
+    "operationId": "adjust_workflow_progress_api_plan_workflow_progress_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/_WorkflowProgressIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ]
+   }
+  },
   "/api/community/circles": {
    "get": {
     "tags": [
@@ -18465,13 +18750,84 @@
     }
    }
   },
+  "/api/portfolio/certificates/admin/stats": {
+   "get": {
+    "tags": [
+     "我的作品集"
+    ],
+    "summary": "Certificate Stats",
+    "description": "证书审核统计分析：状态分布 / 奖项等级分布 / 近 12 个月提交趋势 / 审核时长。",
+    "operationId": "certificate_stats_api_portfolio_certificates_admin_stats_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ]
+   }
+  },
+  "/api/portfolio/certificates/{cert_id}/ai-review": {
+   "post": {
+    "tags": [
+     "我的作品集"
+    ],
+    "summary": "Certificate Ai Review",
+    "description": "AI 直接审核证书：判断可信的直接通过（理由由 AI 生成并通知学生），判断不行的转人工复核。",
+    "operationId": "certificate_ai_review_api_portfolio_certificates__cert_id__ai_review_post",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "cert_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer",
+       "title": "Cert Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
   "/api/portfolio/certificates/{cert_id}/review": {
    "post": {
     "tags": [
      "我的作品集"
     ],
     "summary": "Review Certificate",
-    "description": "管理员审核学生证书：approve 通过，reject 驳回。",
+    "description": "管理员审核学生证书：approve 通过（理由必填），reject 驳回。",
     "operationId": "review_certificate_api_portfolio_certificates__cert_id__review_post",
     "security": [
      {
@@ -26051,6 +26407,51 @@
     }
    }
   },
+  "/api/agent-actions/proactive/act": {
+   "post": {
+    "tags": [
+     "智能体代办"
+    ],
+    "summary": "Act Proactive",
+    "description": "主动提醒「一键代办 / 忽略」：执行代办并写入回执（proactive_actions）。",
+    "operationId": "act_proactive_api_agent_actions_proactive_act_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/ProactiveActRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ]
+   }
+  },
   "/api/resources/study": {
    "get": {
     "tags": [
@@ -28110,6 +28511,17 @@
        }
       ],
       "title": "Class Name"
+     },
+     "ai_review": {
+      "anyOf": [
+       {
+        "type": "object"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Ai Review"
      }
     },
     "type": "object",
@@ -29513,6 +29925,24 @@
     "title": "CampusArticleOut",
     "description": "站内阅读器数据：文章正文或列表页链接清单"
    },
+   "CampusArticlePair": {
+    "properties": {
+     "source": {
+      "type": "string",
+      "title": "Source"
+     },
+     "translated": {
+      "type": "string",
+      "title": "Translated"
+     }
+    },
+    "type": "object",
+    "required": [
+     "source",
+     "translated"
+    ],
+    "title": "CampusArticlePair"
+   },
    "CampusArticleRepostIn": {
     "properties": {
      "url": {
@@ -29551,6 +29981,119 @@
      "count"
     ],
     "title": "CampusArticleRepostOut"
+   },
+   "CampusArticleSummaryOut": {
+    "properties": {
+     "url": {
+      "type": "string",
+      "title": "Url"
+     },
+     "title": {
+      "type": "string",
+      "title": "Title",
+      "default": ""
+     },
+     "summary": {
+      "type": "string",
+      "title": "Summary"
+     },
+     "ai_generated": {
+      "type": "boolean",
+      "title": "Ai Generated",
+      "default": false
+     }
+    },
+    "type": "object",
+    "required": [
+     "url",
+     "summary"
+    ],
+    "title": "CampusArticleSummaryOut",
+    "description": "正文底部 AI 摘要卡数据"
+   },
+   "CampusArticleTranslateIn": {
+    "properties": {
+     "url": {
+      "type": "string",
+      "maxLength": 700,
+      "minLength": 8,
+      "title": "Url"
+     },
+     "target_lang": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 10
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Target Lang"
+     }
+    },
+    "type": "object",
+    "required": [
+     "url"
+    ],
+    "title": "CampusArticleTranslateIn"
+   },
+   "CampusArticleTranslateOut": {
+    "properties": {
+     "url": {
+      "type": "string",
+      "title": "Url"
+     },
+     "title": {
+      "type": "string",
+      "title": "Title",
+      "default": ""
+     },
+     "title_translated": {
+      "type": "string",
+      "title": "Title Translated",
+      "default": ""
+     },
+     "source_lang": {
+      "type": "string",
+      "title": "Source Lang"
+     },
+     "target_lang": {
+      "type": "string",
+      "title": "Target Lang"
+     },
+     "provider": {
+      "type": "string",
+      "title": "Provider",
+      "default": ""
+     },
+     "ai_generated": {
+      "type": "boolean",
+      "title": "Ai Generated",
+      "default": false
+     },
+     "pairs": {
+      "items": {
+       "$ref": "#/components/schemas/CampusArticlePair"
+      },
+      "type": "array",
+      "title": "Pairs",
+      "default": []
+     },
+     "translation_text": {
+      "type": "string",
+      "title": "Translation Text",
+      "default": ""
+     }
+    },
+    "type": "object",
+    "required": [
+     "url",
+     "source_lang",
+     "target_lang"
+    ],
+    "title": "CampusArticleTranslateOut",
+    "description": "正文底部全文译文卡数据（逐段中英对照）"
    },
    "CampusSceneryOut": {
     "properties": {
@@ -30957,6 +31500,22 @@
        }
       ],
       "title": "Cover Image"
+     },
+     "summary": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Summary"
+     },
+     "summary_ai": {
+      "type": "boolean",
+      "title": "Summary Ai",
+      "default": false
      },
      "circle_id": {
       "anyOf": [
@@ -33098,6 +33657,17 @@
        }
       ],
       "title": "Per Page"
+     },
+     "school_id": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "School Id"
      }
     },
     "type": "object",
@@ -39334,6 +39904,45 @@
     ],
     "title": "PraiseOut"
    },
+   "ProactiveActRequest": {
+    "properties": {
+     "rule_code": {
+      "type": "string",
+      "title": "Rule Code"
+     },
+     "title": {
+      "type": "string",
+      "title": "Title"
+     },
+     "content": {
+      "type": "string",
+      "title": "Content",
+      "default": ""
+     },
+     "trigger": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Trigger"
+     },
+     "decision": {
+      "type": "string",
+      "title": "Decision",
+      "default": "act"
+     }
+    },
+    "type": "object",
+    "required": [
+     "rule_code",
+     "title"
+    ],
+    "title": "ProactiveActRequest"
+   },
    "ProfileSnapshotOut": {
     "properties": {
      "id": {
@@ -40016,7 +40625,30 @@
      },
      "student_no": {
       "type": "string",
-      "title": "Student No"
+      "title": "Student No",
+      "default": ""
+     },
+     "school_id": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "School Id"
+     },
+     "company_name": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Company Name"
      },
      "password": {
       "type": "string",
@@ -40156,12 +40788,11 @@
     },
     "type": "object",
     "required": [
-     "student_no",
      "password",
      "name"
     ],
     "title": "RegisterRequest",
-    "description": "自助注册：仅支持学生，账号以学号为唯一标识。"
+    "description": "自助注册（阶段三）：支持学生 / 校外人员 / 企业；学生以学号为账号，其余以手机号为账号。"
    },
    "RegisterSmsRequest": {
     "properties": {
@@ -44654,6 +45285,50 @@
       ],
       "title": "College"
      },
+     "school_id": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "School Id"
+     },
+     "school_name": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "School Name"
+     },
+     "company_name": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Company Name"
+     },
+     "website_url": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Website Url"
+     },
      "avatar": {
       "anyOf": [
        {
@@ -44867,6 +45542,17 @@
        }
       ],
       "title": "Last Active At"
+     },
+     "identity": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Identity"
      }
     },
     "type": "object",
@@ -45418,6 +46104,66 @@
     "type": "object",
     "title": "XiqueSyncBody"
    },
+   "_WorkflowEdgesIn": {
+    "properties": {
+     "plan_id": {
+      "type": "integer",
+      "title": "Plan Id"
+     },
+     "edges": {
+      "items": {
+       "type": "object"
+      },
+      "type": "array",
+      "title": "Edges",
+      "default": []
+     }
+    },
+    "type": "object",
+    "required": [
+     "plan_id"
+    ],
+    "title": "_WorkflowEdgesIn"
+   },
+   "_WorkflowNodesIn": {
+    "properties": {
+     "plan_id": {
+      "type": "integer",
+      "title": "Plan Id"
+     },
+     "nodes": {
+      "items": {
+       "type": "object"
+      },
+      "type": "array",
+      "title": "Nodes",
+      "default": []
+     }
+    },
+    "type": "object",
+    "required": [
+     "plan_id"
+    ],
+    "title": "_WorkflowNodesIn"
+   },
+   "_WorkflowProgressIn": {
+    "properties": {
+     "plan_id": {
+      "type": "integer",
+      "title": "Plan Id"
+     },
+     "progress_pct": {
+      "type": "integer",
+      "title": "Progress Pct",
+      "default": 0
+     }
+    },
+    "type": "object",
+    "required": [
+     "plan_id"
+    ],
+    "title": "_WorkflowProgressIn"
+   },
    "app__api__admin__feeds__FeedSourceCreate": {
     "properties": {
      "name": {
@@ -45433,7 +46179,7 @@
      },
      "source_type": {
       "type": "string",
-      "pattern": "^(papers|agents|opensource|news|ai_news|rankings|cn_ai)$",
+      "pattern": "^(papers|agents|opensource|news|ai_news|rankings|cn_ai|career|gig)$",
       "title": "Source Type"
      },
      "url": {
@@ -45496,6 +46242,17 @@
       "type": "boolean",
       "title": "Enabled",
       "default": true
+     },
+     "school_id": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "School Id"
      }
     },
     "type": "object",
@@ -45579,7 +46336,7 @@
      },
      "source_type": {
       "type": "string",
-      "pattern": "^(papers|agents|opensource|news|ai_news|rankings|cn_ai)$",
+      "pattern": "^(papers|agents|opensource|news|ai_news|rankings|cn_ai|career|gig)$",
       "title": "Source Type"
      },
      "url": {
@@ -45587,6 +46344,17 @@
       "maxLength": 700,
       "minLength": 5,
       "title": "Url"
+     },
+     "school_id": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "School Id"
      },
      "query": {
       "anyOf": [

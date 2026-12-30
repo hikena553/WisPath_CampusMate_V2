@@ -1,6 +1,6 @@
 <template>
   <div class="admin-service-page retakes-page">
-    <header class="page-head">
+    <header v-if="!props.embedded" class="page-head">
       <div class="head-left">
         <h1>重修意向</h1>
         <p>学生登记的重修意向，受理后仍需到教务系统完成正式选课；这里不写回教务。</p>
@@ -16,6 +16,7 @@
       </el-select>
       <el-input v-model="filterKeyword" clearable placeholder="学生 / 课程" style="width: 220px" @keyup.enter="load" @clear="load" />
       <el-button @click="load">查询</el-button>
+      <el-button v-if="props.embedded" :loading="loading" @click="load">刷新</el-button>
       <span class="rt-hint">共 {{ total }} 条</span>
     </div>
 
@@ -72,6 +73,8 @@
 import { onMounted, ref } from 'vue'
 import { ElMessage } from 'element-plus'
 import { adminGetRetakeIntents, adminReviewRetakeIntent, type RetakeIntent } from '@/api/retake'
+
+const props = withDefaults(defineProps<{ embedded?: boolean }>(), { embedded: false })
 
 const loading = ref(false)
 const rows = ref<RetakeIntent[]>([])

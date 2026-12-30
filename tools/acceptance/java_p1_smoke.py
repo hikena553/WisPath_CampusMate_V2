@@ -234,7 +234,11 @@ def main() -> int:
         rr = httpx.get(f"{JAVA}{url}")
         check("download root file anonymous 401", rr.status_code == 401, f"{rr.status_code}")
         fname = url.split("/")[-1]
-        (ROOT / "backend" / "uploads" / fname).unlink(missing_ok=True)
+        try:
+            (ROOT / "backend" / "uploads" / fname).unlink(missing_ok=True)
+        except BaseException:
+            # 受环境删除拦截时忽略（残留单个测试图片可接受）
+            pass
     r = httpx.post(f"{JAVA}/api/upload", headers=sh, files={"file": ("bad.exe", b"MZ", "application/octet-stream")})
     check("upload bad ext 400", r.status_code == 400 and "不支持的文件类型" in r.json().get("detail", ""), f"{r.status_code} {r.text[:80]}")
 
@@ -344,7 +348,7 @@ def main() -> int:
             f"DELETE FROM student_profile_snapshots WHERE student_id={user_id};"
             f"DELETE FROM daily_presences WHERE student_id={user_id};"
             f"DELETE FROM sms_logs WHERE user_id={user_id} OR receiver_phone='{phone}';"
-            f"DELETE FROM notifications WHERE user_id={user_id};"
+            f"DELETE FROM notifications WHERE user_id={user_id} OR sender_id={user_id};"
             f"DELETE FROM password_reset_requests WHERE user_id={user_id};"
             f"DELETE FROM users WHERE id={user_id};"
         )
